@@ -88,7 +88,8 @@ class SampleContractTests(unittest.TestCase):
                     log_text = (target / "wiki/log.md").read_text(encoding="utf-8")
                     self.assertIn("Wiki skeleton installed", log_text)
                     self.assertNotIn("Repo 產品化", log_text)
-                    self.assertFalse((target / "docs").exists())
+                    self.assertTrue((target / "docs/ba-create-task.md").is_file())
+                    self.assertFalse((target / "docs/product").exists())
                     self.assertFalse((target / "samples").exists())
 
                     for script, argument in (

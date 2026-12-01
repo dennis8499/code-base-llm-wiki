@@ -13,7 +13,7 @@ sources:
   - .agents/skills/codebase-wiki/references/business-analysis-workflow.md
   - .agents/skills/codebase-wiki/references/system-analysis-workflow.md
   - .agents/skills/codebase-wiki/references/system-design-workflow.md
-source_digest: "sha256:b87dc0b20babbf3cc1584be9031c2dd21f566b66d54c08bea781273cfe40c532"
+source_digest: "sha256:5d816567fe0495ee2fae090049e75ff8a88f843a75ed6435b8793bb9f271c438"
 derived_from: ["[[overview]]", "[[generate-analysis-document]]", "[[business-analysis-document]]", "[[system-analysis-document]]", "[[system-design-document]]", "[[standards-alignment-not-conformance]]", "[[missing-evidence-remains-gap]]", "[[functional-requirement-catalog]]", "[[business-process-catalog]]", "[[business-rule-catalog]]"]
 last_updated: 2026-11-01
 tags: [synthesis, business-analysis, standards-aligned, notebooklm]

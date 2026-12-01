@@ -312,7 +312,7 @@ class ReleaseTests(unittest.TestCase):
                 },
             )
             self.assertEqual(manifest["schema_version"], 2)
-            self.assertEqual(manifest["installer_contract_version"], 7)
+            self.assertEqual(manifest["installer_contract_version"], 8)
             self.assertEqual(manifest["release_url"], "https://github.com/owner/example/releases/tag/v0.2.0")
             self.assertEqual(
                 manifest["bundled_tools"],

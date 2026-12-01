@@ -30,9 +30,9 @@ sources:
   - ".agents/skills/codebase-wiki/scripts/wiki-visualize.py"
   - ".agents/skills/codebase-wiki/vendor/archify-manifest.json"
   - ".agents/skills/codebase-wiki/bin/windows-x64/LICENSE.txt"
-source_digest: "sha256:1bbf3bcc81a205213b7ad90d84c6aeea66acfd48774dda0fd3fb00e60d5bf995"
+source_digest: "sha256:7849f491802a07706a628b4e87e6a5faad9f74eb6d332cc42cb93f5139009db6"
 derived_from: ["[[overview]]", "[[platform-adapters-and-release]]"]
-last_updated: 2026-11-19
+last_updated: 2026-11-30
 tags: [guide, release, version, extension]
 status: active
 notebooklm_group: project-guides
@@ -64,11 +64,16 @@ v0.7.1 已於 2026-10-30 發布，tag 指向 `7df56c9148293751f3f097e00e3dcf69ac
 
 v0.7.0 將 Archify v3.2.0 納入 Codex 與 Copilot 套件，並將 installer/capability contract 升為 v7。release manifest 記錄 Archify 來源 commit、官方 ZIP SHA-256、逐檔 manifest、MIT 授權與 Node.js 需求；套件不在安裝時下載更新。十類互動圖表只在使用者明確要求時產生，必須通過四項原生驗證，並以 Wiki CAS 同步提交 UUID 產物、伴隨頁、索引及一筆日誌。Windows browser fixtures 已完成；兩個 host 的 runtime UAT 與其他作業系統仍未實測。詳細設計見 [[archify-visualization]]。
 
+## 0.8.0 BA 驗證
+
+0.8.0 候選版將 installer/capability contract 升為 v8，為 Codex 與 Copilot 加入
+[[ba-verification]]。兩種套件附相同的標準庫驗證器與模型參考。
+
 ## 版本規則
 
 - `VERSION` 是唯一產品版號來源，格式為穩定 `X.Y.Z`。
 - Git tag 必須是 `vX.Y.Z`，且必須與 `VERSION` 完全一致。
-- `contract_version: 7` 是 installer/capability contract，不是產品版號。
+- `contract_version: 8` 是 installer/capability contract。產品版號由 `VERSION` 管理。
 - Installer 將版號保存至 `.agents/skills/codebase-wiki/VERSION`。
 - `.github/workflows/release.yml` 是 framework-only 的驗證與發版入口；PR、main、手動及 reusable
   呼叫先完整驗證，只有版本 tag push 可發布。Installer 不會把它安裝到 target repository。

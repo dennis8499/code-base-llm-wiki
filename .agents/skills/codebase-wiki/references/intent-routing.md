@@ -1,6 +1,6 @@
 # Intent Routing
 
-This is the single workflow index for fourteen user-facing intent groups.
+This is the single workflow index for fifteen user-facing intent groups.
 `capabilities.json` maps them to machine operations and authorization policies.
 Interpret signals in the requested Wiki/framework context; the explicit deliverable
 takes precedence over generic words such as "explain", "analyze" or "review".
@@ -16,6 +16,7 @@ takes precedence over generic words such as "explain", "analyze" or "review".
 | ADR | record an architecture decision, ADR | [adr-workflow.md](adr-workflow.md); explicit creation authorizes an ADR under `wiki/decisions/`. |
 | Synthesis | save this cross-cutting analysis | [synthesis-workflow.md](synthesis-workflow.md); explicit creation authorizes durable output under `wiki/synthesis/`. |
 | Visualize | explicitly draw or render a Wiki or Codebase subject | [visualization-workflow.md](visualization-workflow.md); use the pinned Archify bundle, preserve evidence and Gaps, and publish only after every automated gate passes. |
+| BA verification | 驗證這份需求文件，審查指定 Markdown 的規則、流程或可行性 | [ba-verification-workflow.md](ba-verification-workflow.md). Check the supplied requirements and current code. Return findings in chat unless the user requests saving. |
 | Business Analysis / BA | BA文件、業務分析文件 | [business-analysis-workflow.md](business-analysis-workflow.md); produce a standard-aligned BA document from Wiki-first evidence. |
 | System Analysis / SA | SA文件、系統分析、SAD | [system-analysis-workflow.md](system-analysis-workflow.md); produce solution-neutral requirements and verification needs from Wiki-first evidence. |
 | System Design / SD | SD文件、系統設計、SDD | [system-design-workflow.md](system-design-workflow.md); produce standard-aligned architecture views, decisions and quality strategy from Wiki-first evidence. |
@@ -26,6 +27,8 @@ takes precedence over generic words such as "explain", "analyze" or "review".
 
 - Framework maintenance overlays the selected intent. When changing this framework,
   also load [framework-maintenance.md](framework-maintenance.md).
+- Route verification of supplied requirements to BA verification before BA generation.
+  The request and Markdown content determine the route, including documents without a BA title, IDs or Wiki metadata.
 - NotebookLM/export/source-pack context takes precedence over BA/SA document wording.
   A downstream profile-specific export takes precedence over generic NotebookLM routing.
   只有裸稱 `BA`、沒有 document/export context 時才要求澄清。

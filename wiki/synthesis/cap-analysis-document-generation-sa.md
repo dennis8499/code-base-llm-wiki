@@ -17,7 +17,7 @@ sources:
   - .agents/skills/codebase-wiki/references/system-design-workflow.md
   - .agents/skills/codebase-wiki/scripts/validate-frontmatter.py
   - tests/contracts/test_contracts.py
-source_digest: "sha256:867faafe6acc821e002a31244e0d1efe1851a3dce1840b7408e89323da36e913"
+source_digest: "sha256:a3ad6c2ad9e4fe30ff4142b3580d1a493d23800e44d791ff75bae1e974f89001"
 source_locators:
   - ".agents/skills/codebase-wiki/references/business-analysis-workflow.md:12"
   - ".agents/skills/codebase-wiki/references/system-analysis-workflow.md:13"

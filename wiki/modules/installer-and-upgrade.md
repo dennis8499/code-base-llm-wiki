@@ -1,7 +1,7 @@
 ---
 title: Installer 與 Upgrade
 type: module
-summary: Installer v7 以 dry-run、package completeness、managed blocks、upstream fingerprints 與原子寫入安全部署雙平台框架及 BA／SA／SD／NotebookLM current-state 資源，並同步安裝且驗證含獨立 MIT 授權的 pinned tgrep bundle
+summary: Installer v8 以 dry-run、套件完整性、受管區塊、指紋與原子寫入部署雙平台框架，包含 BA 驗證並保留既有 Wiki
 notebooklm_group: function-install-upgrade
 notebooklm_role: traceability
 sources:
@@ -22,9 +22,9 @@ sources:
   - ".gitattributes"
   - ".agents/skills/codebase-wiki/vendor/archify-manifest.json"
   - ".agents/skills/codebase-wiki/bin/windows-x64/LICENSE.txt"
-source_digest: "sha256:fd9007e298eb2417aafceba26de46700dee2205b98ea9b6553ccef0d1345b534"
+source_digest: "sha256:1bb9763797f7ba871fa1ca24020f9b53bae4a261abacedeb9cd887b10bd450b4"
 derived_from: ["[[system-architecture]]"]
-last_updated: 2026-11-01
+last_updated: 2026-11-30
 tags: [module, installer, upgrade, atomicity]
 status: active
 ---
@@ -72,13 +72,13 @@ install-framework.py install|upgrade
   [--format json|text]
 ```
 
-JSON contract version 為 7，包含 `managed`、`changes`、`preserved`、
+JSON contract version 為 8，包含 `managed`、`changes`、`preserved`、
 `conflicts` 與 `obsolete_paths`。沒有 `--apply` 時不修改目標 Repo；存在 conflict
 時即使指定 apply 也不套用。
 
 ## Archify bundle
 
-Installer contract v7 carries the complete pinned Archify package, MIT license, and file-hash manifest into both platform bundles. The installer validates the 200-file inventory and rejects metadata or hash drift before writing; users do not run npm install or download the tool. The root `.gitattributes` sets `-text` for the vendored Archify files and manifest so Windows checkouts preserve the pinned bytes and hashes.
+Both platform bundles include the pinned Archify package, its MIT license and file-hash manifest. The installer validates the 200-file inventory and rejects metadata or hash drift before writing. The root `.gitattributes` sets `-text` for the vendored Archify files and manifest so Windows checkouts preserve the pinned bytes and hashes.
 
 ## Evidence
 
@@ -142,7 +142,7 @@ Installer contract v7 carries the complete pinned Archify package, MIT license, 
 ## 已移除功能的升級
 
 開發規格的五個受管理檔案在升級時依 install-state 的原 SHA-256 驗證後刪除。
-`changes` 列出刪除項目，`obsolete_paths` 保留過時清單；JSON contract version 為 7，並支援從 v6 安裝狀態升級。
+`changes` 與 `obsolete_paths` 記錄過時項目。JSON contract version 為 8，支援從既有安裝狀態升級。
 本機修改或無安裝歸屬時列為 conflicts，停止全部套用。刪除與其他更新共用 before-image
 交易、失敗回復與程序中斷復原；使用者的 Wiki 與規格文件保留。
 

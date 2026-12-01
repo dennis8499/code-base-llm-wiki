@@ -9,7 +9,7 @@ sources:
   - .agents/skills/codebase-wiki/scripts/functional_inventory.py
   - .agents/skills/codebase-wiki/scripts/explore-functions.py
   - .agents/skills/codebase-wiki/capabilities.json
-source_digest: "sha256:c458370ce4ed047cfa93dce8995dba54d34ed1a7d5a5c04ffffaa82b69390214"
+source_digest: "sha256:bcac9d78d710bcee2156fb0cc0a9a470ca672b940a6bd14758f8801cc8e9e704"
 last_updated: 2026-11-01
 tags: [functional-exploration, coverage]
 status: active

@@ -14,9 +14,9 @@ sources:
   - .agents/skills/codebase-wiki/scripts/validate-code-audit.py
   - tests/tgrep/test_tgrep_search.py
   - ".agents/skills/codebase-wiki/bin/windows-x64/LICENSE.txt"
-source_digest: "sha256:b940da19169e27fa4871cb461cb36e6a8b79ad237dbfcb23c16bb87d5efb59f9"
+source_digest: "sha256:7f5181509c2637336220d1f4414f6be2ecf1a6b8a6eb3b0e47d682efde2d6d3a"
 derived_from: []
-last_updated: 2026-11-15
+last_updated: 2026-11-30
 tags: [framework, business-knowledge, wiki, notebooklm]
 status: active
 notebooklm_group: business-core
@@ -85,6 +85,10 @@ NotebookLM Exporter 每次從當下完整安全 Codebase 重新盤點，以 Wiki
 [[system-design-document]] 與共用流程 [[generate-analysis-document]] 定義；三份文件可
 獨立產出，上游不足以具體 Gap 降級。[[standards-alignment-not-conformance]] 限制宣稱，
 [[missing-evidence-remains-gap]] 防止以推測補滿。
+
+[[ba-verification]] 接受使用者既有的 Markdown BA。它檢查有限模型內的規則重疊、
+流程可達性及交錯反例，並用目前程式碼的行號說明實作是否符合 BA。
+預設在對話交付問題及改善建議，可明確要求保存至 Wiki。
 
 NotebookLM 交付功能需求是 [[notebooklm-ba-functional-export]]，其端到端流程是
 [[notebooklm-ba-knowledge-export]]：

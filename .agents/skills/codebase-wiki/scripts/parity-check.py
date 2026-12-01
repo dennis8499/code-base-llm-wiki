@@ -23,6 +23,7 @@ EXPECTED_OPERATIONS = {
     "adr",
     "synthesis",
     "business_analysis",
+    "ba_verification",
     "system_analysis",
     "system_design",
     "notebooklm_export",
@@ -39,6 +40,7 @@ EXPECTED_INTENT_CONTRACT = {
     "adr": (True, False, "explicit_request"),
     "synthesis": (True, False, "explicit_request"),
     "business_analysis": (True, False, "explicit_request"),
+    "ba_verification": (False, False, "explicit_persist"),
     "system_analysis": (True, False, "explicit_request"),
     "system_design": (True, False, "explicit_request"),
     "notebooklm_export": (False, True, "preview_then_confirm"),
@@ -101,6 +103,7 @@ EXPECTED_GROUPS = {
     "adr": ["adr"],
     "synthesis": ["synthesis"],
     "business_analysis": ["business_analysis"],
+    "ba_verification": ["ba_verification"],
     "system_analysis": ["system_analysis"],
     "system_design": ["system_design"],
     "notebooklm_export": ["notebooklm_export"],
@@ -451,8 +454,8 @@ def main() -> int:
     for surface in ("copilot", "codex"):
         if surface not in manifest.get("surfaces", []):
             issues.append(f"manifest missing surface: {surface}")
-    if manifest.get("contract_version") != 7:
-        issues.append("manifest contract_version must be 7")
+    if manifest.get("contract_version") != 8:
+        issues.append("manifest contract_version must be 8")
     guard_modes = manifest.get("guard_modes", {})
     if guard_modes.get("default") != "wiki-only" or guard_modes.get("installed") != [
         "wiki-only",
@@ -462,7 +465,7 @@ def main() -> int:
 
     intents = manifest.get("intents", {})
     if not isinstance(intents, dict) or set(intents) != EXPECTED_OPERATIONS:
-        issues.append("manifest intents must define the fourteen canonical operations")
+        issues.append("manifest intents must define the fifteen canonical operations")
         intents = {}
     for operation, expected in EXPECTED_INTENT_CONTRACT.items():
         contract = intents.get(operation, {})
@@ -488,7 +491,7 @@ def main() -> int:
 
     groups = manifest.get("intent_groups", {})
     if groups != EXPECTED_GROUPS:
-        issues.append("manifest must define the exact fourteen user-facing intent groups")
+        issues.append("manifest must define the exact fifteen user-facing intent groups")
         groups = {}
     grouped = [operation for values in groups.values() if isinstance(values, list) for operation in values]
     if len(grouped) != len(set(grouped)) or set(grouped) != EXPECTED_OPERATIONS:

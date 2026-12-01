@@ -6,7 +6,7 @@ import signal
 import subprocess
 import threading
 import time
-from typing import Mapping, Sequence
+from typing import Callable, Mapping, Sequence
 
 
 class ProcessLimitError(subprocess.SubprocessError):
@@ -72,7 +72,8 @@ def _stop(process: subprocess.Popen, job=None) -> None:
 
 def run_bounded(command: Sequence[str], *, cwd=None, env: Mapping[str, str] | None = None,
                 timeout: float = 30, max_output_bytes: int = 8 * 1024 * 1024,
-                check: bool = False, text: bool = False, encoding: str = "utf-8") -> subprocess.CompletedProcess:
+                check: bool = False, text: bool = False, encoding: str = "utf-8",
+                cancelled: Callable[[], bool] | None = None) -> subprocess.CompletedProcess:
     if timeout <= 0 or max_output_bytes <= 0:
         raise ValueError("timeout and output budget must be positive")
     options = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {"start_new_session": True}
@@ -111,6 +112,9 @@ def run_bounded(command: Sequence[str], *, cwd=None, env: Mapping[str, str] | No
     failure = None
     try:
         while process.poll() is None or any(thread.is_alive() for thread in threads):
+            if cancelled is not None and cancelled():
+                failure = "command was cancelled"
+                break
             if exceeded.is_set():
                 failure = f"command output exceeded {max_output_bytes} bytes; narrow the scope"
                 break

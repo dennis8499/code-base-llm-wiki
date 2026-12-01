@@ -160,23 +160,24 @@ def check_index(wiki_dir: pathlib.Path) -> IndexDifferences:
     }
 
 
-def rebuild_index(wiki_dir: pathlib.Path) -> str:
+def rebuild_index(wiki_dir: pathlib.Path, *, proposed: dict[pathlib.Path, str] | None = None) -> str:
     """更新受管索引區段，保留 frontmatter、前言與人工區段。"""
     validate_wiki_tree(wiki_dir)
     sections: dict[str, list[str]] = {s: [] for s in TYPE_SECTIONS.values()}
 
     # 收集所有 .md 檔案
-    md_files = sorted(wiki_dir.rglob("*.md"))
+    proposed = proposed or {}
+    md_files = sorted(set(wiki_dir.rglob("*.md")) | proposed.keys())
 
     for fp in md_files:
         if fp.name in SKIP_FILES:
             continue
-        fm = parse_frontmatter(fp)
+        fm = parse_frontmatter_text(proposed[fp]) if fp in proposed else parse_frontmatter(fp)
         page_type = fm.get("type", "")
         status = fm.get("status", "active")
         page_name = fp.stem  # 用於 wikilink
 
-        summary = fm.get("summary") or extract_first_sentence(fp) or f"({status})"
+        summary = fm.get("summary") or (extract_first_sentence(fp) if fp not in proposed else "") or f"({status})"
         section_name = TYPE_SECTIONS.get(page_type)
         if not section_name:
             continue

@@ -1,7 +1,7 @@
 ---
 title: 平台 Adapter 與 GitHub Release
 type: module
-summary: 以 contract v7、單一 Skill 分流索引、Copilot 薄 adapters、Codex recipes、本機 parity 與 surface-specific GitHub Release packages 維持雙平台框架，並提供明確選用的 Output Style 路由、原 Concise fallback、source-first 靜態健檢及受限來源探索，且驗證 tgrep binary 與其獨立 MIT 授權
+summary: Contract v8 以共用 Skill、Copilot adapters、Codex recipes、parity 與獨立套件提供雙平台框架和 BA 驗證
 notebooklm_group: function-platform-release
 notebooklm_role: traceability
 sources:
@@ -49,9 +49,9 @@ sources:
   - ".gitattributes"
   - ".agents/skills/codebase-wiki/vendor/archify-manifest.json"
   - ".agents/skills/codebase-wiki/bin/windows-x64/LICENSE.txt"
-source_digest: "sha256:112ec4e25abdf7ec4ad5534cdce6e88ac7918447ae5e7a3d44353a547639f4b3"
+source_digest: "sha256:4504c617cce82d8726d274b91c46067406bdda1d909605764e1aa4f1a57d7ac4"
 derived_from: ["[[system-architecture]]"]
-last_updated: 2026-11-15
+last_updated: 2026-11-30
 tags: [module, adapters, validation, release, parity]
 status: active
 ---
@@ -161,7 +161,8 @@ The `visualize` intent is shared by both hosts and runs only after an explicit d
 - 兩個精簡 ZIP 與兩種安裝目標都包含 tgrep binary 旁的獨立 `LICENSE.txt`；root `LICENSE`
   仍代表框架授權。`update-manifest.json` schema v2 及 `bundled_tools` 欄位維持不變，仍以
   每個 asset 的 `surface` 描述兩個 ZIP，並記錄 bundled binary metadata；installer contract
-  version 與目前實作一致為 7。
+  version 與目前實作一致為 8。Codex recipe 與 Copilot `/verify-ba` 共用
+  [[ba-verification]] 的模型、驗證器與交付規則。
 
 - 解壓後的精簡 package README 提供 install／upgrade 預覽與套用指令。Installer 會
   識別 package marker，在任何 target 寫入前檢查共用 Skill、Wiki starter 與所選 adapter

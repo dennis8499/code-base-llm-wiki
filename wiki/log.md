@@ -2,7 +2,7 @@
 title: Wiki Activity Log
 type: log
 sources: []
-last_updated: 2026-11-19
+last_updated: 2026-12-01
 tags: [log]
 status: active
 ---
@@ -1059,3 +1059,24 @@ Affected pages: [[codebase-functional-coverage]], [[index]]
 
 - Reuse the complete analysis at `8d685ceb7a56de2d9d8d0b5cd2e32f9cec11cb72`; update only VERSION/README fingerprints and the existing coverage identity. No source reanalysis or new dispositions.
 - Affected pages: [[codebase-functional-coverage]], [[framework-introduction]], [[release-and-update]]
+
+
+## [2026-11-30] update | BA verification and capability contract v8
+
+- Affected pages: [[overview]], [[ba-verification]], [[installer-and-upgrade]], [[platform-adapters-and-release]], [[system-architecture]], [[release-and-update]]
+- Sources: .agents/skills/codebase-wiki/capabilities.json, .agents/skills/codebase-wiki/scripts/verify-ba.py, Codex.md
+
+
+## [2026-12-01] update | Requirement verification entrypoints
+
+- Affected pages: [[ba-verification]], [[index]]
+
+
+## [2026-12-01] update | Refresh source digests after requirements entrypoint changes
+
+- Affected pages: [[framework-introduction]], [[notebooklm-export]], [[release-and-update]], [[code-audit]], [[platform-adapters-and-release]], [[overview]]
+
+
+## [2026-12-01] update | Synchronize the analyzed requirements-verification sources
+
+- Affected pages: [[codebase-functional-coverage]], [[index]]

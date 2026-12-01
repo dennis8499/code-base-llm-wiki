@@ -15,7 +15,7 @@ sources:
   - docs/operations/releases/README.md
   - tests/contracts/test_contracts.py
   - tests/wiki/test_wiki_lint.py
-source_digest: "sha256:4467bb065880866a43f0876b883ca2fa9927bc1d04c4d15cffc2039ba3203050"
+source_digest: "sha256:6f92a71304fb72ed20235ed7c2e2923e655579bc170824944188cc42815ee418"
 derived_from: ["[[business-analysis]]", "[[business-analysis-document]]", "[[system-analysis-document]]", "[[system-design-document]]", "[[generate-analysis-document]]", "[[standards-alignment-not-conformance]]", "[[missing-evidence-remains-gap]]", "[[overview]]"]
 last_updated: 2026-11-15
 tags: [synthesis, system-analysis, standards-aligned]

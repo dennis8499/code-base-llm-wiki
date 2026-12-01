@@ -67,6 +67,7 @@ allowlisted command contract and fallback behavior.
 | `/code-archaeology {target}`   | `請依 code archaeology 流程追蹤 {target} 的目前行為與 git history，清楚區分證據、推測與不確定性。`                     |
 | `/code-audit [scope]` | `請依 Codebase 健檢流程先從目前 Codebase 盤點全專案或 {scope} 的入口，再追查呼叫路徑；只有遇到業務規則缺口才查 Wiki，並交叉核對 transaction、設定引用、邏輯／狀態與定向 Git history，分列 BUG、技術風險和待確認業務疑點，將覆蓋缺口保存至 Wiki；若我說只回報則不寫入。` |
 | `/business-analysis-doc {scope}` | `請使用 $codebase-wiki 產出 {scope} 的 standard-aligned BA 文件，保留人工 notes、明列 Gap，並更新 index 與 log。` |
+| `/verify-ba {path}` | `請使用 $codebase-wiki 驗證這份需求文件，核對目前程式並回報可重現的問題與改善建議。` |
 | `/system-analysis-doc {scope}` | `請基於目前 wiki 產出 {scope} 的 solution-neutral SA 文件，以 SR/NFR/IF 建立需求與驗證追溯，並更新 index 與 log。` |
 | `/system-design-doc {scope}` | `請使用 $codebase-wiki 產出 {scope} 的 standard-aligned SD 文件，建立 concerns、views、DE/ADR 與 SA 追溯，並更新 index 與 log。` |
 | `/export-notebooklm`          | `請使用現況 BA／SA NotebookLM export：全量預覽當下 Codebase 與缺口，取得一次確認後建立每功能 BA／SA，自動 readiness 並產生單一 Notebook 的本機 pack。` |
@@ -313,3 +314,10 @@ Skill does not trigger:
 ## /functional-exploration
 
 使用 `$codebase-wiki`，完整載入 `references/functional-exploration-workflow.md`。先讀目前原始碼，完整盤點功能、入口、流程與依賴，列出來源、逐檔覆蓋、排除與缺口。預設唯讀；只有明確要求保存時才寫入授權文件。一般 Query 仍維持 Wiki-first。
+
+## 驗證自撰 BA
+
+指定 Markdown 路徑或附上一份 Markdown。使用
+[BA 驗證流程](.agents/skills/codebase-wiki/references/ba-verification-workflow.md)
+將可檢查的條件及流程整理成模型，執行標準庫驗證器並核對目前程式碼。
+指定「保存到 Wiki」時，同步報告、索引與一筆日誌。

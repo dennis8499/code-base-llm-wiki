@@ -1,5 +1,5 @@
 {
-  "contract_version": 7,
+  "contract_version": 8,
   "surfaces": [
     "copilot",
     "codex"
@@ -141,6 +141,15 @@
       "requires_confirmation": false,
       "authorization_policy": "explicit_request"
     },
+    "ba_verification": {
+      "writes_by_default": false,
+      "requires_confirmation": false,
+      "authorization_policy": "explicit_persist",
+      "workflow": "references/ba-verification-workflow.md",
+      "model_schema": "codebase-wiki-ba-model/v1",
+      "result_schema": "codebase-wiki-ba-result/v1",
+      "verifier": "scripts/verify-ba.py"
+    },
     "system_analysis": {
       "writes_by_default": true,
       "requires_confirmation": false,
@@ -196,6 +205,9 @@
     "business_analysis": [
       "business_analysis"
     ],
+    "ba_verification": [
+      "ba_verification"
+    ],
     "system_analysis": [
       "system_analysis"
     ],
@@ -242,6 +254,9 @@
       ],
       "business_analysis": [
         "business-analysis-doc.prompt.md"
+      ],
+      "ba_verification": [
+        "verify-ba.prompt.md"
       ],
       "system_analysis": [
         "system-analysis-doc.prompt.md"

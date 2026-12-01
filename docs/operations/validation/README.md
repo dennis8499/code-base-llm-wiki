@@ -116,7 +116,7 @@ deterministic tool checks，不增加五項 active agent runtime 情境。
 
 Contract tests 另固定驗證：
 
-- capability manifest 為 v7、14 operations／14 intent groups；`code_audit` 採
+- capability manifest 為 v8、15 operations／15 intent groups；`code_audit` 採
   explicit-request report authorization，BA／SA／SD 同樣採 `explicit_request`；
 - capability manifest 的 tgrep source-discovery metadata 只包含 Ingest／Archaeology，
   `query_enabled`、auto index 與 auto serve 都是 false；wrapper、manifest 與 binary 的

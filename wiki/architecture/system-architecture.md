@@ -22,9 +22,9 @@ sources:
   - ".agents/skills/codebase-wiki/references/visualization-workflow.md"
   - ".agents/skills/codebase-wiki/vendor/archify-manifest.json"
   - ".agents/skills/codebase-wiki/bin/windows-x64/LICENSE.txt"
-source_digest: sha256:d923cc670676ccaedbd566bced1d399ea5911c581e2f47872b608b5a5f4cd6b4
+source_digest: "sha256:baa45f27a04558a15f0dd7208467bfaa8790aa70f1ef36586591a004978be077"
 derived_from: ["[[overview]]"]
-last_updated: 2026-11-19
+last_updated: 2026-11-30
 tags: [architecture, framework, data-flow, safety]
 status: active
 ---
@@ -53,7 +53,7 @@ tgrep 的 Ingest／Archaeology 使用範圍。
 | 元件 | 職責 | 證據 |
 | --- | --- | --- |
 | Skill 與 references | 意圖路由、授權、不變量、完成條件 | `.agents/skills/codebase-wiki/SKILL.md` |
-| Installer v7 | dry-run、managed block、fingerprint manifest、symlink/reparse-safe 原子套用 | `.agents/skills/codebase-wiki/scripts/install-framework.py` |
+| Installer v8 | dry-run、managed block、fingerprint manifest、symlink/reparse-safe 原子套用 | `.agents/skills/codebase-wiki/scripts/install-framework.py` |
 | BA／SA／SD 文件工作流 | Versioned standards profiles、layer boundary、stable IDs、Gap 與 managed/user/local-only markers | [[business-analysis]]、[[system-analysis]]、[[system-design]] |
 | Wiki quality tools | frontmatter、digest freshness、links、index、log 與 lint 狀態 | [[wiki-quality-and-provenance]] |
 | Codebase audit | 入口 inventory、transaction／設定／邏輯交叉檢查、定向 Git history、finding evidence、coverage gaps 與 Wiki report | [[code-audit]] |
@@ -113,8 +113,7 @@ validation、固定資產建置與 GitHub Release；維護者仍須先完成 rev
 - Installer、lint、exporter 與 hooks 皆位於共享 Skill，平台設定只負責調用。
 - Canonical installer、lint、exporter 與 hook 程式承載可由測試直接驗證的核心行為。
 - Codex CLI 0.152.1 於 2026-09-03 在獨立 fixtures 完成六項流程各 3/3，這是
-  contract v4 的歷史基線；目前 contract v7 已完成本機 deterministic 驗證，host
-  runtime 尚未重跑。Copilot 維持 `static-compatible / runtime-unverified`。
+  contract v4 的歷史基線。Contract v8 提供 [[ba-verification]] 的雙平台路由。
 
 ## Contradictions
 

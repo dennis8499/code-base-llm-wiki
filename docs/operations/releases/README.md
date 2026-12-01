@@ -5,7 +5,7 @@
 產品版號唯一來源是 Repo 根目錄的 `VERSION`，格式為穩定 SemVer
 `MAJOR.MINOR.PATCH`；目前版號請讀取該檔。Git tag 必須是完全對應的
 `vX.Y.Z`。Installer 產生的 `.agents/skills/codebase-wiki/VERSION` 是目標 Repo
-的本地版本標記；`contract_version: 7` 則是獨立的 installer/API contract。
+的本地版本標記；`contract_version: 8` 則是獨立的 installer/API contract。
 
 本 Repo 採用 MIT License。`tools/release.py validate` 與 `build` 會在建立正式資產前
 驗證授權、版本與上游 attribution readiness。不得用參數或修改 fixture 以外的資料
@@ -160,7 +160,7 @@ Archify v3.2.0 is pinned and packaged offline. Install and diagram generation do
   "version": "0.7.2",
   "tag": "v0.7.2",
   "channel": "stable",
-  "installer_contract_version": 7,
+  "installer_contract_version": 8,
   "release_url": "https://github.com/dennis8499/code-base-llm-wiki/releases/tag/v0.7.2",
   "bundled_tools": [
     {

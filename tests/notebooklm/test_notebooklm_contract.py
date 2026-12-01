@@ -302,7 +302,7 @@ class NotebookLMContractTests(unittest.TestCase):
         capability_path = repository / ".agents/skills/codebase-wiki/capabilities.json"
         capability = json.loads(capability_path.read_text(encoding="utf-8"))
 
-        self.assertEqual(capability["contract_version"], 7)
+        self.assertEqual(capability["contract_version"], 8)
         exporter = load_canonical_exporter()
         self.assertEqual(exporter.EXPORT_SCHEMA_VERSION, 6)
         self.assertEqual(exporter.PREFLIGHT_SCHEMA_VERSION, 6)

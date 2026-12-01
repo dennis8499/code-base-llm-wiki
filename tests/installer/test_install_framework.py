@@ -66,7 +66,7 @@ class FrameworkInstallerTests(unittest.TestCase):
             )
 
             self.assertEqual(exit_code, 0)
-            self.assertEqual(payload["contract_version"], 7)
+            self.assertEqual(payload["contract_version"], 8)
             self.assertEqual(payload["framework_version"], (REPO_ROOT / "VERSION").read_text(encoding="utf-8").strip())
             self.assertEqual(payload["action"], "install")
             self.assertEqual(payload["surface"], "codex")

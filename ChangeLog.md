@@ -6,6 +6,14 @@
 
 ## Unreleased
 
+### Added
+
+- 新增 BA 可行性驗證。接受自撰 Markdown 需求文件，使用 Python 標準庫檢查有限業務規則和流程，並與現有程式靜態比對。Codex 與 Copilot 共用模型、報告及保存規則。
+
+### Changed
+
+- 將安裝器與能力契約更新為 v8，新增 BA 驗證路由與 Copilot `/verify-ba`。
+
 ## 0.7.5 - 2026-11-19
 
 ### Removed

@@ -19,7 +19,7 @@ sources:
   - .github/prompts/export-notebooklm.prompt.md
   - notebooklm.toml
   - tests/notebooklm/test_notebooklm_acceptance.py
-source_digest: sha256:f71c3377285c3cc07368598be114eb7fd0b55da46dbac16f6af7f384372baa3c
+source_digest: "sha256:3c9be7ee9788d8f8eb8200d61218d29169027c29da585c0d0b648ab4e6a9d1cf"
 source_locators:
   - ".agents/skills/codebase-wiki/scripts/notebooklm_exporter.py:4152"
   - ".agents/skills/codebase-wiki/scripts/scan-project.py:1"

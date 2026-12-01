@@ -114,7 +114,7 @@ flowchart LR
 | Hooks | `.github/hooks/` | `.codex/hooks.json` |
 | 輸出 | `wiki/` | `wiki/` |
 
-兩個入口維持十四個使用者意圖群組、十四個 machine operations 與相同安全邊界；
+兩個入口維持十五個使用者意圖群組、十五個 machine operations 與相同安全邊界；
 工作由目前 Agent 透過共用 Skill 與平台入口完成。
 
 Copilot prompt files 是 VS Code 本機 Agent 入口，不是 GitHub Copilot coding agent
@@ -162,7 +162,8 @@ Copilot prompt files 是 VS Code 本機 Agent 入口，不是 GitHub Copilot cod
 - **後續操作建議**：高價值 Query 與 Lint findings 會以有界文字選項提示 Synthesis、重新 Ingest 或 Lint；不會自動寫入或切換工作流。
 - **安全邊界**：`wiki-only` 安全專用、`coexist` 一般開發共存、`framework`
   框架維護；舊 `target` 是 `wiki-only` alias。
-- **零第三方依賴 installer**：contract v7 提供 managed blocks、fingerprint
+- **BA 可行性驗證**。指定一份 Markdown 需求文件，由 Python 標準庫檢查有限規則、狀態和可重播反例，再唯讀比對目前程式。預設在對話回報問題與改善建議。 [BA 驗證流程](.agents/skills/codebase-wiki/references/ba-verification-workflow.md)
+- **零第三方依賴 installer**：contract v8 提供 managed blocks、fingerprint
   manifest、動態 starter 日期與 staging/rollback。
 - **單一 Hook 實作**：兩平台設定共用 Skill 下的 canonical hooks。
 - **NotebookLM 現況 BA／SA 知識包**：每次重掃安全 Codebase，以程式碼優先處理來源衝突，
@@ -232,7 +233,7 @@ Wrapper 只執行搜尋，不建立 `index` 或 `serve`；有既有 tgrep index/
 ## 版本與下載
 
 產品版號唯一來源是根目錄的 `VERSION`。Installer 會把目前版本保存到目標 Repo 的
-`.agents/skills/codebase-wiki/VERSION`，而 `contract_version: 7` 維持為獨立的
+`.agents/skills/codebase-wiki/VERSION`，而 `contract_version: 8` 維持為獨立的
 installer contract 版本。
 
 本 Repo 採用 MIT License。已公開版本請見 GitHub Releases；版本 tag 必須與根目錄
@@ -335,7 +336,7 @@ v3 報告仍可依舊契約驗證；新一輪 Audit 才升級為 v4。
 | [文件總覽](docs/README.md) | 文件分類、建議閱讀順序與框架 Repo 邊界 |
 | [架構與資料流](docs/product/architecture/README.md) | 三層模型、雙入口、Hooks、Installer 與安全邊界 |
 | [安裝與升級](docs/operations/setup/README.md) | 前置需求、兩種 surface、guard mode、相容性與排錯 |
-| [工作流手冊](docs/product/workflows/README.md) | 十四類意圖、15 個操作情境、平台對照與輸出契約 |
+| [工作流手冊](docs/product/workflows/README.md) | 十五類意圖、平台對照與輸出契約 |
 | [驗證手冊](docs/operations/validation/README.md) | 本機 deterministic checks、E2E 驗收與發佈前清單 |
 | [版本、發佈與更新契約](docs/operations/releases/README.md) | SemVer、GitHub Release、下載資產與 Extension manifest |
 | [Codex.md](Codex.md) | Codex 安裝後仍可使用的獨立操作手冊 |

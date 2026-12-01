@@ -3,7 +3,7 @@ name: codebase-wiki
 description: >
   Build and maintain an evidence-backed codebase Wiki. Use for install/upgrade,
   ingest, Wiki queries or lint, functional exploration, static Codebase audit,
-  ADR/synthesis, visualization, business analysis, system analysis/design,
+  ADR/synthesis, visualization, BA verification, business analysis, system analysis/design,
   NotebookLM export, and Git archaeology. Implementation and branch-to-branch
   merge/release reviews follow their own workflows.
 ---

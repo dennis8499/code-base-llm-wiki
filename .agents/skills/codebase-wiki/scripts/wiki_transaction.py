@@ -8,6 +8,7 @@ from pathlib import Path, PurePosixPath
 import re
 import shutil
 import tempfile
+from typing import Callable
 
 from frontmatter import is_reparse_point, validate_regular_tree
 
@@ -162,7 +163,8 @@ def _append_log(previous: bytes, addition: bytes) -> bytes:
     return prefix.encode("utf-8") + previous[len(header[0].encode("utf-8")):] + b"\n\n" + addition.strip() + b"\n"
 
 
-def commit(root: Path, writes: dict[str, bytes | None], expected: dict[str, str], *, log_append: bytes) -> dict:
+def commit(root: Path, writes: dict[str, bytes | None], expected: dict[str, str], *, log_append: bytes,
+           check_inputs: Callable[[], None] | None = None) -> dict:
     root = Path(root).absolute()
     if is_reparse_point(root) or root.resolve() != root:
         raise WikiConflict("Wiki root must have no link ancestors")
@@ -202,6 +204,10 @@ def commit(root: Path, writes: dict[str, bytes | None], expected: dict[str, str]
                         target.parent.mkdir(parents=True, exist_ok=True)
                         target.write_bytes(data)
             value = {"schema": "codebase-wiki-write/v1", "phase": "active", "stage": stage.name, "files": rows}
+            if check_inputs is not None:
+                if snapshot(root) != expected:
+                    raise WikiConflict("Wiki changed while preparing the transaction")
+                check_inputs()
             _atomic_json(journal, value)
             try:
                 for relative, data in writes.items():

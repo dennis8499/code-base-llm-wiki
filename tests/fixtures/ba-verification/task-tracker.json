@@ -1,0 +1,32 @@
+{
+  "schema": "codebase-wiki-ba-model/v1",
+  "document_sha256": "d3d81c9493f37597af6f7de2bf0d3958c5fa533ec4638bf43d6fddea3cb75144",
+  "assumptions": ["L7-L8 探索兩個身份獨立的請求，將計數快照與寫入建模為可交錯的步驟。", "L9 重送政策待確認。"],
+  "tables": [{
+    "id": "create_decision", "refs": ["L3-L5"], "complete": true,
+    "inputs": {"count": {"type": "integer", "min": 0, "max": 1}, "urgent": {"type": "boolean"}},
+    "rules": [
+      {"id": "accept_available", "refs": ["L5"], "when": ["lt", ["var", "count"], 1], "outcome": "allow"},
+      {"id": "reject_full", "refs": ["L3"], "when": ["eq", ["var", "count"], 1], "outcome": "reject"},
+      {"id": "allow_urgent", "refs": ["L4"], "when": ["and", ["var", "urgent"], ["eq", ["var", "count"], 1]], "outcome": "allow"}
+    ]
+  }],
+  "flows": [{
+    "id": "two_requests", "refs": ["L7-L9"],
+    "state": {
+      "count": {"type": "integer", "min": 0, "max": 2},
+      "a": {"type": "enum", "values": ["idle", "ready", "done", "denied"]},
+      "b": {"type": "enum", "values": ["idle", "ready", "done", "denied"]}
+    },
+    "initial": [{"count": 0, "a": "idle", "b": "idle"}],
+    "actions": [
+      {"id": "read_a", "refs": ["L7-L8"], "when": ["eq", ["var", "a"], "idle"], "set": {"a": ["if", ["lt", ["var", "count"], 1], "ready", "denied"]}},
+      {"id": "read_b", "refs": ["L7-L8"], "when": ["eq", ["var", "b"], "idle"], "set": {"b": ["if", ["lt", ["var", "count"], 1], "ready", "denied"]}},
+      {"id": "write_a", "refs": ["L7-L8"], "when": ["eq", ["var", "a"], "ready"], "set": {"a": "done", "count": ["add", ["var", "count"], 1]}},
+      {"id": "write_b", "refs": ["L7-L8"], "when": ["eq", ["var", "b"], "ready"], "set": {"b": "done", "count": ["add", ["var", "count"], 1]}}
+    ],
+    "terminal": ["and", ["or", ["eq", ["var", "a"], "done"], ["eq", ["var", "a"], "denied"]], ["or", ["eq", ["var", "b"], "done"], ["eq", ["var", "b"], "denied"]]],
+    "invariants": [{"id": "within_capacity", "refs": ["L8"], "expect": ["le", ["var", "count"], 1]}],
+    "goals": [{"id": "one_accepts", "refs": ["L5", "L9"], "expect": ["and", ["eq", ["var", "a"], "done"], ["eq", ["var", "b"], "denied"]]}]
+  }]
+}

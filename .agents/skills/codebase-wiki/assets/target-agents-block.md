@@ -1,7 +1,7 @@
 # Codebase LLM Wiki
 
 Use `$codebase-wiki` at `.agents/skills/codebase-wiki/` for install, ingest,
-query, lint, code audit, ADR, synthesis, business analysis, solution-neutral system
+query, lint, code audit, ADR, synthesis, BA verification, business analysis, solution-neutral system
 analysis, system design, NotebookLM export, archaeology, or Wiki maintenance. Load its `SKILL.md`, classify the request with
 `references/intent-routing.md`, and read the selected workflow completely.
 
