@@ -1086,3 +1086,9 @@ Affected pages: [[codebase-functional-coverage]], [[index]]
 
 - 對齊查詢、來源盤點與需求驗證的入口，核對受影響頁面的來源摘要。
 - Affected pages: [[platform-adapters-and-release]], [[code-audit]], [[installer-and-upgrade]], [[overview]], [[index]], [[codebase-functional-coverage]]
+
+
+## [2026-12-03] update | Prepare release v0.8.1 metadata
+
+- Reuse the complete analysis at `ee11becb26bd22e22f71607c166be919647a78c9`; update only VERSION/README fingerprints and the existing coverage identity. No source reanalysis or new dispositions.
+- Affected pages: [[codebase-functional-coverage]], [[framework-introduction]], [[release-and-update]]
