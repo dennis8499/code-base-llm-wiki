@@ -2,7 +2,7 @@
 title: Wiki Activity Log
 type: log
 sources: []
-last_updated: 2026-12-01
+last_updated: 2026-12-03
 tags: [log]
 status: active
 ---
@@ -1080,3 +1080,9 @@ Affected pages: [[codebase-functional-coverage]], [[index]]
 ## [2026-12-01] update | Synchronize the analyzed requirements-verification sources
 
 - Affected pages: [[codebase-functional-coverage]], [[index]]
+
+
+## [2026-12-03] update | Align Wiki workflow entrypoints and evidence order
+
+- 對齊查詢、來源盤點與需求驗證的入口，核對受影響頁面的來源摘要。
+- Affected pages: [[platform-adapters-and-release]], [[code-audit]], [[installer-and-upgrade]], [[overview]], [[index]], [[codebase-functional-coverage]]

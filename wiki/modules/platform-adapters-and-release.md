@@ -49,14 +49,18 @@ sources:
   - ".gitattributes"
   - ".agents/skills/codebase-wiki/vendor/archify-manifest.json"
   - ".agents/skills/codebase-wiki/bin/windows-x64/LICENSE.txt"
-source_digest: "sha256:4504c617cce82d8726d274b91c46067406bdda1d909605764e1aa4f1a57d7ac4"
+source_digest: "sha256:b8a77c287122d5006e00ccca82545845cd41c2df3971b5686547ce16a0f529ba"
 derived_from: ["[[system-architecture]]"]
-last_updated: 2026-11-30
+last_updated: 2026-12-03
 tags: [module, adapters, validation, release, parity]
 status: active
 ---
 
 # 平台 Adapter 與 GitHub Release
+
+## 查詢、盤點與需求驗證
+
+Codex 的框架與安裝入口、Copilot 的共用指引都以意圖路由選擇流程。查詢先開 Wiki 索引，完整功能盤點則從指定 Repo 的目前原始碼開始。驗證既有需求文件時，以文件定位對照程式證據，預設在聊天交付。
 
 ## Skill 分流與完成條件
 

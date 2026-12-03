@@ -22,9 +22,9 @@ sources:
   - ".gitattributes"
   - ".agents/skills/codebase-wiki/vendor/archify-manifest.json"
   - ".agents/skills/codebase-wiki/bin/windows-x64/LICENSE.txt"
-source_digest: "sha256:1bb9763797f7ba871fa1ca24020f9b53bae4a261abacedeb9cd887b10bd450b4"
+source_digest: "sha256:77b2062a065d9f8cc8d625b9307422d3db6aebcb903a126b099349185efe2ba6"
 derived_from: ["[[system-architecture]]"]
-last_updated: 2026-11-30
+last_updated: 2026-12-03
 tags: [module, installer, upgrade, atomicity]
 status: active
 ---

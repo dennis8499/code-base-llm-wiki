@@ -50,5 +50,7 @@ takes precedence over generic words such as "explain", "analyze" or "review".
   accounts for every included file/entrypoint and reports gaps; Wiki/index/log remain unchanged.
 - **「程式健檢，只回報」** → Audit traces current entrypoints and targeted history,
   separates `BUG-*` / `RISK-*` / `BIZ-*`, reports coverage and makes no Wiki writes.
+- **「驗證這份需求文件」** → Read the supplied Markdown and check its rules against current code.
+  Report findings and uncovered rules in chat. Saving the result requires a request to persist it.
 - **「把 BA 匯出給 NotebookLM」** → Export scans current source before the one confirmation;
   it then finishes confirmed knowledge updates, readiness and the source pack as one workflow.

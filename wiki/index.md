@@ -2,7 +2,7 @@
 title: Wiki Index
 type: index
 sources: []
-last_updated: 2026-12-01
+last_updated: 2026-12-03
 tags: [index]
 status: active
 notebooklm_group: wiki-navigation
@@ -16,6 +16,8 @@ notebooklm_role: exclude
 > 標記外可保留人工導覽。
 
 ## 使用方式
+
+- 查既有功能先讀相關 Wiki 頁。盤點目前完整功能或驗證一份既有需求文件時，依 [[platform-adapters-and-release]] 所述流程回到指定來源。
 
 
 - BA 先從 [[overview]]、[[business-analysis]]、[[business-process-catalog]] 與 [[business-rule-catalog]] 理解目的、流程與規則。
