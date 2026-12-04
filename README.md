@@ -119,30 +119,7 @@ flowchart LR
 
 Copilot prompt files 是 VS Code 本機 Agent 入口，不是 GitHub Copilot coding agent
 或其他 hosts 的通用入口；其他 hosts 直接使用 `.agents/skills/codebase-wiki/`。
-目前 Copilot 與 Codex v7 surface 都已完成本機 contract、installer 與 deterministic
-驗證；兩個 host 的 runtime UAT 尚未重跑，狀態維持 `static-compatible / runtime-unverified`。
-2026-09-03 的 v4 runtime evidence 僅作歷史基線。平台範圍參考
-[VS Code prompt files](https://code.visualstudio.com/docs/agent-customization/prompt-files)、
-[Agent Skills](https://docs.github.com/en/copilot/concepts/agents/about-agent-skills)。
-
-### Wiki 工作流
-
-| 工作流 | 用途 | 預設寫入 |
-| --- | --- | --- |
-| Install / setup | 安裝或升級框架入口 | dry-run；`--apply` 才寫入 |
-| Ingest | 把 source evidence 整理成 Wiki；可用 tgrep 加速來源定位 | 需確認 |
-| Query | Wiki-first 回答問題；符合條件時提供保存、更新或 Lint 選項 | 否 |
-| Lint | 檢查 stale、連結、frontmatter、coverage；報告後提供修復選項 | 先報告 |
-| Archaeology | 追蹤程式路徑與 Git 歷史；可用 tgrep 加速來源定位 | 否 |
-| Codebase audit | 全面或指定入口的目前 source／設定／定向 Git history 靜態檢查，以 `FUNC-*` 功能／使用情境呈現、逐入口核對 coverage，涵蓋 transaction、邏輯與變更一致性 | 是；指定「只回報」則否 |
-| ADR | 保存架構決策 | 是 |
-| Synthesis | 保存長期跨領域分析 | 是 |
-| Business Analysis / BA | 依 29148 與 IIBA profile 產生業務需求、流程、規則、指標與變更影響文件 | 是 |
-| System Analysis / SA | 依 29148／15288／25010 profile 產生 solution-neutral 系統需求與驗證分析 | 是 |
-| System Design / SD | 依 42010／25010 profile 產生 concerns、views、決策與品質策略 | 是 |
-| NotebookLM export | 以當下完整 Codebase 建立每功能現況 BA／SA，供單一 Notebook 問答 | 一次預覽確認後更新 `wiki/` 與 `.notebooklm/` |
-
-完整的提示詞與驗收條件請參閱 [工作流手冊](docs/product/workflows/README.md)。
+雙平台的驗收範圍與實跑狀態見[驗證手冊](docs/operations/validation/README.md)。
 
 ---
 
@@ -233,8 +210,8 @@ Wrapper 只執行搜尋，不建立 `index` 或 `serve`；有既有 tgrep index/
 ## 版本與下載
 
 產品版號唯一來源是根目錄的 `VERSION`。Installer 會把目前版本保存到目標 Repo 的
-`.agents/skills/codebase-wiki/VERSION`，而 `contract_version: 8` 維持為獨立的
-installer contract 版本。
+`.agents/skills/codebase-wiki/VERSION`。Installer contract 版本見
+[capabilities.json](.agents/skills/codebase-wiki/capabilities.json)。
 
 本 Repo 採用 MIT License。已公開版本請見 GitHub Releases；版本 tag 必須與根目錄
 `VERSION` 完全相符，`.github/workflows/release.yml` 才會完成 validation、build 與
@@ -281,35 +258,9 @@ Codex 直接讀取 `AGENTS.md` 與 `$codebase-wiki`。例如：
 
 Codex 的 hooks、recipes 與排錯方式保留在可獨立安裝的 [Codex.md](Codex.md)。
 
-Codebase audit 使用 `/code-audit [scope]` 或自然語言 recipe。它先從目前 Codebase 的目錄、
-manifest、設定與入口註冊處盤點 API、UI、CLI、排程、事件、plugin 與公開介面，再沿呼叫鏈檢查
-驗證、權限、業務邏輯、資料／狀態、輸出與失敗處理；只有遇到業務規則語意缺口才查 Wiki。明確
-健檢請求會保存含 coverage 的報告；每次重跑都以目前 Codebase 重新建立入口 inventory，既有報告
-只用於對照 findings、沿用 IDs 與保留 user notes。報告以 `FUNC-*` 功能／使用情境呈現，入口表核對
-每個 API、UI、CLI、job、event 或公開介面的 coverage；每個 finding 同時連結功能與入口。v4 報告使用
-MergeReviewer 式的白話說明與「操作／輸入、預期結果、實際結果」程式推導案例，並以 P0→P3 排序；
-merge commit 逐一核對 parent 與 merge 結果，再確認目前 source 仍可達。v4 重跑狀態為 `new`、`still-present`、`rechecked-no-longer-observed`、`not-rechecked`。說「只回報」則不寫 Wiki、index 或 log；完整契約見
-[`code-audit` Wiki 頁](wiki/modules/code-audit.md)。
-
-NotebookLM Enterprise 匯出：
-
-```text
-請使用 $codebase-wiki 執行現況 BA／SA NotebookLM export：先做 `scan-project.py` 完整 safe discovery preflight，
-列出納入/排除、功能、BA／SA 覆蓋、待分析內容、來源差異、DLP 與容量後等待我一次確認。
-確認後依當下 Codebase 全量建立每功能的繁中 BA／SA；流程從入口沿呼叫鏈逐步記錄條件、資料／狀態、
-結果與失敗分支，保留 user notes，自動完成 readiness
-preflight，再產生 `.notebooklm/documents/`、只供上傳的
-`.notebooklm/sources/query-index.md`、`.notebooklm/sources/project-map.md`、
-`.notebooklm/sources/shared-business-context.md`、manifest 與 governance。
-```
-
-預覽使用 `export-notebooklm.py --preflight`，以 `--root` 指定的檔案系統目錄為掃描
-邊界，不要求 `.git` 或 clean working tree，也不因 nested repository 阻擋。確認綁定
-`discovery_id`；Wiki 更新後取得 latest readiness `preflight_id`，以兩者執行 `--apply`。
-Exporter 僅讀 UTF-8 repo text，不會呼叫雲端 API 或自動上傳；documents 與 sources 的
-DLP finding 先遮罩，residual 仍有命中才阻擋 apply，且沒有 allowlist。
-流程缺口分為 `analysis-gap`（尚未追查完成，阻擋匯出）、`evidence-gap`（已查但無來源證據）
-與 `business-confirmation`（實作已知但營運政策待確認）；後兩者保留已知行為。
+對目前程式做靜態健檢，可輸入「對訂單入口做程式健檢，只回報」。
+要建立本機 NotebookLM 來源包，可輸入「預覽全專案的 NotebookLM 現況 BA／SA 匯出」。
+兩者的授權與產物見[工作流手冊](docs/product/workflows/README.md)。
 
 ---
 
@@ -351,8 +302,8 @@ v3 報告仍可依舊契約驗證；新一輪 Audit 才升級為 v4。
 | --- | --- | --- |
 | Windows / PowerShell | 支援 | Installer 與 scripts 使用 Python 3.11+ |
 | macOS / Linux | 支援 | 使用對應的路徑語法執行相同 Python commands |
-| GitHub Copilot | `static-compatible / runtime-unverified` | v7 本機契約與 deterministic checks 通過；VS Code 使用 prompts，其他 hosts 使用共用 Skill |
-| OpenAI Codex | `static-compatible / runtime-unverified` | v7 本機契約與 deterministic checks 通過；2026-09-03 的 v4 runtime evidence 只作歷史基線 |
+| GitHub Copilot | `static-compatible / runtime-unverified` | VS Code 使用 prompts，其他 hosts 使用共用 Skill |
+| OpenAI Codex | `static-compatible / runtime-unverified` | 支援自然語言與 `$codebase-wiki` |
 | Obsidian | 相容 | Wiki 使用 `[[wikilink]]` |
 | NotebookLM Enterprise | 支援完整 codebase 的現況 BA／SA 整理與離線匯出 | 一次確認、每功能 BA／SA、完整映射、DLP、schema v6 與 Google 官方治理清單；不含雲端 API |
 
@@ -366,20 +317,3 @@ Repo 內的 `.sql`、migration 與 schema 仍可作為唯讀 source evidence。
 本 Repo 採用 MIT License，請參閱 [`LICENSE`](LICENSE)。
 根目錄 `LICENSE` 對應本框架；隨 Skill 發佈的 tgrep 1.0.5 使用獨立 MIT 授權，完整聲明見
 [`tgrep LICENSE`](.agents/skills/codebase-wiki/bin/windows-x64/LICENSE.txt)，並隨兩種平台安裝包一併安裝。
-
-## Wiki 工作流程
-
-### 查詢後續處理與全量 Ingest（0.6.0）
-
-查詢先唯讀回答，再視內容提出最多三項具體建議及「暫不處理」。建議列出原因、核對
-來源、目標頁面與變更預覽；選擇一次後完成更新 Wiki、保存 Synthesis 或合併操作及
-驗證。同範圍不再重複 Ingest／Synthesis 確認；未選擇維持零寫入。
-
-可指定「Ingest 單一路徑」或「Ingest 全部專案」。全量流程使用共用 scanner 建立快照，
-保存 `wiki/ingest-coverage.json`，以 `ingest-coverage.py validate` 核對逐檔 hash、
-處置與頁面／不需成頁理由；包含 src 外、ignored、untracked 與巢狀 Repo 安全來源。
-缺漏、受阻或來源漂移只能回報部分完成。
-
-### 功能探索（0.5.0）
-
-請求「完整功能探索」會先查目前原始碼，回報每項功能的入口、流程、依賴、來源與覆蓋缺口；預設不寫任何文件。只有明確要求保存才產生授權文件。一般 Query 仍優先查 Wiki。詳見 `.agents/skills/codebase-wiki/references/functional-exploration-workflow.md`。

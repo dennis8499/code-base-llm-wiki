@@ -5,6 +5,5 @@ agent: "agent"
 argument-hint: "要探索的專案根目錄及範圍"
 ---
 
-完整載入 [Functional exploration](../../.agents/skills/codebase-wiki/references/functional-exploration-workflow.md)。
-對 `${input:target}` 先查目前原始碼，對帳所有納入檔案與入口；回報功能、來源、覆蓋與缺口。
-分開事實、假設、需求與技術建議。預設零寫入，只有明確要求保存才產生授權文件。
+盤點 `${input:target}` 的現行完整功能。
+依 [功能盤點流程](../../.agents/skills/codebase-wiki/references/functional-exploration-workflow.md) 對帳來源、入口與缺口，預設在聊天交付。

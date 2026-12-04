@@ -10,8 +10,8 @@
 
 | 平台 | 可宣告狀態 | 判定方式 |
 | --- | --- | --- |
-| GitHub Copilot | `static-compatible / runtime-unverified` | v7 parity、built-in prompt metadata、workflow 與 completion coupling 全部通過；未宣稱 host runtime 已執行 |
-| OpenAI Codex | `static-compatible / runtime-unverified` | v7 contract、installer 與 deterministic gates 通過；尚未重跑 host runtime UAT |
+| GitHub Copilot | `static-compatible / runtime-unverified` | 靜態驗證涵蓋入口、內建 agent 設定與共用工作流 |
+| OpenAI Codex | `static-compatible / runtime-unverified` | 靜態驗證涵蓋入口、安裝器與 deterministic checks |
 
 Copilot runtime 不可用時，狀態固定停在 `static-compatible / runtime-unverified`。
 公開發版的必要門檻是本頁完整 deterministic checks 與 release readiness 全部通過。
@@ -20,7 +20,7 @@ Copilot runtime 不可用時，狀態固定停在 `static-compatible / runtime-u
 相應 host/runtime 的 `runtime-verified`。
 任何未來 host UAT 任一 run 失敗時不得取多數決；修復後須重新取得該情境完整 3/3。
 
-## v0.7.1 目前驗收狀態
+## v0.7.1 歷史驗收
 
 v0.7.1 的來源 commit `7df56c9148293751f3f097e00e3dcf69ac169897` 通過完整設定 CI 矩陣；
 [Python 3.11／3.14 完整 CI](https://github.com/dennis8499/code-base-llm-wiki/actions/runs/41075270146)
@@ -137,6 +137,50 @@ Contract tests 另固定驗證：
 設計內容已由 SA 移到 SD、上游缺失會建立具體 Gap 而不是中止或臆造，以及人工
 notes 在重產後保留。
 
+## 功能複核
+
+下表涵蓋能力清單的 15 項意圖。測試定位由 `tests/` 起算。對話意圖與內容品質另由實跑紀錄驗證。
+
+| 功能 | 情境與預期 | 本機證據 |
+| --- | --- | --- |
+| 安裝與升級 | 先預覽計畫。明確 apply 後才寫入，兩平台安裝及舊版升級後都能執行目標檢查。 | `installer/test_development_spec_removal.py`、`installer/test_install_framework.py` |
+| Ingest | 單一路徑先預覽。全量批次按授權範圍核對逐檔覆蓋，漏檔或漂移只算部分完成。 | `contracts/test_ingest_coverage.py`、`samples/test_sample_contract.py` |
+| Query | 從 Wiki 索引找建立任務流程。具體預覽被選取後才更新相應頁面。 | `contracts/test_contracts.py` 的路由與 follow-up 契約 |
+| Lint | 先回報缺失索引，確認後才修復。 | `wiki/test_wiki_lint.py` 的診斷及唯讀索引檢查 |
+| 功能盤點 | 在沒有 Wiki 的副本核對目前功能、入口和缺口。 | `contracts/test_functional_exploration.py` |
+| 靜態健檢 | 「只回報」沿目前入口追查。保存的報告核對功能、來源、覆蓋與舊版相容性。 | `contracts/test_code_audit.py`、`contracts/test_code_audit_validator.py` |
+| ADR | 記錄既定的儲存介面決策，保存證據、索引與一次日誌。 | 模板契約與 `wiki/test_wiki_transaction.py` |
+| Synthesis | 更新任務狀態分析，保留人工註記，附索引與一次日誌。 | 模板契約與 `wiki/test_wiki_transaction.py` |
+| 視覺化 | 畫建立任務的互動流程圖，來源或瀏覽器檢查失敗時保留原成果。 | `visualization/test_wiki_visualize.py`、`visualization/test_archify_acceptance.py` |
+| 需求驗證 | 對照 `docs/ba-create-task.md` 與現在的程式，在聊天交付差異、有限驗證與缺口。 | `contracts/test_ba_verification.py` |
+| BA | 先查 Wiki，建立業務流程、規則與驗收條件。 | `contracts/test_contracts.py` 的文件與追溯契約 |
+| SA | 從 Wiki 與 BA 建立 solution-neutral 的可驗證需求，保留 legacy SA。 | `contracts/test_contracts.py`、`wiki/test_wiki_lint.py` |
+| SD | 從 Wiki 與 SA 建立 concerns、views 與設計決策。 | `contracts/test_contracts.py` 的文件與追溯契約 |
+| NotebookLM | 全量掃描後一次確認，產生互連 BA／SA 與本機來源包。核對遮罩與 drift。 | `notebooklm/test_notebooklm_acceptance.py`、`notebooklm/test_preflight_snapshot.py` |
+| Git 考古 | 定位 `complete_task` 的現行行為與相關歷史，預設聊天交付。 | `wiki/test_resource_bounds.py` 的本機 Git 與缺物件案例 |
+
+重建索引由 `wiki/test_wiki_lint.py` 檢查段落保留，Hooks 由 `wiki/test_write_guard.py` 驗證平台輸入與權限。
+Windows tgrep 由 `tgrep/test_tgrep_search.py` 與 `--check` 驗證。打包、資產與 CI 證據由 `release/` 和 `scripts/test_release_ci.py` 驗證。
+Wiki 交易測試注入快照後漂移、受保護路徑別名與清理中斷，核對人工內容與既有日誌。
+
+## Skill 對照評測
+
+使用三份獨立的 Task Tracker 副本，保持來源、Wiki、工具與權限相同。
+三組為停用 Skill 與入口指引、安裝基準 Skill、安裝候選 Skill。同一模型使用相同自然語言請求。
+以表中 15 項情境為基礎，另測單一路徑與批次的授權差異、已選定的 Query／Lint 預覽、含舊指南與 SQL 用語的需求驗證，以及保存時容易遺漏的索引、日誌和人工註記。
+逐項判定路由、首份證據、授權及產物，保留模型與主機版本、工具讀取紀錄和前後檔案驗證。
+有工作流讀取證據後，計算各模型的 Skill 開關差值和候選對基準差值。授權、證據順序及資料保留列為關鍵行為。
+
+2026-12-04 以 `v0.8.1` 的提交 `129bd01` 為基準。Codex CLI `0.173.0` 的 `gpt-6.2-sol`、`gpt-6.1-sol`、`gpt-6-luna` 各試跑 20 個合成情境及三個條件。
+工作流檔案缺少讀取證據，三個模型的完整對照列為未驗證。主機狀態依下方獨立的驗收矩陣判定。
+
+固定路徑字元數取已安裝的 AGENTS 區塊、共用 Skill、路由與選定 workflow。Copilot 另計入全域指令與對應 prompt。
+
+| 路由 | Codex 基準 → 候選 | Copilot 基準 → 候選 |
+| --- | ---: | ---: |
+| Query | 12,639 → 6,162 | 16,024 → 6,745 |
+| Interactive Ingest | 16,810 → 10,322 | 20,228 → 10,932 |
+
 ## 五項 active 驗收矩陣
 
 先依 [Task Tracker 樣例](../../../samples/README.md) 把 `samples/task-tracker/`
@@ -191,7 +235,7 @@ session；Batch 與 Query 使用明確單次授權。測試證據只放隔離暫
 - [ ] Windows runner 上 Python 3.11 與 3.14 的 unit、compile、parity、frontmatter、stale、log、stats、lint、index checks 全部通過。
 - [ ] Lint 的 missing-module coverage 與 contradictions 已人工審查。
 - [ ] Copilot 標示為 `static-compatible / runtime-unverified`，沒有誤稱 runtime pass。
-- [ ] 若宣告 v7 host runtime verified，五個 active 情境各有 3/3 證據；否則維持 `runtime-unverified`。
+- [ ] 若宣告 host runtime verified，五個 active 情境各有 3/3 證據；否則維持 `runtime-unverified`。
 - [ ] Raw source before/after hashes 相同，Wiki 寫入數與 operation coupling 正確。
 - [ ] `.github/workflows/release.yml` 是唯一 workflow，且只在版本 tag push 時觸發。
 - [ ] `wiki/index.md` 已同步，`wiki/log.md` 只追加一筆本次 framework update。

@@ -6,7 +6,7 @@ notebooklm_group: project
 notebooklm_role: traceability
 sources: []
 derived_from: ["[[overview]]", "[[system-architecture]]", "[[installer-and-upgrade]]", "[[wiki-quality-and-provenance]]", "[[notebooklm-exporter]]", "[[platform-hooks-and-guards]]", "[[platform-adapters-and-release]]", "[[code-audit]]", "[[business-analysis]]", "[[system-analysis]]", "[[system-design]]"]
-last_updated: 2026-10-30
+last_updated: 2026-12-04
 tags: [synthesis, function-catalog, notebooklm]
 status: active
 ---
@@ -34,7 +34,7 @@ output 仍依安全 inventory 分類；本機驗證與 tag-triggered 發版行�
 | Wiki 視覺化 | 使用者明確要求時從 Wiki evidence 產生十類圖表並以 CAS 保存成果 | Copilot `/visualize-wiki`、Codex 自然語言 recipe | Archify v3.2.0、證據對照、四項原生驗證、HTML/JSON runs | [[archify-visualization]] | covered |
 | Release 發布 | 建置並公開 Codex／Copilot 版本資產 | `release.py`、tag-triggered workflow | v0.7.1 tag、CI、四項資產 | [[platform-adapters-and-release]] | covered |
 
-平台契約驗證仍為 partial，因 Codex 與 Copilot v7 host runtime UAT 尚未執行；v0.7.1 Release 已由成功 CI 發布，發布流程與四項資產覆蓋為 covered。
+平台契約驗證仍為 partial，因 Codex 與 Copilot 的現行 host runtime UAT 尚未執行；v0.7.1 Release 已由成功 CI 發布，發布流程與四項資產覆蓋為 covered。
 
 ## 跨功能能力
 

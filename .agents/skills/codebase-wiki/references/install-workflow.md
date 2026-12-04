@@ -1,32 +1,31 @@
-# Install And Upgrade Workflow
+# Install and upgrade
 
-Use this workflow to install or upgrade a Copilot or Codex surface.
+1. Choose `install` for a new target or `upgrade` for an existing target, and `--surface codex` or `--surface copilot`.
+2. Run `scripts/install-framework.py` without `--apply`. Use `--format json` to review `managed`, `changes`, `preserved`, `conflicts`, and `obsolete_paths`.
+3. Keep the default `wiki-only` guard for a dedicated Wiki session. Choose `--guard-mode coexist` when the target also uses ordinary coding sessions.
+4. Resolve two-sided conflicts, then re-run with `--apply`. `install` seeds the starter Wiki; `upgrade` preserves the existing target Wiki.
+   The managed `AGENTS.md` block preserves local instructions outside the block. The legacy `.codebase-wiki/` directory is reported as obsolete for review.
+5. Verify the chosen adapter and Wiki from the target root.
 
-## Steps
+## Verify an installed target
 
-1. Select `install` for a new target or `upgrade` for an existing target.
-2. Run `scripts/install-framework.py` without `--apply`.
-3. Choose `--guard-mode wiki-only` (safe dedicated Wiki session) or explicit
-   `coexist` (normal coding and Wiki work in the same repo).
-4. Review `managed`, `changes`, `preserved`, `conflicts`, and `obsolete_paths`.
-5. Resolve true two-sided conflicts manually; user-only changes are preserved.
-6. Re-run with `--apply`.
-7. Run parity, frontmatter, stale, log, and lint checks in the target.
+Check `AGENTS.md`, `.agents/skills/codebase-wiki/SKILL.md` and `wiki/`. Codex also has `Codex.md` and `.codex/hooks.json`.
+Copilot has `.github/copilot-instructions.md`, `.github/prompts/` and `.github/hooks/`.
+To activate hooks, use the host setup in [Hook specification](hooks-specification.md).
 
-`install` seeds `wiki/` from `assets/wiki-starter/`. `upgrade` synchronizes only
-the framework surface and preserves the target Wiki byte-for-byte. Both actions
-install only `.agents/skills/codebase-wiki/`; unrelated local Skills are outside
-the surface.
+```text
+python .agents/skills/codebase-wiki/scripts/validate-frontmatter.py wiki
+python .agents/skills/codebase-wiki/scripts/check-stale.py wiki .
+python .agents/skills/codebase-wiki/scripts/validate-log.py wiki/log.md --repo-root .
+python .agents/skills/codebase-wiki/scripts/lint-wiki.py wiki --repo-root .
+python .agents/skills/codebase-wiki/scripts/rebuild-index.py wiki --check
+```
 
-Contract v7 stores `.agents/skills/codebase-wiki/install-state.json` with the
-upstream fingerprints needed to distinguish upstream-only, user-only, and
-two-sided changes. Root agent instructions use a managed marker block so local
-content around the block survives upgrades. Writes are staged and rolled back
-if application fails. Starter dates are rendered from the installation date.
+On Windows x64, also run `python .agents/skills/codebase-wiki/scripts/tgrep-search.py --check`.
+The framework checkout uses `scripts/parity-check.py` to compare both adapters and the release configuration.
+For a NotebookLM pack, use the [export workflow](notebooklm-export-workflow.md).
 
-## Completion Criterion
+## Completion criterion
 
-Installation is complete when the selected platform entrypoints and common
-Skill exist, guard mode is the selected `wiki-only` or `coexist` value, target
-Wiki validation passes, no unrelated Skill was copied, and every conflict or
-obsolete path is reported.
+Report the installed surface and guard mode, preserved content, conflicts and obsolete paths.
+Finish when the selected adapter and shared Skill are present and the target checks pass.

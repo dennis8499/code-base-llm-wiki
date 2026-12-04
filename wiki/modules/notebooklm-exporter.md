@@ -13,9 +13,9 @@ sources:
   - .agents/skills/codebase-wiki/assets/notebooklm.toml
   - .github/prompts/export-notebooklm.prompt.md
   - tests/notebooklm/test_export_notebooklm.py
-source_digest: sha256:b195926657ed302161403b8c79d48edab2cac7c56ec80cac913beba3e665076e
+source_digest: "sha256:1ec24bf553d588ea2c2d33baceb7c9032a6ba7e16a71ebf8661de960d4bb8ed1"
 derived_from: ["[[notebooklm-ba-knowledge-export]]", "[[system-architecture]]", "[[wiki-quality-and-provenance]]", "[[business-analysis]]"]
-last_updated: 2026-11-19
+last_updated: 2026-12-04
 tags: [module, notebooklm, exporter, ba-first, traceability]
 status: active
 ---

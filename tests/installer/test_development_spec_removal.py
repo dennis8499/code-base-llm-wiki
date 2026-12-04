@@ -4,6 +4,7 @@ import hashlib
 import importlib.util
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -38,6 +39,13 @@ class DevelopmentSpecRemovalTests(unittest.TestCase):
 
     def legacy(self, surface="copilot"):
         self.installer.apply_install(ROOT, self.target, surface)
+        state = self.add_legacy_framework_files(surface)
+        personal = self.target / "wiki/synthesis/personal-development-spec.md"
+        personal.parent.mkdir(parents=True, exist_ok=True)
+        personal.write_text("# Personal specification\n", encoding="utf-8")
+        return state
+
+    def add_legacy_framework_files(self, surface):
         state_path = self.target / self.installer.INSTALL_STATE_PATH
         state = json.loads(state_path.read_text(encoding="utf-8"))
         with zipfile.ZipFile(FIXTURE) as archive:
@@ -50,10 +58,60 @@ class DevelopmentSpecRemovalTests(unittest.TestCase):
                 path.write_bytes(data)
                 state["files"][name] = {"kind": "file", "sha256": hashlib.sha256(data).hexdigest()}
         state_path.write_text(json.dumps(state), encoding="utf-8")
-        personal = self.target / "wiki/synthesis/personal-development-spec.md"
-        personal.parent.mkdir(parents=True, exist_ok=True)
-        personal.write_text("# Personal specification\n", encoding="utf-8")
         return state
+
+    def test_documented_target_checks_are_read_only_on_fresh_and_upgraded_surfaces(self):
+        skill = Path(".agents/skills/codebase-wiki")
+        workflow = skill / "references/install-workflow.md"
+        commands = (
+            ("validate-frontmatter.py", "wiki"),
+            ("check-stale.py", "wiki", "."),
+            ("validate-log.py", "wiki/log.md", "--repo-root", "."),
+            ("lint-wiki.py", "wiki", "--repo-root", "."),
+            ("rebuild-index.py", "wiki", "--check"),
+        )
+        documented = [
+            f"python {(skill / 'scripts' / script).as_posix()} {' '.join(args)}"
+            for script, *args in commands
+        ]
+        for surface in ("codex", "copilot"):
+            target = Path(self.temp.name) / surface
+            self.target = target
+            self.installer.apply_install(ROOT, target, surface)
+            for state in ("fresh", "upgraded"):
+                with self.subTest(surface=surface, state=state):
+                    if state == "upgraded":
+                        self.add_legacy_framework_files(surface)
+                        overview = target / "wiki/overview.md"
+                        overview.write_bytes(overview.read_bytes() + b"\nOriginal user notes.\n")
+                        wiki_before = snapshot(target / "wiki")
+                        self.installer.apply_install(ROOT, target, surface, "upgrade")
+                        self.assertEqual(snapshot(target / "wiki"), wiki_before)
+
+                    adapter_docs = [target / "AGENTS.md", target / skill / "SKILL.md", target / workflow]
+                    if surface == "codex":
+                        self.assertTrue((target / ".codex/hooks.json").is_file())
+                        adapter_docs.append(target / "Codex.md")
+                    else:
+                        self.assertTrue((target / ".github/hooks/wiki-write-guard.json").is_file())
+                        adapter_docs.append(target / ".github/copilot-instructions.md")
+                        adapter_docs.extend((target / ".github/prompts").glob("*.prompt.md"))
+                    for doc in adapter_docs:
+                        for link in re.findall(r"\[[^\]]+\]\(([^)]+)\)", doc.read_text(encoding="utf-8")):
+                            destination = link.split("#", 1)[0]
+                            if destination and "://" not in destination:
+                                self.assertTrue((doc.parent / destination).is_file(), (doc.name, link))
+
+                    instructions = (target / workflow).read_text(encoding="utf-8")
+                    self.assertEqual([line for line in instructions.splitlines() if line.startswith("python ")], documented)
+                    before = snapshot(target)
+                    for script, *args in commands:
+                        result = subprocess.run(
+                            [sys.executable, "-X", "utf8", "-B", str(target / skill / "scripts" / script), *args],
+                            cwd=target, capture_output=True, text=True, encoding="utf-8", check=False,
+                        )
+                        self.assertEqual(result.returncode, 0, f"{script}\n{result.stdout}\n{result.stderr}")
+                    self.assertEqual(snapshot(target), before)
 
     def test_both_surfaces_remove_only_owned_retired_files_and_upgrade_is_idempotent(self):
         for surface in ("codex", "copilot"):

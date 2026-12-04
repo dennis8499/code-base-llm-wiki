@@ -25,9 +25,9 @@ sources:
   - ".agents/skills/codebase-wiki/vendor/archify-manifest.json"
   - "tests/visualization/test_archify_acceptance.py"
   - ".agents/skills/codebase-wiki/bin/windows-x64/LICENSE.txt"
-source_digest: "sha256:64439cecd392e7ac47fb53b3c4785e0aab981a8823ff32b0ae4b34fd5c4e6d0f"
+source_digest: "sha256:cafe1c8503c0c8c9b7fe118936b56839389841de2183639ae7b415a16902f096"
 derived_from: ["[[overview]]", "[[installer-and-upgrade]]", "[[platform-hooks-and-guards]]"]
-last_updated: 2026-12-03
+last_updated: 2026-12-04
 tags: [guide, onboarding, framework, copilot, codex]
 status: active
 notebooklm_group: project-guides
@@ -70,7 +70,7 @@ locator；其他平台使用 host-native search，Query 不使用 tgrep。框架
 
 雙入口的能力相同，但平台 adapter 不相同。Codex 不使用 project-level slash prompts；
 Copilot prompt files 也不會被假裝成非 VS Code host 功能。Copilot 驗收標示為
-`static-compatible / runtime-unverified`；Codex v7 也完成本機契約與 deterministic
+`static-compatible / runtime-unverified`；Codex 也完成本機契約與 deterministic
 驗證，但尚未重跑 host runtime UAT。2026-09-03 的 v4 Codex evidence 只作歷史基線。
 
 ### 選用輸出風格
@@ -279,7 +279,7 @@ containment 與唯讀行為則由 `tests/tgrep/test_tgrep_search.py` 以 determi
 ## 相關頁面
 
 - [[overview]] — 框架定位、產品結構與核心設計
-- [[installer-and-upgrade]] — v7 managed blocks、manifest 與 atomic apply
+- [[installer-and-upgrade]] — managed blocks、manifest 與 atomic apply
 - [[archify-visualization]] — 十類圖表、來源追溯與單一 Wiki 交易
 - [[platform-hooks-and-guards]] — 三種 guard mode 與跨平台 hook contract
 - [[business-analysis]] — 業務分析與 BA traceability

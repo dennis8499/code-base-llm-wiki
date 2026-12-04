@@ -2,7 +2,7 @@
 title: Wiki Index
 type: index
 sources: []
-last_updated: 2026-12-03
+last_updated: 2026-12-04
 tags: [index]
 status: active
 notebooklm_group: wiki-navigation

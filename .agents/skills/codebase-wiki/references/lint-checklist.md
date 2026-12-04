@@ -2,12 +2,9 @@
 
 ## 概述
 
-Lint 操作對 wiki 進行全面健康檢查，找出品質問題並提供修復建議。
-建議每次大規模 Ingest 後、以及每週定期執行一次。
-
-完成八類檢查並回報 findings 後，依
-`references/follow-up-actions.md` 提供受 findings 支持的後續選項。初始
-Lint 與報告保持唯讀；任何 repair 或 re-Ingest 都要等待使用者確認。
+從目標根目錄執行 `python .agents/skills/codebase-wiki/scripts/lint-wiki.py wiki --repo-root .`，
+完成八類檢查並回報 findings。依 [後續操作](follow-up-actions.md) 預覽有證據支持的修復，
+取得選擇後才執行該範圍的修復或重新 Ingest。
 
 ---
 

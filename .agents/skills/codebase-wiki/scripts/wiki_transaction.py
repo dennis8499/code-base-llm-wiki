@@ -13,6 +13,10 @@ from typing import Callable
 from frontmatter import is_reparse_point, validate_regular_tree
 
 
+INDEX_PATH = "wiki/index.md"
+LOG_PATH = "wiki/log.md"
+
+
 class WikiConflict(ValueError):
     """Refresh the preview; no competing Wiki edit may be overwritten."""
 
@@ -135,8 +139,10 @@ def _recover(root: Path) -> bool:
                 temporary = stage / "restore"
                 shutil.copyfile(stage / "before" / relative, temporary)
                 os.replace(temporary, path)
-    shutil.rmtree(stage)
+    # Once recovery is complete, retaining the journal would require backups
+    # that cleanup may already have removed when the process stops.
     journal.unlink()
+    shutil.rmtree(stage, ignore_errors=True)
     return True
 
 
@@ -172,23 +178,27 @@ def commit(root: Path, writes: dict[str, bytes | None], expected: dict[str, str]
         _recover(root)
         if snapshot(root) != expected:
             raise WikiConflict("Wiki changed after the preview; refresh and preserve the newer content")
-        if not writes or "wiki/log.md" in writes:
+        portable_paths = {path.rstrip(" .").casefold() for path in writes}
+        if not writes or LOG_PATH in portable_paths:
             raise WikiConflict("provide Wiki changes and append the log through log_append")
-        if any(path != "wiki/index.md" for path in writes) and "wiki/index.md" not in writes:
+        if INDEX_PATH not in writes:
             raise WikiConflict("Wiki page changes require the index in the same transaction")
-        if writes.get("wiki/index.md", b"") is None or len({path.casefold() for path in writes}) != len(writes):
+        if writes[INDEX_PATH] is None or len(portable_paths) != len(writes):
             raise WikiConflict("preserve the Wiki index and use unique portable paths")
         paths = {relative: _path(root, relative) for relative in writes}
-        log_path = _path(root, "wiki/log.md")
+        log_path = _path(root, LOG_PATH)
         old_log = _bytes(log_path)
-        if old_log is None:
+        if _digest(old_log) != expected.get(LOG_PATH):
+            raise WikiConflict(f"Wiki file changed while preparing the transaction: {LOG_PATH}")
+        log_base = old_log
+        if log_base is None:
             date = re.search(rb"## \[(\d{4}-\d{2}-\d{2})\]", log_append)
             if date is None:
                 raise WikiConflict("log_append requires a dated operation")
-            old_log = (b"---\ntitle: Wiki Log\ntype: log\nsources: []\nlast_updated: " + date[1] +
-                       b"\ntags: [log]\nstatus: active\n---\n\n# Wiki Log\n\n<!-- codebase-wiki:log-contract-v1 -->\n")
-        writes = {**writes, "wiki/log.md": _append_log(old_log, log_append)}
-        paths["wiki/log.md"] = log_path
+            log_base = (b"---\ntitle: Wiki Log\ntype: log\nsources: []\nlast_updated: " + date[1] +
+                        b"\ntags: [log]\nstatus: active\n---\n\n# Wiki Log\n\n<!-- codebase-wiki:log-contract-v1 -->\n")
+        writes = {**writes, LOG_PATH: _append_log(log_base, log_append)}
+        paths[LOG_PATH] = log_path
         stage = Path(tempfile.mkdtemp(prefix=".codebase-wiki-write.", dir=root))
         journal = root / ".codebase-wiki-write.transaction.json"
         rows = {}
@@ -196,8 +206,11 @@ def commit(root: Path, writes: dict[str, bytes | None], expected: dict[str, str]
             for relative, after in writes.items():
                 if after is not None and not isinstance(after, bytes):
                     raise WikiConflict("Wiki write contents must be bytes or deletion")
-                before = _bytes(paths[relative])
-                rows[relative] = {"before": _digest(before), "after": _digest(after)}
+                before = old_log if relative == LOG_PATH else _bytes(paths[relative])
+                before_digest = _digest(before)
+                if before_digest != expected.get(relative):
+                    raise WikiConflict(f"Wiki file changed while preparing the transaction: {relative}")
+                rows[relative] = {"before": before_digest, "after": _digest(after)}
                 for kind, data in (("before", before), ("after", after)):
                     if data is not None:
                         target = stage / kind / relative
@@ -205,9 +218,9 @@ def commit(root: Path, writes: dict[str, bytes | None], expected: dict[str, str]
                         target.write_bytes(data)
             value = {"schema": "codebase-wiki-write/v1", "phase": "active", "stage": stage.name, "files": rows}
             if check_inputs is not None:
-                if snapshot(root) != expected:
-                    raise WikiConflict("Wiki changed while preparing the transaction")
                 check_inputs()
+            if snapshot(root) != expected:
+                raise WikiConflict("Wiki changed while preparing the transaction")
             _atomic_json(journal, value)
             try:
                 for relative, data in writes.items():
@@ -228,5 +241,5 @@ def commit(root: Path, writes: dict[str, bytes | None], expected: dict[str, str]
             _recover(root)
         finally:
             if not journal.exists() and stage.exists():
-                shutil.rmtree(stage)
+                shutil.rmtree(stage, ignore_errors=True)
         return {"ok": True, "files": sorted(writes), "snapshot": snapshot(root)}

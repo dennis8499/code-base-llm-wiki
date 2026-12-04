@@ -66,11 +66,13 @@ validated deterministic plan and DLP results.
    additional content or replace review of the staged page text.
 
 An OS lock rejects a second writer. Full-Wiki compare-and-swap rejects additions,
-deletions and changed user notes after the preview. Refresh/reconcile a conflict;
-retain the user's newer content. File staging and a recovery journal restore
-interrupted writes. A conflicting edit after a crash stops recovery instead of
-overwriting it. Shell/editor writes that bypass the helper do not participate in
-its lock, so use the transaction for Agent Wiki persistence. Readers verify their
+deletions and edits after the preview, including during staging. Refresh the
+preview and retain newer content on conflict. Use the canonical `wiki/index.md`
+path and supply the log entry through `log_append`. Staging and the journal
+restore interrupted writes and stop on a newer edit. A resolved journal is
+retired before best-effort staging cleanup. Shell/editor writes that bypass the
+helper do not participate in its lock, so use the transaction for Agent Wiki
+persistence. Readers verify their
 snapshot; the file transaction does not promise isolation for unlocked readers.
 
 Standalone `rebuild-index.py wiki` also uses the writer and appends an `update`

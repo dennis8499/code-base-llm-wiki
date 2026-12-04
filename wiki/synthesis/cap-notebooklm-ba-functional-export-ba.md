@@ -19,7 +19,7 @@ sources:
   - .github/prompts/export-notebooklm.prompt.md
   - notebooklm.toml
   - tests/notebooklm/test_notebooklm_acceptance.py
-source_digest: "sha256:3c9be7ee9788d8f8eb8200d61218d29169027c29da585c0d0b648ab4e6a9d1cf"
+source_digest: "sha256:dfe796b59b76981db68a6575bc16630c045c43240857f3b79a42181bbb754f86"
 source_locators:
   - ".agents/skills/codebase-wiki/scripts/notebooklm_exporter.py:4152"
   - ".agents/skills/codebase-wiki/scripts/scan-project.py:1"
@@ -29,7 +29,7 @@ source_locators:
   - "notebooklm.toml:1"
   - "tests/notebooklm/test_notebooklm_acceptance.py:1"
 derived_from: ["[[notebooklm-ba-functional-export]]", "[[notebooklm-ba-knowledge-export]]", "[[cap-notebooklm-ba-functional-export-sa]]"]
-last_updated: 2026-11-19
+last_updated: 2026-12-04
 tags: [synthesis, business-analysis, codebase-as-is, notebooklm]
 status: active
 ---

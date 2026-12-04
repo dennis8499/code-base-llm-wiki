@@ -12,11 +12,11 @@ sources:
   - Codex.md
   - samples/task-tracker/docs/ba-create-task.md
   - tests/contracts/test_ba_verification.py
-source_digest: "sha256:30d8b67515c959017c25cf803f9c74c92e7b684378d69e545ec648b5aecb8ad0"
+source_digest: "sha256:6976d65594164998fd2f967cdb6ca25da3c7cddc85cfaceaa6254ee5737d6aad"
 derived_from: ["[[overview]]"]
 notebooklm_group: function-ba-verification
 notebooklm_role: traceability
-last_updated: 2026-12-01
+last_updated: 2026-12-04
 tags: [module, business-analysis, verification]
 status: active
 ---

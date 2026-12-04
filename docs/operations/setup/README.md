@@ -203,21 +203,9 @@ Exporter 產生完整 `.notebooklm/documents/{cap}-ba.md`／`-sa.md`、只供上
 
 - 確認 `.agents/skills/codebase-wiki/SKILL.md` 存在。
 - Codex 可明確輸入 `$codebase-wiki`。
-- Copilot 可選擇對應 Agent 或 prompt。
+- Copilot 可使用自然語言，或在 VS Code 選擇對應的 prompt。
 - 新增 skill 後重新開啟工作階段。
 
 ## 安裝後驗證
 
-```powershell
-python .agents\skills\codebase-wiki\scripts\parity-check.py
-python .agents\skills\codebase-wiki\scripts\tgrep-search.py --check  # Windows x64
-python .agents\skills\codebase-wiki\scripts\validate-frontmatter.py wiki
-python .agents\skills\codebase-wiki\scripts\check-stale.py wiki .
-python .agents\skills\codebase-wiki\scripts\validate-log.py wiki\log.md --repo-root .
-python .agents\skills\codebase-wiki\scripts\lint-wiki.py wiki
-python .agents\skills\codebase-wiki\scripts\wiki-stats.py wiki
-python .agents\skills\codebase-wiki\scripts\export-notebooklm.py --root . --preflight --format json
-python .agents\skills\codebase-wiki\scripts\export-notebooklm.py --root . --apply --discovery-id DISCOVERY_ID --preflight-id PREFLIGHT_ID --output .notebooklm --format json
-```
-
-完整的框架 Repo 發佈檢查請看 [驗證手冊](../validation/README.md)。
+從目標 Repo 根目錄執行[共用安裝流程的唯讀檢查](../../../.agents/skills/codebase-wiki/references/install-workflow.md#verify-an-installed-target)，核對選定平台的入口與 Wiki。框架 Repo 的雙平台 parity 和其他發版檢查見[驗證手冊](../validation/README.md)。

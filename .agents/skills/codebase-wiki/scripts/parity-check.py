@@ -12,23 +12,25 @@ import tomllib
 from typing import cast
 
 
-EXPECTED_OPERATIONS = {
-    "install",
-    "ingest",
-    "query",
-    "lint",
-    "code_audit",
-    "functional_exploration",
-    "archaeology",
-    "adr",
-    "synthesis",
-    "business_analysis",
-    "ba_verification",
-    "system_analysis",
-    "system_design",
-    "notebooklm_export",
-    "visualize",
+SKILL_ROOT = ".agents/skills/codebase-wiki"
+WORKFLOW_REFERENCES = {
+    "install": "install-workflow.md",
+    "ingest": "ingest-workflow.md",
+    "query": "query-workflow.md",
+    "lint": "lint-checklist.md",
+    "code_audit": "code-audit-workflow.md",
+    "functional_exploration": "functional-exploration-workflow.md",
+    "archaeology": "code-archaeology-workflow.md",
+    "adr": "adr-workflow.md",
+    "synthesis": "synthesis-workflow.md",
+    "business_analysis": "business-analysis-workflow.md",
+    "ba_verification": "ba-verification-workflow.md",
+    "system_analysis": "system-analysis-workflow.md",
+    "system_design": "system-design-workflow.md",
+    "notebooklm_export": "notebooklm-export-workflow.md",
+    "visualize": "visualization-workflow.md",
 }
+EXPECTED_OPERATIONS = set(WORKFLOW_REFERENCES)
 EXPECTED_INTENT_CONTRACT = {
     "install": (False, True, "apply_flag"),
     "ingest": (False, True, "interactive_preview_or_explicit_batch"),
@@ -82,16 +84,6 @@ CODE_AUDIT_WORKFLOW_TOKENS = (
     "FUNC-UNCLASSIFIED",
     "rechecked-no-longer-observed",
 )
-CODE_AUDIT_SOURCE_FIRST_ADAPTERS = {
-    ".github/prompts/code-audit.prompt.md": (
-        "先從目前工作樹",
-        "只有遇到業務規則或政策語意缺口時才查",
-    ),
-    "Codex.md": (
-        "先從目前 Codebase 的目錄、manifest、設定與入口註冊處盤點",
-        "只有遇到業務規則或政策語意缺口才查 Wiki",
-    ),
-}
 EXPECTED_GROUPS = {
     "install_setup": ["install"],
     "ingest": ["ingest"],
@@ -111,12 +103,6 @@ EXPECTED_GROUPS = {
 }
 CANONICAL_HOOK_ROOT = ".agents/skills/codebase-wiki/scripts/hooks/"
 CODEX_SESSION_SOURCES = "startup|resume|clear|compact"
-FOLLOW_UP_REFERENCE = ".agents/skills/codebase-wiki/references/follow-up-actions.md"
-FOLLOW_UP_ADAPTERS = (
-    ".github/prompts/query-wiki.prompt.md",
-    ".github/prompts/lint-wiki.prompt.md",
-    "Codex.md",
-)
 REMOVED_ACTIVE_PATHS = (
     ".agents/skills/codebase-wiki/references/guide-workflow.md",
     ".agents/skills/codebase-wiki/assets/guide-template.md",
@@ -243,96 +229,6 @@ VISUALIZATION_INTEGRATION = {
     "wrapper": ".agents/skills/codebase-wiki/scripts/wiki-visualize.py",
     "workflow": ".agents/skills/codebase-wiki/references/visualization-workflow.md",
 }
-COPILOT_PROMPT_CONTRACT = {
-    "ingest-module.prompt.md": (
-        "references/ingest-workflow.md",
-        "references/source-discovery-workflow.md",
-        "等待確認",
-        "確認前不得寫檔",
-        "wiki/index.md",
-        "wiki/log.md",
-    ),
-    "ingest-batch.prompt.md": (
-        "references/ingest-workflow.md",
-        "references/source-discovery-workflow.md",
-        "明確授權",
-        "不需要再次要求",
-        "指定 scope",
-        "wiki/index.md",
-        "wiki/log.md",
-    ),
-    "query-wiki.prompt.md": (
-        "references/query-workflow.md",
-        "1–5",
-        "零寫入",
-    ),
-    "lint-wiki.prompt.md": (
-        "references/lint-checklist.md",
-        "references/follow-up-actions.md",
-        "先回報",
-        "未經確認不得修復",
-        "一筆 lint log",
-    ),
-    "code-audit.prompt.md": (
-        "references/code-audit-workflow.md",
-        "assets/code-audit-template.md",
-        "validate-code-audit.py",
-        "只回報",
-        "partial",
-        "BUG",
-        "RISK",
-        "BIZ",
-        "git show",
-        "transaction",
-        "設定",
-        "不得呼叫 tgrep",
-        "wiki/index.md",
-        "wiki/log.md",
-    ),
-    "code-archaeology.prompt.md": (
-        "references/code-archaeology-workflow.md",
-        "references/source-discovery-workflow.md",
-        "Git evidence",
-        "預設零寫入",
-        "明確要求保存",
-        "語意 inbound",
-        "wiki/index.md",
-        "wiki/log.md",
-    ),
-    "business-analysis-doc.prompt.md": (
-        "references/business-analysis-workflow.md",
-        "assets/business-analysis-template.md",
-        "business-analysis-aligned-v1",
-        "wiki/index.md",
-        "wiki/log.md",
-    ),
-    "system-analysis-doc.prompt.md": (
-        "references/system-analysis-workflow.md",
-        "assets/system-analysis-template.md",
-        "system-analysis-aligned-v1",
-        "solution-neutral",
-        "wiki/index.md",
-        "wiki/log.md",
-    ),
-    "system-design-doc.prompt.md": (
-        "references/system-design-workflow.md",
-        "assets/system-design-template.md",
-        "system-design-aligned-v1",
-        "wiki/index.md",
-        "wiki/log.md",
-    ),
-    "visualize-wiki.prompt.md": (
-        "references/visualization-workflow.md",
-        "wiki-visualize.py",
-        "candidate.json",
-        "evidence-map.json",
-        "browser-check",
-        "wiki/index.md",
-        "wiki/log.md",
-    ),
-}
-
-
 def markdown_frontmatter(text: str) -> dict[str, str] | None:
     """Parse scalar values from the small Markdown frontmatter adapters."""
 
@@ -499,17 +395,35 @@ def main() -> int:
 
     entrypoints = manifest.get("entrypoints", {})
     copilot_entrypoints = entrypoints.get("copilot", {}) if isinstance(entrypoints, dict) else {}
-    if set(copilot_entrypoints) != EXPECTED_OPERATIONS:
+    references = root / SKILL_ROOT / "references"
+    router = references / "intent-routing.md"
+    router_text = router.read_text(encoding="utf-8") if router.is_file() else ""
+    for reference in WORKFLOW_REFERENCES.values():
+        if not (references / reference).is_file() or f"]({reference})" not in router_text:
+            issues.append(f"router must link to an existing workflow: {reference}")
+
+    prompt_root = root / ".github" / "prompts"
+    prompts = {"update-index.prompt.md": "resource-safety.md"}
+    if not isinstance(copilot_entrypoints, dict) or set(copilot_entrypoints) != EXPECTED_OPERATIONS:
         issues.append("Copilot entrypoint mapping must cover every operation")
     else:
         for operation, filenames in copilot_entrypoints.items():
             if not isinstance(filenames, list):
                 issues.append(f"Copilot entrypoints must be arrays: {operation}")
                 continue
+            if operation != "install" and not filenames:
+                issues.append(f"Copilot operation has no prompt: {operation}")
             for filename in filenames:
-                if not (root / ".github" / "prompts" / filename).is_file():
-                    issues.append(f"missing Copilot prompt: {filename}")
-    for path in (root / ".github" / "prompts").glob("*.prompt.md"):
+                if not isinstance(filename, str) or filename in prompts:
+                    issues.append(f"invalid or duplicate Copilot prompt for {operation}: {filename}")
+                    continue
+                prompts[filename] = WORKFLOW_REFERENCES[operation]
+    actual_prompts = {path.name for path in prompt_root.glob("*.prompt.md")}
+    for filename in sorted(set(prompts) - actual_prompts):
+        issues.append(f"missing Copilot prompt: {filename}")
+    for filename in sorted(actual_prompts - set(prompts)):
+        issues.append(f"unmapped Copilot prompt: {filename}")
+    for path in sorted(prompt_root.glob("*.prompt.md")):
         relative = path.relative_to(root).as_posix()
         text = path.read_text(encoding="utf-8")
         frontmatter = markdown_frontmatter(text)
@@ -525,17 +439,27 @@ def main() -> int:
         agent = frontmatter.get("agent", "")
         if agent and agent != "agent":
             issues.append(f"Copilot prompt must use built-in agent: {relative}")
-    for filename, required_tokens in COPILOT_PROMPT_CONTRACT.items():
-        path = root / ".github" / "prompts" / filename
-        text = path.read_text(encoding="utf-8") if path.is_file() else ""
-        for token in required_tokens:
-            if token not in text:
-                issues.append(f"Copilot workflow contract missing {token}: {filename}")
-    recipe_document = entrypoints.get("codex", {}).get("recipe_document", "")
-    if recipe_document != "Codex.md" or not (root / recipe_document).is_file():
+        reference = prompts.get(path.name)
+        if reference and f"](../../{SKILL_ROOT}/references/{reference})" not in text:
+            issues.append(f"Copilot prompt must link to {reference}: {relative}")
+    for filename, mode in (("ingest-module.prompt.md", "Interactive"), ("ingest-batch.prompt.md", "Batch")):
+        path = prompt_root / filename
+        if not path.is_file() or mode not in path.read_text(encoding="utf-8"):
+            issues.append(f"Copilot prompt must select {mode} Ingest: {filename}")
+
+    codex_entrypoints = entrypoints.get("codex", {}) if isinstance(entrypoints, dict) else {}
+    recipe = root / "Codex.md"
+    if not isinstance(codex_entrypoints, dict) or codex_entrypoints.get("recipe_document") != recipe.name or not recipe.is_file():
         issues.append("Codex recipe document must be Codex.md")
-    elif "Visualization" not in (root / recipe_document).read_text(encoding="utf-8"):
-        issues.append("Codex recipe document is missing the visualization route")
+    else:
+        recipes = recipe.read_text(encoding="utf-8").splitlines()
+        for filename, reference in prompts.items():
+            shortcut = filename.removesuffix(".prompt.md")
+            if not any(
+                line.startswith(f"| `/{shortcut}` |") and f"]({SKILL_ROOT}/references/{reference})" in line
+                for line in recipes
+            ):
+                issues.append(f"Codex recipe /{shortcut} must link to {reference}")
     for relative in (
         ".agents/skills/codebase-wiki/references/ingest-workflow.md",
         ".agents/skills/codebase-wiki/references/code-archaeology-workflow.md",
@@ -563,23 +487,14 @@ def main() -> int:
             issues.append("Codebase audit workflow must inventory current Codebase before Wiki context")
         if "An empty, stale, incomplete, or\n   missing Wiki must not reduce this discovery scope." not in audit_workflow_text:
             issues.append("Codebase audit workflow must keep discovery independent of Wiki coverage")
-    skill_path = root / ".agents/skills/codebase-wiki/SKILL.md"
-    skill_text = skill_path.read_text(encoding="utf-8") if skill_path.is_file() else ""
-    if "Codebase audit is the explicit" not in skill_text or "current-source-first exception" not in skill_text:
-        issues.append("shared Skill must declare the Codebase audit source-first exception")
-    target_block_path = root / ".agents/skills/codebase-wiki/assets/target-agents-block.md"
-    target_block_text = (
-        target_block_path.read_text(encoding="utf-8")
-        if target_block_path.is_file()
-        else ""
-    )
-    if (
-        "Codebase audit starts with the current Codebase tree and" not in target_block_text
-        or "Wiki pages never define the audit scan boundary" not in target_block_text
+    for relative, prefix in (
+        ("AGENTS.md", ""),
+        (f"{SKILL_ROOT}/assets/target-agents-block.md", ""),
+        (".github/copilot-instructions.md", "../"),
     ):
-        issues.append("installed root instructions must declare the Codebase audit source-first exception")
-    if "Read `wiki/index.md` and relevant pages before raw sources." in target_block_text:
-        issues.append("installed root instructions still require Wiki-first audit discovery")
+        path = root / relative
+        if not path.is_file() or f"]({prefix}{SKILL_ROOT}/SKILL.md)" not in path.read_text(encoding="utf-8"):
+            issues.append(f"surface must link to the shared Skill: {relative}")
     audit_template = root / ".agents/skills/codebase-wiki/assets/code-audit-template.md"
     if not audit_template.is_file():
         issues.append("missing Codebase audit report template")
@@ -617,36 +532,6 @@ def main() -> int:
         ):
             if token not in validator_text:
                 issues.append(f"Codebase audit validator missing check: {token}")
-    codex_text = (root / "Codex.md").read_text(encoding="utf-8") if (root / "Codex.md").is_file() else ""
-    for token in (
-        SOURCE_DISCOVERY_REFERENCE,
-        "Query does not invoke the optional tgrep",
-        "never starts `index` or `serve`",
-    ):
-        if token not in codex_text:
-            issues.append(f"Codex recipe missing tgrep boundary: {token}")
-    audit_prompt = root / ".github" / "prompts" / "code-audit.prompt.md"
-    adapter_texts = {
-        ".github/prompts/code-audit.prompt.md": audit_prompt.read_text(encoding="utf-8")
-        if audit_prompt.is_file()
-        else "",
-        "Codex.md": (
-            codex_text.split("Codebase audit:", 1)[1].split("Business analysis document:", 1)[0]
-            if "Codebase audit:" in codex_text and "Business analysis document:" in codex_text
-            else ""
-        ),
-    }
-    for relative, (source_marker, wiki_marker) in CODE_AUDIT_SOURCE_FIRST_ADAPTERS.items():
-        adapter_text = adapter_texts[relative]
-        source_position = adapter_text.find(source_marker)
-        wiki_position = adapter_text.find(wiki_marker)
-        if source_position == -1 or wiki_position == -1 or source_position > wiki_position:
-            issues.append(
-                f"Codebase audit adapter must inventory current source before Wiki context: {relative}"
-            )
-        if "先讀少量相關 Wiki，再盤點" in adapter_text or "先查 Wiki，再盤點" in adapter_text:
-            issues.append(f"Codebase audit adapter still uses Wiki-first discovery wording: {relative}")
-
     cli = manifest.get("cli", {})
     if not isinstance(cli, dict):
         issues.append("manifest cli must be an object")
@@ -667,14 +552,12 @@ def main() -> int:
         if not path.exists():
             issues.append(f"missing required surface: {path.relative_to(root).as_posix()}")
 
-    follow_up_reference = root / FOLLOW_UP_REFERENCE
-    if not follow_up_reference.is_file():
-        issues.append(f"missing shared follow-up contract: {FOLLOW_UP_REFERENCE}")
-    for relative in FOLLOW_UP_ADAPTERS:
-        path = root / relative
-        text = path.read_text(encoding="utf-8") if path.is_file() else ""
-        if FOLLOW_UP_REFERENCE not in text.replace("\\", "/"):
-            issues.append(f"surface missing follow-up contract: {relative}")
+    if not (references / "follow-up-actions.md").is_file():
+        issues.append("missing shared follow-up contract")
+    for name in ("query", "lint"):
+        path = references / WORKFLOW_REFERENCES[name]
+        if not path.is_file() or "](follow-up-actions.md)" not in path.read_text(encoding="utf-8"):
+            issues.append(f"workflow must route follow-up previews to the shared contract: {name}")
 
     for hook_name in ("wiki-session-init.py", "wiki-write-guard.py", "wiki-log-reminder.py"):
         if not (root / CANONICAL_HOOK_ROOT / hook_name).is_file():

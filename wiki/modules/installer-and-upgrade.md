@@ -22,9 +22,9 @@ sources:
   - ".gitattributes"
   - ".agents/skills/codebase-wiki/vendor/archify-manifest.json"
   - ".agents/skills/codebase-wiki/bin/windows-x64/LICENSE.txt"
-source_digest: "sha256:77b2062a065d9f8cc8d625b9307422d3db6aebcb903a126b099349185efe2ba6"
+source_digest: "sha256:52daf4f3c40af434b5723925a3a274ad6dc82d3653daa66d697ad18f9be58362"
 derived_from: ["[[system-architecture]]"]
-last_updated: 2026-12-03
+last_updated: 2026-12-04
 tags: [module, installer, upgrade, atomicity]
 status: active
 ---
@@ -54,12 +54,13 @@ status: active
 - Release package README marker 啟用額外完整性 gate：在任何 target 寫入前確認共用
   Skill、Wiki starter、VERSION、target `AGENTS.md` template 與所選 Codex／Copilot
   adapter 都存在；選錯平台包會 fail closed。
-- v7 隨共用 Skill 安裝三份 standards-aligned templates/workflows 與兩份 NotebookLM
+- 共用 Skill 包含三份 standards-aligned templates/workflows 與兩份 NotebookLM
   current-state BA／SA templates，Copilot surface 另取得
   BA／SA／SD／Codebase audit 薄 prompt adapters；共用 Codebase audit workflow、報告模板與
   `validate-code-audit.py`
   亦隨兩個 surface 安裝。Audit adapter 每次先從目前 Codebase 入口建立 inventory，
-  再按呼叫路徑追查；upgrade 仍不改寫目標 `wiki/`。
+  再按呼叫路徑追查；upgrade 保留目標 `wiki/`。
+- 安裝後使用目標端的 frontmatter、stale、log、lint 及索引檢查。雙平台 parity 由框架 Repo 執行。
 
 ## 對外介面
 

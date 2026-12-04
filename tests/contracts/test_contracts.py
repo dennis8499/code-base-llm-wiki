@@ -100,7 +100,7 @@ class ContractTests(unittest.TestCase):
 
     def test_current_public_docs_declare_installer_contract_v8(self) -> None:
         expected_claims = {
-            "README.md": "`contract_version: 8` 維持為獨立的",
+            "README.md": "[capabilities.json](.agents/skills/codebase-wiki/capabilities.json)",
             "docs/operations/releases/README.md": "`contract_version: 8` 則是獨立的",
             "wiki/guides/release-and-update.md": (
                 "`contract_version: 8` 是 installer/capability contract"
@@ -296,8 +296,8 @@ class ContractTests(unittest.TestCase):
         intent_routing = (skill_root / "references/intent-routing.md").read_text(
             encoding="utf-8"
         )
-        self.assertIn("BA文件", intent_routing)
-        self.assertIn("只有裸稱 `BA`", intent_routing)
+        self.assertIn("](business-analysis-workflow.md)", intent_routing)
+        self.assertIn("Clarify bare `BA`", intent_routing)
         self.assertIn("NotebookLM", intent_routing)
         self.assertIn("source pack", intent_routing)
 
@@ -491,15 +491,10 @@ class ContractTests(unittest.TestCase):
             self.assertIn(token, contract)
         self.assertNotIn("save-guide", contract)
 
-        adapters = (
-            REPO_ROOT / ".github" / "prompts" / "query-wiki.prompt.md",
-            REPO_ROOT / ".github" / "prompts" / "lint-wiki.prompt.md",
-            REPO_ROOT / "Codex.md",
-        )
-        for path in adapters:
-            with self.subTest(adapter=path.relative_to(REPO_ROOT).as_posix()):
-                text = path.read_text(encoding="utf-8")
-                self.assertIn("follow-up-actions.md", text)
+        for name in ("query-workflow.md", "lint-checklist.md"):
+            with self.subTest(workflow=name):
+                text = (skill_root / "references" / name).read_text(encoding="utf-8")
+                self.assertIn("](follow-up-actions.md)", text)
 
     def test_notebooklm_contract_requires_full_scan_and_preflight(self) -> None:
         skill_root = REPO_ROOT / ".agents" / "skills" / "codebase-wiki"
@@ -510,9 +505,9 @@ class ContractTests(unittest.TestCase):
             encoding="utf-8"
         )
 
-        for text in (workflow, prompt):
-            self.assertIn("--preflight", text)
-            self.assertIn("notebooklm_group", text)
+        self.assertIn("--preflight", workflow)
+        self.assertIn("notebooklm_group", workflow)
+        self.assertIn("](../../.agents/skills/codebase-wiki/references/notebooklm-export-workflow.md)", prompt)
         self.assertIn("full safe project", workflow.lower())
         self.assertRegex(prompt, r"全專案|整個專案")
         self.assertIn("codebase-ba-sa-retrieval-v1", workflow)
@@ -603,115 +598,35 @@ class ContractTests(unittest.TestCase):
             with self.subTest(document="release", token=token):
                 self.assertIn(token, release)
 
-    def test_system_analysis_prompt_preserves_source_schema_boundary(self) -> None:
-        prompt = (
-            REPO_ROOT / ".github" / "prompts" / "system-analysis-doc.prompt.md"
-        ).read_text(encoding="utf-8")
-        self.assertIn("raw source 路徑", prompt)
-        self.assertIn("derived_from", prompt)
-        self.assertIn("sources: []", prompt)
-        self.assertNotIn("wiki/source 路徑", prompt)
+    def test_system_analysis_workflow_preserves_source_schema_boundary(self) -> None:
+        skill = REPO_ROOT / ".agents/skills/codebase-wiki"
+        workflow = (skill / "references/system-analysis-workflow.md").read_text(encoding="utf-8")
+        template = (skill / "assets/system-analysis-template.md").read_text(encoding="utf-8")
+        self.assertIn("in `derived_from`", workflow)
+        self.assertIn("refresh `source_digest` when sources are non-empty", workflow)
+        self.assertIn("sources: []", template)
 
-    def test_copilot_prompts_bind_authoritative_workflows_and_completion_coupling(self) -> None:
-        prompts = {
-            "ingest-module.prompt.md": (
-                "references/ingest-workflow.md",
-                "等待確認",
-                "index.md",
-                "log.md",
-            ),
-            "ingest-batch.prompt.md": (
-                "references/ingest-workflow.md",
-                "Batch Ingest",
-                "index.md",
-                "log.md",
-            ),
-            "query-wiki.prompt.md": (
-                "references/query-workflow.md",
-                "references/follow-up-actions.md",
-                "1–5",
-                "零寫入",
-            ),
-            "lint-wiki.prompt.md": (
-                "references/lint-checklist.md",
-                "references/follow-up-actions.md",
-                "先回報",
-                "未經確認不得修復",
-            ),
-            "code-archaeology.prompt.md": (
-                "references/code-archaeology-workflow.md",
-                "git log",
-                "語意 inbound",
-                "wiki/index.md",
-                "wiki/log.md",
-            ),
-            "code-audit.prompt.md": (
-                "references/code-audit-workflow.md",
-                "assets/code-audit-template.md",
-                "只回報",
-                "partial",
-                "BUG",
-                "RISK",
-                "BIZ",
-                "git show",
-                "validate-code-audit.py",
-                "不得呼叫 tgrep",
-                "wiki/index.md",
-                "wiki/log.md",
-            ),
-            "new-adr.prompt.md": (
-                "references/adr-workflow.md",
-                "references/frontmatter-spec.md",
-                "wiki/index.md",
-                "wiki/log.md",
-            ),
-            "save-synthesis.prompt.md": (
-                "references/synthesis-workflow.md",
-                "references/frontmatter-spec.md",
-                "wiki/index.md",
-                "wiki/log.md",
-            ),
-            "business-analysis-doc.prompt.md": (
-                "references/business-analysis-workflow.md",
-                "assets/business-analysis-template.md",
-                "wiki/index.md",
-                "wiki/log.md",
-            ),
-            "system-analysis-doc.prompt.md": (
-                "references/system-analysis-workflow.md",
-                "assets/system-analysis-template.md",
-                "wiki/index.md",
-                "wiki/log.md",
-            ),
-            "system-design-doc.prompt.md": (
-                "references/system-design-workflow.md",
-                "assets/system-design-template.md",
-                "wiki/index.md",
-                "wiki/log.md",
-            ),
-            "visualize-wiki.prompt.md": (
-                "references/visualization-workflow.md",
-                "wiki-visualize.py",
-                "candidate.json",
-                "evidence-map.json",
-                "browser-check",
-                "wiki/index.md",
-                "wiki/log.md",
-            ),
-            "export-notebooklm.prompt.md": (
-                "references/notebooklm-export-workflow.md",
-                "--preflight",
-                "--apply",
-                "等待使用者確認",
-            ),
-        }
-        for filename, required_tokens in prompts.items():
-            text = (REPO_ROOT / ".github" / "prompts" / filename).read_text(
-                encoding="utf-8"
-            )
-            for token in required_tokens:
-                with self.subTest(prompt=filename, token=token):
-                    self.assertIn(token, text)
+    def test_parity_rejects_crosswired_copilot_and_codex_workflows(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "repo"
+            shutil.copytree(REPO_ROOT, target, ignore=shutil.ignore_patterns(".git", ".tmp", "__pycache__"))
+            prompt = target / ".github/prompts/query-wiki.prompt.md"
+            recipe = target / "Codex.md"
+            for path in (prompt, recipe):
+                with self.subTest(adapter=path.name):
+                    text = path.read_text(encoding="utf-8")
+                    path.write_text(text.replace("query-workflow.md", "lint-checklist.md"), encoding="utf-8")
+                    try:
+                        result = subprocess.run(
+                            [sys.executable, "-X", "utf8", "-B",
+                             str(target / ".agents/skills/codebase-wiki/scripts/parity-check.py")],
+                            cwd=target, capture_output=True, text=True, encoding="utf-8", check=False,
+                        )
+                        self.assertEqual(result.returncode, 1, result.stderr or result.stdout)
+                        issues = json.loads(result.stdout)["issues"]
+                        self.assertTrue(any("must link to query-workflow.md" in issue for issue in issues), issues)
+                    finally:
+                        path.write_text(text, encoding="utf-8")
 
     def test_copilot_prompt_metadata_uses_builtin_agent(self) -> None:
         self.assertEqual(list((REPO_ROOT / ".github" / "agents").glob("*.agent.md")), [])
@@ -743,6 +658,13 @@ class ContractTests(unittest.TestCase):
                     mapped_prompts.add(filename)
                     self.assertTrue((prompt_root / filename).is_file())
 
+        published_names = {
+            "business-analysis-doc", "code-archaeology", "code-audit", "export-notebooklm",
+            "functional-exploration", "ingest-batch", "ingest-module", "lint-wiki", "new-adr",
+            "query-wiki", "save-synthesis", "system-analysis-doc", "system-design-doc", "verify-ba",
+            "visualize-wiki",
+        }
+        self.assertEqual(mapped_prompts, {f"{name}.prompt.md" for name in published_names})
         self.assertEqual(
             {
                 path.name
@@ -753,10 +675,7 @@ class ContractTests(unittest.TestCase):
         codex_recipe = (REPO_ROOT / "Codex.md").read_text(encoding="utf-8")
         for filename in mapped_prompts:
             with self.subTest(recipe=filename):
-                if filename == "visualize-wiki.prompt.md":
-                    self.assertIn("Natural-language visualization recipe", codex_recipe)
-                else:
-                    self.assertIn(f"/{filename.removesuffix('.prompt.md')}", codex_recipe)
+                self.assertIn(f"/{filename.removesuffix('.prompt.md')}", codex_recipe)
         self.assertIn("/update-index", codex_recipe)
 
         update_index = (prompt_root / "update-index.prompt.md").read_text(
@@ -839,7 +758,7 @@ class ContractTests(unittest.TestCase):
             shutil.copytree(
                 REPO_ROOT,
                 target,
-                ignore=shutil.ignore_patterns(".git", "__pycache__", "*.pyc"),
+                ignore=shutil.ignore_patterns(".git", ".tmp", "__pycache__", "*.pyc"),
             )
             copilot_agent = target / ".github" / "agents" / "project-review.agent.md"
             codex_agent = target / ".codex" / "agents" / "project-review.toml"

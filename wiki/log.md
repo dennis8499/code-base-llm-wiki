@@ -2,7 +2,7 @@
 title: Wiki Activity Log
 type: log
 sources: []
-last_updated: 2026-12-03
+last_updated: 2026-12-04
 tags: [log]
 status: active
 ---
@@ -1092,3 +1092,10 @@ Affected pages: [[codebase-functional-coverage]], [[index]]
 
 - Reuse the complete analysis at `ee11becb26bd22e22f71607c166be919647a78c9`; update only VERSION/README fingerprints and the existing coverage identity. No source reanalysis or new dispositions.
 - Affected pages: [[codebase-functional-coverage]], [[framework-introduction]], [[release-and-update]]
+
+
+## [2026-12-04] update | 精簡 Skill 與保護既有 Wiki 內容
+
+- 讓兩平台從共用工作流取得授權及驗收條件，移除重複的歷史摘要。
+- 加強寫入準備期的快照核對、保護索引及日誌路徑，並修正中斷的清理。
+- Affected pages: [[platform-adapters-and-release]], [[installer-and-upgrade]], [[bounded-resource-operations]], [[codebase-functional-coverage]], [[index]]

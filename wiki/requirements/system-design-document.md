@@ -14,9 +14,9 @@ sources:
   - .agents/skills/codebase-wiki/references/system-design-workflow.md
   - .agents/skills/codebase-wiki/assets/system-design-template.md
   - .github/prompts/system-design-doc.prompt.md
-source_digest: sha256:49572a9ffc124eb16e4eb319e34f9993e16474bfc59fa1a411f518cc9b9598f3
+source_digest: "sha256:25a39321d06f61f4ef6a326ee6f74f12d6d8faab22c53663227312436a5097f1"
 derived_from: ["[[overview]]", "[[generate-analysis-document]]", "[[system-analysis-document]]", "[[standards-alignment-not-conformance]]", "[[missing-evidence-remains-gap]]"]
-last_updated: 2026-09-04
+last_updated: 2026-12-04
 tags: [business-requirement, system-design, standards-aligned, notebooklm]
 status: active
 ---

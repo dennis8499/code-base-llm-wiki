@@ -14,9 +14,9 @@ sources:
   - .agents/skills/codebase-wiki/references/business-analysis-workflow.md
   - .agents/skills/codebase-wiki/assets/business-analysis-template.md
   - .github/prompts/business-analysis-doc.prompt.md
-source_digest: sha256:982afc35742de97a81b9fc7d95548748f1b12f012b0207c289ef82499bfaf4c8
+source_digest: "sha256:1882db33066bb9055c9cc870a78edfbd5e3c9d16ca143c15c478946f490d9253"
 derived_from: ["[[overview]]", "[[generate-analysis-document]]", "[[standards-alignment-not-conformance]]", "[[missing-evidence-remains-gap]]"]
-last_updated: 2026-09-07
+last_updated: 2026-12-04
 tags: [business-requirement, business-analysis, standards-aligned, notebooklm]
 status: active
 ---

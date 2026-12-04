@@ -14,9 +14,9 @@ sources:
   - .agents/skills/codebase-wiki/references/system-analysis-workflow.md
   - .agents/skills/codebase-wiki/assets/system-analysis-template.md
   - .github/prompts/system-analysis-doc.prompt.md
-source_digest: sha256:8e153edc108e34e6b1e26b002d008bb79269971e45430c1ccfbf6bc3fc1384ac
+source_digest: "sha256:763fb579555cc57d55ecef8dc5c607a4235a9c606327ff466cd8761f7db6dd17"
 derived_from: ["[[overview]]", "[[generate-analysis-document]]", "[[business-analysis-document]]", "[[standards-alignment-not-conformance]]", "[[missing-evidence-remains-gap]]"]
-last_updated: 2026-09-07
+last_updated: 2026-12-04
 tags: [business-requirement, system-analysis, standards-aligned, notebooklm]
 status: active
 ---

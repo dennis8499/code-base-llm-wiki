@@ -217,7 +217,7 @@ Archify v3.2.0 is pinned and packaged offline. Install and diagram generation do
 - tgrep manifest、固定版本／平台／路徑或 binary SHA-256 不一致時，`release.py build`
   會在建立 archive 前失敗；這不會自動下載或替換 binary。
 - 任一 deterministic check 失敗時不得發版。完整自動檢查通過後可發佈標示
-  `static-compatible / runtime-unverified` 的版本；目前 Codex v7 host runtime
+  `static-compatible / runtime-unverified` 的版本；目前 Codex host runtime
   尚未重跑，Release 說明必須保留此限制。
 - 只有五項 active Codex UAT 各取得完整 3/3 時，才能宣告相應 host runtime
   `runtime-verified`；歷史 v4 結果不能代替目前版本的驗收。

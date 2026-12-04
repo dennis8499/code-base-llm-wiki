@@ -49,9 +49,9 @@ sources:
   - ".gitattributes"
   - ".agents/skills/codebase-wiki/vendor/archify-manifest.json"
   - ".agents/skills/codebase-wiki/bin/windows-x64/LICENSE.txt"
-source_digest: "sha256:b8a77c287122d5006e00ccca82545845cd41c2df3971b5686547ce16a0f529ba"
+source_digest: "sha256:a70f08d368b7cbeb8c2fc07525255cca74a25890e1a30986d2d70f990256346b"
 derived_from: ["[[system-architecture]]"]
-last_updated: 2026-12-03
+last_updated: 2026-12-04
 tags: [module, adapters, validation, release, parity]
 status: active
 ---
@@ -64,13 +64,13 @@ Codex 的框架與安裝入口、Copilot 的共用指引都以意圖路由選擇
 
 ## Skill 分流與完成條件
 
-Skill 入口保留共用邊界、輸出及完成條件；十四個意圖的 workflow 與授權路由統一由
+Skill 入口保留共用邊界、輸出及完成條件；各意圖的 workflow 統一由
 `references/intent-routing.md` 維護，只載入目前分支的參考文件。Query 先查 Wiki；
 功能探索、Codebase audit 與 NotebookLM 依各自 source-first 流程讀取目前來源。
 明確的合併／上版分支審查保持其原流程，不轉成 Wiki 健檢。
 
 查詢後的具體預覽只需一次範圍授權；完整 Ingest／探索／audit 保留逐檔及入口覆蓋、
-未讀項與漂移缺口。精簡入口不改變 capability schema、靜態審查邊界或 index/log 耦合。
+未讀項與漂移缺口。平台指引從請求連到共用 workflow，parity 核對每個 prompt 和 recipe 的目標。
 
 ## 共用輸出風格
 
@@ -90,9 +90,7 @@ Concise 規則，涵蓋進度、問答及新增或更新文件。首句直接給
 
 - 維持 Copilot prompts/hooks 與 Codex recipes/hooks 的共同 intent、
   authorization 與 completion contract。
-- 以 `capabilities.json` contract version 7 描述十四個 manifest-declared operations／intent groups；
-  BA／SA／SD 與既有操作的
-  名稱與 authorization policy 不因平台 adapter 改變。
+- 以 `capabilities.json` 定義 15 項意圖的名稱與授權。兩平台共用 BA／SA／SD、需求驗證及其餘工作流。
 - 將 Copilot `.github/prompts/` 限定為 VS Code 本機 Agent 入口；其他 Copilot
   hosts 直接使用 `.agents/skills/codebase-wiki/`。
 - 所有保留的 Copilot prompts 使用 built-in `agent` metadata；框架不發佈
@@ -107,7 +105,7 @@ Concise 規則，涵蓋進度、問答及新增或更新文件。首句直接給
   `git log`／`git show`／`git blame` 讀取 commit 完整內文與 diff。不呼叫 tgrep、不執行目標程式或
   測試，並將 `BUG-*`、`RISK-*` 與 `BIZ-*` 分列。明確健檢要求預設保存 synthesis 報告，使用者
   指定只回報時維持零寫入，持久化後通過 `validate-code-audit.py`。
-- Copilot 與 Codex v7 只宣告本機 contract/deterministic 驗證結果；host runtime UAT
+- Copilot 與 Codex 具備本機 contract/deterministic 驗證結果；host runtime UAT
   尚未重跑。2026-09-03 的 Codex v4 evidence 是歷史基線，不外推到目前 contract。
 - 以根 `VERSION` 作為產品版號唯一來源；`.github/workflows/release.yml` 在 PR、main、手動及 reusable
   呼叫時以 Python 3.11／3.14 完成 validation；只有版本 tag push 可發布，明列
@@ -174,11 +172,11 @@ The `visualize` intent is shared by both hosts and runs only after an explicit d
 
 ## Contradictions
 
-- 靜態 contract 相容不能代替 host runtime 驗收；v4 歷史結果不能外推為 v7 或未測 host/version 的保證。
+- 靜態 contract 相容不能代替 host runtime 驗收；v4 的驗證對應當時的 host 與版本。
 
 ## Published releases
 
-### v0.7.2 現行發版紀錄
+### v0.7.2 歷史發版紀錄
 
 - [Codebase LLM Wiki v0.7.2](https://github.com/dennis8499/code-base-llm-wiki/releases/tag/v0.7.2) 於 2026-11-01 公開發布，tag 指向 commit `2e413f873a9bd7f770b01d6e702123b11b1ae363`。
 - [Python 3.11／3.14 完整 CI 與 tag 發布工作](https://github.com/dennis8499/code-base-llm-wiki/actions/runs/41272847622) 全數通過，正式工作提升與 CI 驗證相同的資產位元組。
@@ -211,7 +209,7 @@ The `visualize` intent is shared by both hosts and runs only after an explicit d
 ## Gaps
 
 - Copilot host runtime 尚未執行，因此維持 `runtime-unverified`。
-- Codex v7 host runtime UAT 尚未執行，因此與 Copilot 相同，維持 `runtime-unverified`。
+- Codex 與 Copilot 的現行 host UAT 仍為 `runtime-unverified`。
 
 ## 相關頁面
 

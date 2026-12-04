@@ -17,11 +17,11 @@ Query does not use tgrep to discover or rank source files.
 4. Answer with `[[wiki-page]]` references, backticked source paths, and labeled
    inference or gaps.
 5. When the result meets the eligibility rules, append the bounded
-   recommendation block from `follow-up-actions.md`.
+   recommendation block from [Follow-up actions](follow-up-actions.md).
 
 The recommendation block suggests a separate operation; it does not write or
 enter another workflow automatically. Persistence remains an explicit operation.
-Once a previewed action is selected, follow `follow-up-actions.md` through its
+Once a previewed action is selected, follow that reference through its
 mapped workflow and checks. That selection is the write confirmation; do not
 ask the same Ingest or Synthesis question again within its scope.
 

@@ -7,24 +7,6 @@ agent: "agent"
 argument-hint: "可選：補充這次重建索引的原因或範圍"
 ---
 
-## 任務
-
-重新掃描 `wiki/` 目錄，重建 `wiki/index.md`。
-
-## 流程
-
-1. 列出 `wiki/` 下所有 `.md` 檔案（遞迴掃描子目錄）
-2. 逐頁讀取 frontmatter（title, type, status）
-3. 擷取每頁的第一句摘要
-4. 按 type 分類，重建 index.md 的各 section
-5. 追加 `wiki/log.md` 條目：`## [YYYY-MM-DD] update | 重建索引`
-
-## 替代方式
-
-也可以直接執行腳本：
-
-```
-python .agents/skills/codebase-wiki/scripts/rebuild-index.py wiki/
-```
-
-腳本會自動掃描並重建 index.md。
+依 [Wiki 交易規則](../../.agents/skills/codebase-wiki/references/resource-safety.md) 從目標 Repo 根目錄執行
+`python .agents/skills/codebase-wiki/scripts/rebuild-index.py wiki/`。
+該命令同步索引並追加一筆 `wiki/log.md` 操作。

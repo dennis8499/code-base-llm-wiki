@@ -11,7 +11,7 @@
 3. [安裝與升級](operations/setup/README.md)：確認前置需求、平台 surface、guard mode 與升級行為。
 4. [驗證手冊](operations/validation/README.md)：執行單元測試、parity、Wiki quality checks 與 E2E 樣例驗收。
 5. [版本、發佈與更新契約](operations/releases/README.md)：管理 `VERSION`、GitHub Release、checksums 與 update manifest。
-6. [產品變更摘要](history/changes/)：閱讀 Codebase LLM Wiki 的已交付產品變更，不保留 AI SDLC 工作流 records。
+6. [Changelog](../ChangeLog.md) 記錄產品變更。
 
 ## 文件分類
 
@@ -23,7 +23,6 @@
 | `docs/operations/validation/` | 本機 deterministic checks、E2E 驗收與 NotebookLM UAT | [驗證手冊](operations/validation/README.md) |
 | `docs/operations/releases/` | 版本、發布資產與更新 manifest | [發布契約](operations/releases/README.md) |
 | `docs/history/` | 上游概念 attribution 與歷史材料 | [歷史文件](history/README.md) |
-| `docs/history/changes/` | Codebase LLM Wiki 產品變更摘要 | [變更摘要](history/changes/) |
 | `samples/` | 不會隨 installer 發布的可操作 E2E 樣例 | [樣例說明](../samples/README.md) |
 | `tests/` | 依責任分組的 contract、installer、NotebookLM、release、sample、tgrep 與 Wiki tests | [測試目錄](../tests/README.md) |
 
@@ -34,6 +33,4 @@
 `.github/` 與 `.codex/`；`docs/`、`samples/`、`tests/` 與框架自己的
 `wiki/` 是維護與驗證內容，不屬於 installer surface。
 
-文件只描述目前已由程式、設定、測試或 Wiki 證據支持的行為。本 Repo 採用
-MIT License（`LICENSE`）；目前產品版號為 `0.7.2`（`VERSION`），installer/capability
-contract 為 v7。最新版本與發版資產見[發佈手冊](operations/releases/README.md)。
+產品版號見 [VERSION](../VERSION)，能力與安裝器契約見 [capabilities.json](../.agents/skills/codebase-wiki/capabilities.json)。發版資產與授權見[發佈手冊](operations/releases/README.md)及 [LICENSE](../LICENSE)。

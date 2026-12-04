@@ -20,9 +20,9 @@ sources:
   - tests/contracts/test_code_audit_validator.py
   - tests/fixtures/code-audit/history/README.md
   - tests/fixtures/code-audit/history/expected-findings.md
-source_digest: "sha256:dcbe3b9ea21b787e95ada30123e1bc3d6d392a60ec6fe8591785324b97ea8df0"
+source_digest: "sha256:10166f056a773e05f010cd13b335722c322c1a1dfb44efeaf04299f372ca8b92"
 derived_from: ["[[system-architecture]]", "[[platform-adapters-and-release]]"]
-last_updated: 2026-12-03
+last_updated: 2026-12-04
 tags: [module, code-audit, static-analysis, business-logic, git-history]
 status: active
 notebooklm_group: local-governance

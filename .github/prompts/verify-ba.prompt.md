@@ -5,8 +5,5 @@ agent: "agent"
 argument-hint: "Markdown 需求文件路徑"
 ---
 
-Read and follow `.agents/skills/codebase-wiki/references/ba-verification-workflow.md`.
-Verify the supplied requirements, including an attached Markdown file or the path
-`${input:baPath}`. Use the standalone Python verifier and return the findings
-in chat. An explicit request to save authorizes the Wiki transaction described
-in the workflow.
+驗證使用者提供的 Markdown 或 `${input:baPath}`，並比對目前程式。
+依 [需求驗證流程](../../.agents/skills/codebase-wiki/references/ba-verification-workflow.md) 執行標準庫驗證器，預設在聊天交付。
