@@ -1099,3 +1099,9 @@ Affected pages: [[codebase-functional-coverage]], [[index]]
 - 讓兩平台從共用工作流取得授權及驗收條件，移除重複的歷史摘要。
 - 加強寫入準備期的快照核對、保護索引及日誌路徑，並修正中斷的清理。
 - Affected pages: [[platform-adapters-and-release]], [[installer-and-upgrade]], [[bounded-resource-operations]], [[codebase-functional-coverage]], [[index]]
+
+
+## [2026-12-04] update | Prepare release v0.8.2 metadata
+
+- Reuse the complete analysis at `ff0ee3ff8e5a7359cbd7d6086d63d914a8fda292`; update only VERSION/README fingerprints and the existing coverage identity. No source reanalysis or new dispositions.
+- Affected pages: [[codebase-functional-coverage]], [[framework-introduction]], [[release-and-update]]
