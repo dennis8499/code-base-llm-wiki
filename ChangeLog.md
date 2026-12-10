@@ -12,6 +12,7 @@
 
 ### Changed
 
+- 共用 Wiki、發行與 NotebookLM 回歸測試的連結目錄測試工具。
 - 對齊 Codex 與 Copilot 的 Wiki 入口，明列查詢、零 Wiki 的功能盤點及既有需求驗證的證據順序與保存條件。
 - 將安裝器與能力契約更新為 v8，新增 BA 驗證路由與 Copilot `/verify-ba`。
 - 精簡共用 Skill 與 Codex／Copilot 入口。安裝後統一使用目標 Wiki 的唯讀檢查。

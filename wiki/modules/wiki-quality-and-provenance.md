@@ -10,12 +10,14 @@ sources:
   - .agents/skills/codebase-wiki/scripts/validate-log.py
   - tests/wiki/test_stale.py
   - tests/wiki/test_wiki_lint.py
+  - tests/wiki/test_log_integrity.py
+  - tests/filesystem_fixtures.py
   - .agents/skills/codebase-wiki/scripts/lint-wiki.py
   - tools/validate_release.py
   - tests/release/test_validation.py
-source_digest: sha256:6668171e4e5c3b144965a38a9a39629b4eae81d6712423598ed3bc37fc138e0b
+source_digest: "sha256:b1c65d1edf308fb9f4cd21d7b502c46ed277de1a3bd84e3b6d4a015e1842deda"
 derived_from: ["[[system-architecture]]"]
-last_updated: 2026-10-20
+last_updated: 2026-12-10
 tags: [module, lint, provenance, frontmatter, freshness]
 status: active
 ---
@@ -23,6 +25,8 @@ status: active
 # Wiki 品質與證據追溯
 
 ## 職責
+
+Wiki、發行與 NotebookLM 的四組回歸測試共用目錄符號連結與 Windows Junction 測試資料的建立函式。
 
 - 驗證頁面 type、路徑、日期、status 與型別特定 frontmatter；`business-requirement` 驗證
   `requirement_id`、`capability_id`、`applies_to`、evidence state、`## 驗收條件` 與 stable

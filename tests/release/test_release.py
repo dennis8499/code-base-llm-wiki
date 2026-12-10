@@ -13,6 +13,9 @@ import zipfile
 
 
 REPO_ROOT = Path(__file__).parents[2]
+sys.path.insert(0, str(REPO_ROOT))
+from tests.filesystem_fixtures import create_directory_reparse_point
+
 RELEASE_PATH = REPO_ROOT / "tools" / "release.py"
 TGREP_BINARY = REPO_ROOT / ".agents/skills/codebase-wiki/bin/windows-x64/tgrep.exe"
 TGREP_SHA256 = "9b90e4446e2cbf05e1da086547501e35d7b32f0f6d5f687548cf270b07fbd9d7"
@@ -102,25 +105,6 @@ def add_release_package_surfaces(root: Path) -> None:
     )
     (root / ".github/instructions/wiki-pages.instructions.md").write_text("pages\n", encoding="utf-8")
     (root / ".github/hooks/config.toml").write_text("[wiki_guard]\nmode = 'framework'\n", encoding="utf-8")
-
-
-def create_directory_reparse_point(link: Path, target: Path) -> None:
-    try:
-        os.symlink(target, link, target_is_directory=True)
-        return
-    except (OSError, NotImplementedError) as symlink_error:
-        if os.name != "nt":
-            raise symlink_error
-    result = subprocess.run(
-        ["cmd", "/c", "mklink", "/J", str(link), str(target)],
-        check=False,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-    )
-    if result.returncode != 0:
-        raise OSError(result.stderr or result.stdout or "unable to create directory junction")
 
 
 def load_release():

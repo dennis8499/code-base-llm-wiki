@@ -30,9 +30,9 @@ sources:
   - ".agents/skills/codebase-wiki/scripts/wiki-visualize.py"
   - ".agents/skills/codebase-wiki/vendor/archify-manifest.json"
   - ".agents/skills/codebase-wiki/bin/windows-x64/LICENSE.txt"
-source_digest: "sha256:c638d6c15e3843b22a84c32d00aefd568b86bfe6f991b3a679bea3406ddede05"
+source_digest: "sha256:d670c559fc7b67a80dfdaa1659886e249f3fb64aa681d9620d4b6fbd7de9587d"
 derived_from: ["[[overview]]", "[[platform-adapters-and-release]]"]
-last_updated: 2026-12-04
+last_updated: 2026-12-10
 tags: [guide, release, version, extension]
 status: active
 notebooklm_group: project-guides

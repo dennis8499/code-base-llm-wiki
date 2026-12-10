@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import importlib.util
-import os
 from pathlib import Path
 import subprocess
 import sys
@@ -11,6 +10,9 @@ from unittest import mock
 
 
 REPO_ROOT = Path(__file__).parents[2]
+sys.path.insert(0, str(REPO_ROOT))
+from tests.filesystem_fixtures import create_directory_reparse_point
+
 SCRIPTS = REPO_ROOT / ".agents/skills/codebase-wiki/scripts"
 sys.path.insert(0, str(SCRIPTS))
 
@@ -39,25 +41,6 @@ def log_text(entry: str, last_updated: str = "2026-08-21") -> str:
         "<!-- codebase-wiki:log-contract-v1 -->\n\n"
         f"{entry}"
     )
-
-
-def create_directory_reparse_point(link: Path, target: Path) -> None:
-    try:
-        os.symlink(target, link, target_is_directory=True)
-        return
-    except (OSError, NotImplementedError) as symlink_error:
-        if os.name != "nt":
-            raise symlink_error
-    result = subprocess.run(
-        ["cmd", "/c", "mklink", "/J", str(link), str(target)],
-        check=False,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-    )
-    if result.returncode != 0:
-        raise OSError(result.stderr or result.stdout or "unable to create directory junction")
 
 
 class LogIntegrityTests(unittest.TestCase):

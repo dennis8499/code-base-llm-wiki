@@ -2,7 +2,7 @@
 title: Wiki Activity Log
 type: log
 sources: []
-last_updated: 2026-12-04
+last_updated: 2026-12-10
 tags: [log]
 status: active
 ---
@@ -1099,3 +1099,9 @@ Affected pages: [[codebase-functional-coverage]], [[index]]
 - 讓兩平台從共用工作流取得授權及驗收條件，移除重複的歷史摘要。
 - 加強寫入準備期的快照核對、保護索引及日誌路徑，並修正中斷的清理。
 - Affected pages: [[platform-adapters-and-release]], [[installer-and-upgrade]], [[bounded-resource-operations]], [[codebase-functional-coverage]], [[index]]
+
+
+## [2026-12-10] update | 共用連結目錄回歸測試資料
+
+- 合併四組測試的符號連結與 Windows Junction 建立程式，更新來源摘要及覆蓋紀錄。
+- Affected pages: [[codebase-functional-coverage]], [[release-and-update]], [[notebooklm-exporter]], [[platform-adapters-and-release]], [[wiki-quality-and-provenance]], [[notebooklm-ba-functional-export]], [[system-analysis]], [[index]]
