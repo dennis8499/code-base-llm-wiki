@@ -536,34 +536,7 @@ class ContractTests(unittest.TestCase):
         ):
             self.assertTrue((skill_root / "assets" / template).is_file())
 
-    def test_validation_and_release_use_the_tagged_release_workflow(self) -> None:
-        workflow_root = REPO_ROOT / ".github" / "workflows"
-        self.assertEqual(
-            sorted(path.name for path in workflow_root.glob("*.y*ml")),
-            ["release.yml"],
-        )
-        workflow = (workflow_root / "release.yml").read_text(encoding="utf-8")
-        for token in (
-            "'v*'",
-            "contents: write",
-            'tools/release.py validate --tag "${GITHUB_REF_NAME}"',
-            "scripts/release_ci.py select",
-            "scripts/release_ci.py record",
-            "scripts/release_ci.py publish",
-            "--fallback-current-run",
-            "retention-days: 14",
-        ):
-            with self.subTest(document="release workflow", token=token):
-                self.assertIn(token, workflow)
-        permission_names = {
-            match.group(1)
-            for match in re.finditer(
-                r"(?m)^\s+([A-Za-z0-9_-]+):\s+(?:read|write|none)\s*$",
-                workflow,
-            )
-        }
-        self.assertEqual(permission_names, {"contents", "actions"})
-
+    def test_validation_and_release_documentation_names_supported_commands(self) -> None:
         validation = (REPO_ROOT / "docs" / "operations" / "validation" / "README.md").read_text(
             encoding="utf-8"
         )

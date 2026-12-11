@@ -17,7 +17,7 @@ sources:
   - .agents/skills/codebase-wiki/references/system-design-workflow.md
   - .agents/skills/codebase-wiki/scripts/validate-frontmatter.py
   - tests/contracts/test_contracts.py
-source_digest: "sha256:c0f85f7dc7b0b18c75cf571fd15c4c145fd96eaeef0b9ab3ab826762d9a236ee"
+source_digest: "sha256:24c2788bb009fd7b93af52565f110df50f5b06aa70ca57d7a16754a383da3822"
 source_locators:
   - ".agents/skills/codebase-wiki/references/business-analysis-workflow.md:12"
   - ".agents/skills/codebase-wiki/references/system-analysis-workflow.md:13"
@@ -25,7 +25,7 @@ source_locators:
   - ".agents/skills/codebase-wiki/scripts/validate-frontmatter.py:113"
   - "tests/contracts/test_contracts.py:1"
 derived_from: ["[[business-analysis-document]]", "[[system-analysis-document]]", "[[system-design-document]]", "[[cap-analysis-document-generation-ba]]"]
-last_updated: 2026-12-04
+last_updated: 2026-12-11
 tags: [synthesis, system-analysis, codebase-as-is, notebooklm]
 status: active
 ---

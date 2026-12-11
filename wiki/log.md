@@ -2,7 +2,7 @@
 title: Wiki Activity Log
 type: log
 sources: []
-last_updated: 2026-12-10
+last_updated: 2026-12-11
 tags: [log]
 status: active
 ---
@@ -1105,3 +1105,9 @@ Affected pages: [[codebase-functional-coverage]], [[index]]
 
 - 合併四組測試的符號連結與 Windows Junction 建立程式，更新來源摘要及覆蓋紀錄。
 - Affected pages: [[codebase-functional-coverage]], [[release-and-update]], [[notebooklm-exporter]], [[platform-adapters-and-release]], [[wiki-quality-and-provenance]], [[notebooklm-ba-functional-export]], [[system-analysis]], [[index]]
+
+
+## [2026-12-11] update | 精簡獨立發布驗證
+
+- 將發布規格限定在本庫，集中工作流斷言，並核對受影響來源的摘要。
+- Affected pages: [[cap-analysis-document-generation-sa]], [[codebase-functional-coverage]], [[index]], [[platform-adapters-and-release]], [[release-and-update]], [[system-analysis]]

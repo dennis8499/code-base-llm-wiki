@@ -49,9 +49,9 @@ sources:
   - ".gitattributes"
   - ".agents/skills/codebase-wiki/vendor/archify-manifest.json"
   - ".agents/skills/codebase-wiki/bin/windows-x64/LICENSE.txt"
-source_digest: "sha256:ed74ad1603824e08c6c0ca84077732b6d70d669f938ce71cb2982b39aedded73"
+source_digest: "sha256:9dbdb49b230e81887985444154f613a5d8198a95dfa2aeca2ef230ca5a9cccdb"
 derived_from: ["[[system-architecture]]"]
-last_updated: 2026-12-10
+last_updated: 2026-12-11
 tags: [module, adapters, validation, release, parity]
 status: active
 ---
@@ -165,6 +165,8 @@ The `visualize` intent is shared by both hosts and runs only after an explicit d
   每個 asset 的 `surface` 描述兩個 ZIP，並記錄 bundled binary metadata；installer contract
   version 與目前實作一致為 8。Codex recipe 與 Copilot `/verify-ba` 共用
   [[ba-verification]] 的模型、驗證器與交付規則。
+
+發行工具以本庫的矩陣及附件清單驗證 CI 證據。發布工作流斷言集中在 `scripts/test_release_ci.py`，從重新命名的 checkout 也會執行。
 
 - 解壓後的精簡 package README 提供 install／upgrade 預覽與套用指令。Installer 會
   識別 package marker，在任何 target 寫入前檢查共用 Skill、Wiki starter 與所選 adapter
