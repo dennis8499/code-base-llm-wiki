@@ -15,9 +15,9 @@ sources:
   - .agents/skills/codebase-wiki/scripts/lint-wiki.py
   - tools/validate_release.py
   - tests/release/test_validation.py
-source_digest: "sha256:b1c65d1edf308fb9f4cd21d7b502c46ed277de1a3bd84e3b6d4a015e1842deda"
+source_digest: "sha256:ce03fe07841ce4438d71dd19c94c351c09b0e79c196b0c7eb0a89b5aef65c05a"
 derived_from: ["[[system-architecture]]"]
-last_updated: 2026-12-10
+last_updated: 2026-12-12
 tags: [module, lint, provenance, frontmatter, freshness]
 status: active
 ---
@@ -69,6 +69,7 @@ completeness 是兩個獨立判定。持久化 archaeology page 還必須由相�
 - `validate-frontmatter.py` 驗證 `summary`、`derived_from`、digest、BA page types 與
   NotebookLM role/term 契約，以及 standards profile/coverage 的合法值。
 - `check-stale.py` 對排序後 path/file hash records 建立 aggregate SHA-256。
+- 來源目錄列舉或項目屬性讀取失敗時回報錯誤，不以不完整摘要判定內容新鮮。
 - `check-stale.py` 在 existence/digest 判定前驗證 source symlink containment。
 - Filesystem fallback 在做 repo-relative 比較前，同時 resolve root 與 candidate，避免
   Windows 8.3 路徑和完整路徑指向同一位置卻被誤判為越界。

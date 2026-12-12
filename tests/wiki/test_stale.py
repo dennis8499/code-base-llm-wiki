@@ -161,6 +161,52 @@ class StaleTests(unittest.TestCase):
                 {"src/service.py", "src/nested/helper.py"},
             )
 
+    def test_unreadable_source_directory_never_appears_fresh(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            wiki = root / "wiki"
+            wiki.mkdir()
+            source = root / "src"
+            source.mkdir()
+            (source / "visible.py").write_text("visible\n", encoding="utf-8")
+            digest = check_stale_module.compute_source_digest(root, ["src"], use_git=False)
+            blocked = source / "restricted"
+            blocked.mkdir()
+            (blocked / "hidden.py").write_text("new content\n", encoding="utf-8")
+            (wiki / "service.md").write_text(
+                "---\ntitle: Service\nsources: [src]\n"
+                f"source_digest: {digest}\nlast_updated: 2026-07-01\n---\n",
+                encoding="utf-8",
+            )
+            original_iterdir = Path.iterdir
+
+            def restricted_iterdir(path):
+                if path == blocked:
+                    raise PermissionError("source directory cannot be read")
+                return original_iterdir(path)
+
+            with mock.patch.object(Path, "iterdir", restricted_iterdir):
+                with self.assertRaisesRegex(PermissionError, "source directory cannot be read"):
+                    check_stale(wiki, root, use_git=False)
+
+    def test_unreadable_source_entry_metadata_does_not_produce_a_digest(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            source = root / "src"
+            source.mkdir()
+            blocked = source / "restricted.py"
+            blocked.write_text("content\n", encoding="utf-8")
+            original_lstat = Path.lstat
+
+            def restricted_lstat(path):
+                if path == blocked:
+                    raise PermissionError("source entry cannot be inspected")
+                return original_lstat(path)
+
+            with mock.patch.object(Path, "lstat", restricted_lstat):
+                with self.assertRaisesRegex(PermissionError, "source entry cannot be inspected"):
+                    check_stale_module.compute_source_digest(root, ["src"], use_git=False)
+
     def test_dirty_source_is_reported_as_stale(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

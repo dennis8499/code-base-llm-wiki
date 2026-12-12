@@ -17,9 +17,9 @@ sources:
   - tests/notebooklm/test_preflight_snapshot.py
   - tools/benchmark_resources.py
   - docs/operations/validation/resource-benchmark.json
-source_digest: "sha256:348a2421698901a6e7cd3ea460e0b5b67fc839d7b7081482852a5d00ea379e17"
+source_digest: "sha256:ec7dca99d2c134f902322cd74de16d1958e7f980bac865f18f5979cab678a071"
 derived_from: ["[[system-architecture]]", "[[wiki-quality-and-provenance]]"]
-last_updated: 2026-12-04
+last_updated: 2026-12-12
 tags: [module, resource, concurrency, offline, provenance]
 status: active
 ---
@@ -29,6 +29,7 @@ status: active
 ## 已實作的邊界
 
 - Git 證據只允許本機 read commands，強制 `GIT_NO_LAZY_FETCH=1`、`GIT_ALLOW_PROTOCOL=""`、停用互動提示、fsmonitor 及 external diff/textconv。預設 30 秒／8 MiB；缺物件及超限回報缺口。
+- 離線 Git 呼叫忽略繼承的其他 Repo、工作樹、索引、物件目錄及淺層／graft 覆寫，證據固定取自選定的專案。
 - Subprocess 並行讀取 stdout／stderr，限制共同 bytes，逾時或超量停止程序樹。Windows 使用 kill-on-close Job Object，POSIX 使用獨立 process group；失敗不交付截斷輸出作成功證據。
 - Scanner 仍列舉 ignored、untracked、巢狀 Repo 與自有 automation。Dictionary 加速去重／exact ledger，排除目錄只看 4096 entries 加一筆 lookahead；不讀被排除內容。
 - 來源從 8 KiB 起讀，完整 chunk 才倍增至最多 1 MiB；尾端使用小額 EOF probe，單輪 hash／UTF-8 decode 不重開檔。單檔／整輪預設 64／256 MiB；整輪計入 binary、無效 UTF-8、單檔超限與 I/O 失敗前已讀 bytes，不使用有隱藏 read-ahead 的 buffered stream。耗盡後繼續 discovery，但不再開啟後續來源並留下 total-budget gap。恰好用滿額度只在當下 regular-file position／size 證明 EOF 時接受；無法證明則保留 blocked。NotebookLM 同輪共用 source text／SHA、Wiki text／frontmatter，最終 apply 保留完整 discovery、Wiki 與設定漂移檢查。

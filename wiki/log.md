@@ -2,7 +2,7 @@
 title: Wiki Activity Log
 type: log
 sources: []
-last_updated: 2026-12-11
+last_updated: 2026-12-12
 tags: [log]
 status: active
 ---
@@ -1117,3 +1117,21 @@ Affected pages: [[codebase-functional-coverage]], [[index]]
 
 - 將發布規格限定在本庫，集中工作流斷言，並核對受影響來源的摘要。
 - Affected pages: [[cap-analysis-document-generation-sa]], [[codebase-functional-coverage]], [[index]], [[platform-adapters-and-release]], [[release-and-update]], [[system-analysis]]
+
+
+## [2026-12-12] update | 來源摘要讀取失敗處理
+
+- 來源目錄或項目無法讀取時保留錯誤，更新回歸證據及合併後的來源摘要。
+- Affected pages: [[notebooklm-export]], [[release-and-update]], [[notebooklm-exporter]], [[wiki-quality-and-provenance]], [[codebase-functional-coverage]], [[index]]
+
+
+## [2026-12-12] update | 固定離線 Git 證據來源
+
+- 忽略繼承的其他 Repo、索引與物件目錄設定，更新回歸證據及來源摘要。
+- Affected pages: [[framework-introduction]], [[release-and-update]], [[bounded-resource-operations]], [[overview]], [[codebase-functional-coverage]], [[index]]
+
+
+## [2026-12-12] update | 固定離線 Git 證據來源
+
+- 排除繼承的淺層／graft 歷史覆寫，更新回歸證據及來源摘要。
+- Affected pages: [[framework-introduction]], [[release-and-update]], [[bounded-resource-operations]], [[overview]], [[codebase-functional-coverage]], [[index]]
