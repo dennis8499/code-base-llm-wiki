@@ -1101,6 +1101,12 @@ Affected pages: [[codebase-functional-coverage]], [[index]]
 - Affected pages: [[platform-adapters-and-release]], [[installer-and-upgrade]], [[bounded-resource-operations]], [[codebase-functional-coverage]], [[index]]
 
 
+## [2026-12-04] update | Prepare release v0.8.2 metadata
+
+- Reuse the complete analysis at `ff0ee3ff8e5a7359cbd7d6086d63d914a8fda292`; update only VERSION/README fingerprints and the existing coverage identity. No source reanalysis or new dispositions.
+- Affected pages: [[codebase-functional-coverage]], [[framework-introduction]], [[release-and-update]]
+
+
 ## [2026-12-10] update | 共用連結目錄回歸測試資料
 
 - 合併四組測試的符號連結與 Windows Junction 建立程式，更新來源摘要及覆蓋紀錄。
