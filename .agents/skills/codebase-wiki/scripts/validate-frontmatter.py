@@ -17,7 +17,7 @@ import re
 import sys
 from typing import Any
 
-from frontmatter import configure_utf8_stdio, parse_frontmatter_text, validate_regular_tree
+from frontmatter import configure_utf8_stdio, iter_regular_tree_files, parse_frontmatter_text, validate_regular_tree
 
 
 REQUIRED_FIELDS = {"title", "type", "sources", "last_updated", "tags", "status"}
@@ -420,7 +420,8 @@ def main(argv: list[str] | None = None) -> None:
 
     all_errors: list[str] = []
     try:
-        for path in sorted(wiki_dir.rglob("*.md")):
+        pages = sorted(path for path in iter_regular_tree_files(wiki_dir) if path.match("*.md"))
+        for path in pages:
             all_errors.extend(validate_page(path, wiki_dir))
     except (OSError, UnicodeError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
@@ -434,7 +435,7 @@ def main(argv: list[str] | None = None) -> None:
         print(f"\nFAILED: {len(all_errors)} issue(s)")
         sys.exit(1)
 
-    print(f"OK: validated {len(list(wiki_dir.rglob('*.md')))} wiki page(s)")
+    print(f"OK: validated {len(pages)} wiki page(s)")
 
 
 if __name__ == "__main__":

@@ -118,7 +118,7 @@ def _files(root: Path, relative_root: str) -> list[tuple[Path, str]]:
         _validate_framework_source_path(root, path)
         relative = path.relative_to(root).as_posix()
         if (
-            path.is_file()
+            stat.S_ISREG(os.stat(path, follow_symlinks=False).st_mode)
             and not any(part in EXCLUDED_PARTS for part in path.relative_to(root).parts)
             and path.suffix != ".pyc"
             and relative != INSTALL_STATE_PATH

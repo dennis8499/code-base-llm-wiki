@@ -9,7 +9,7 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from frontmatter import parse_frontmatter_text  # noqa: E402
+from frontmatter import iter_tree_paths, parse_frontmatter_text  # noqa: E402
 from common import (  # noqa: E402
     audit_candidates,
     audit_path_is_safe,
@@ -48,7 +48,14 @@ def bounded_message(lines: list[str]) -> str:
 
 def build_message(root: Path) -> str:
     wiki = root / "wiki"
-    pages = sorted(wiki.rglob("*.md")) if wiki.is_dir() else []
+    try:
+        pages = sorted(path for path in iter_tree_paths(wiki) if path.match("*.md")) if wiki.is_dir() else []
+    except OSError as exc:
+        return bounded_message([
+            "## Wiki state",
+            f"- Wiki inventory incomplete: {exc}",
+            "- Navigation: read `wiki/index.md` when a Wiki task begins.",
+        ])
     types: Counter[str] = Counter()
     statuses: Counter[str] = Counter()
     gaps: list[str] = []

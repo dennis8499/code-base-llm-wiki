@@ -1189,3 +1189,9 @@ Affected pages: [[codebase-functional-coverage]], [[index]]
 
 - 核對版號與串流目錄走訪，更新來源摘要與既有稽核記錄。
 - Affected pages: [[framework-introduction]], [[release-and-update]], [[bounded-resource-operations]], [[codebase-functional-coverage]], [[code-audit-all]], [[index]]
+
+
+## [2026-12-12] update | 防止實際走訪靜默漏檔
+
+- 記錄目錄在預檢後變得不可讀的處理與回歸，更新來源摘要和稽核。
+- Affected pages: [[system-architecture]], [[framework-introduction]], [[notebooklm-export]], [[release-and-update]], [[index]], [[archify-visualization]], [[bounded-resource-operations]], [[development-specification]], [[installer-and-upgrade]], [[notebooklm-exporter]], [[platform-adapters-and-release]], [[platform-hooks-and-guards]], [[wiki-quality-and-provenance]], [[notebooklm-ba-functional-export]], [[cap-analysis-document-generation-sa]], [[cap-notebooklm-ba-functional-export-ba]], [[cap-notebooklm-ba-functional-export-sa]], [[code-audit-all]], [[codebase-functional-coverage]], [[system-design]]

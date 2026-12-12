@@ -18,7 +18,7 @@ from offline_git import ProcessLimitError, run_git
 import sys
 from typing import Any
 
-from frontmatter import configure_utf8_stdio, parse_frontmatter_text, validate_regular_tree
+from frontmatter import configure_utf8_stdio, iter_regular_tree_files, parse_frontmatter_text, validate_regular_tree
 
 
 DIGEST_EXCLUDED_PARTS = {
@@ -239,7 +239,7 @@ def check_stale(
 ):
     """檢查每個 wiki 頁面的 sources 是否仍存在。"""
     validate_regular_tree(wiki_dir)
-    md_files = sorted(wiki_dir.rglob("*.md"))
+    md_files = sorted(path for path in iter_regular_tree_files(wiki_dir) if path.match("*.md"))
     results: dict[str, list[Any]] = {"critical": [], "warning": [], "ok": []}
 
     dirty_paths = git_dirty_paths(repo_root) if use_git else set()

@@ -15,7 +15,7 @@ sources:
   - .agents/skills/codebase-wiki/scripts/lint-wiki.py
   - tools/validate_release.py
   - tests/release/test_validation.py
-source_digest: "sha256:ce03fe07841ce4438d71dd19c94c351c09b0e79c196b0c7eb0a89b5aef65c05a"
+source_digest: "sha256:e681a13e6d53c33e44585ee5d14b84d7effbdd9ec7dee2a9c8189ffaee2f28bd"
 derived_from: ["[[system-architecture]]"]
 last_updated: 2026-12-12
 tags: [module, lint, provenance, frontmatter, freshness]

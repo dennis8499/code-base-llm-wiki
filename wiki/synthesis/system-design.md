@@ -12,7 +12,7 @@ sources:
   - .agents/skills/codebase-wiki/capabilities.json
   - .agents/skills/codebase-wiki/scripts/install-framework.py
   - .agents/skills/codebase-wiki/scripts/notebooklm_exporter.py
-source_digest: "sha256:ac2a71ef4e6a8a2c2cc99322033ff6a2cc571bba0619ac8b0b24e7229050e4ed"
+source_digest: "sha256:bb78414c6710948a250d00e9fe66bb90ed3128b609e70a58682d9b8735bf176f"
 derived_from: ["[[system-analysis]]", "[[business-analysis]]", "[[system-architecture]]", "[[project-function-catalog]]", "[[platform-adapters-and-release]]", "[[installer-and-upgrade]]", "[[notebooklm-exporter]]", "[[wiki-quality-and-provenance]]", "[[generate-analysis-document]]"]
 last_updated: 2026-12-12
 tags: [synthesis, system-design, standards-aligned]

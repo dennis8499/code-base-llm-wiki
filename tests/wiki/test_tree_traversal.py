@@ -69,6 +69,41 @@ class DirectoryTraversalTests(unittest.TestCase):
                 with self.assertRaisesRegex(OSError, "metadata failure"):
                     tx.snapshot(root)
 
+    def test_directory_becoming_unreadable_cannot_silently_drop_a_page(self):
+        rebuild = load_script("transition_rebuild", "rebuild-index.py")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            wiki = root / "wiki"
+            nested = wiki / "nested"
+            nested.mkdir(parents=True)
+            (wiki / "index.md").write_text("# Index\n", encoding="utf-8")
+            (nested / "notes.md").write_text("---\ntitle: Notes\ntype: module\n---\nImportant notes\n", encoding="utf-8")
+            real_scandir = os.scandir
+            operations = (
+                (lambda: tx.snapshot(root), lambda result: self.assertIn("wiki/nested/notes.md", result)),
+                (lambda: rebuild.expected_index_entries(wiki), lambda result: self.assertIn("notes", result)),
+                (lambda: exporter.collect_wiki_pages(root),
+                 lambda result: self.assertIn("wiki/nested/notes.md", [page.path for page in result[0]])),
+            )
+            for operation, assert_complete in operations:
+                visits = 0
+
+                def scandir(path):
+                    nonlocal visits
+                    if Path(path) == nested:
+                        visits += 1
+                        if visits > 1:
+                            raise PermissionError("directory became unreadable")
+                    return real_scandir(path)
+
+                with self.subTest(operation=operation), mock.patch.object(os, "scandir", side_effect=scandir):
+                    try:
+                        result = operation()
+                    except (OSError, exporter.ExportError):
+                        pass  # Refusal is correct if the tree changes during a later walk.
+                    else:
+                        assert_complete(result)
+
     @unittest.skipUnless(os.name == "nt", "Windows long-path behavior")
     def test_windows_long_path_is_in_snapshot_or_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -88,6 +123,18 @@ class DirectoryTraversalTests(unittest.TestCase):
                     self.assertIn(deep.relative_to(root).as_posix(), found)
             finally:
                 shutil.rmtree("\\\\?\\" + str(first))
+
+    @unittest.skipUnless(os.name == "nt", "Windows Markdown glob is case insensitive")
+    def test_windows_uppercase_markdown_remains_discoverable(self):
+        rebuild = load_script("uppercase_rebuild", "rebuild-index.py")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            wiki = root / "wiki"
+            wiki.mkdir()
+            (wiki / "Notes.MD").write_text("---\ntitle: Notes\ntype: module\n---\nNotes\n", encoding="utf-8")
+            self.assertIn("Notes", rebuild.expected_index_entries(wiki))
+            pages, _, _ = exporter.collect_wiki_pages(root)
+            self.assertIn("wiki/Notes.MD", [page.path for page in pages])
 
 
 if __name__ == "__main__":

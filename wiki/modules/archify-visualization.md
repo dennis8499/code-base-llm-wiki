@@ -10,7 +10,7 @@ sources:
   - ".agents/skills/codebase-wiki/references/visualization-workflow.md"
   - ".agents/skills/codebase-wiki/vendor/archify-manifest.json"
   - ".agents/skills/codebase-wiki/scripts/install-framework.py"
-source_digest: "sha256:258115b5a4f424676bb94fc570cfc4ef9e6cd95799647ab84636b552d1093a36"
+source_digest: "sha256:034c715c0db169b5967ccf829e992c381b330d38438c09815df5d71fe46c1ec2"
 derived_from: ["[[system-architecture]]", "[[installer-and-upgrade]]", "[[platform-adapters-and-release]]"]
 last_updated: 2026-12-12
 tags: [module, visualization, archify, provenance]

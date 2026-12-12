@@ -49,7 +49,7 @@ sources:
   - ".gitattributes"
   - ".agents/skills/codebase-wiki/vendor/archify-manifest.json"
   - ".agents/skills/codebase-wiki/bin/windows-x64/LICENSE.txt"
-source_digest: "sha256:8e746d446416a333a7b7a091d50824be8ad213baa5a7c5c49f4899340f9264e2"
+source_digest: "sha256:b1478646762cd8a0a8e134f2cd2489a90226cc878b3775b7f93d4de80c4d8ef3"
 derived_from: ["[[system-architecture]]"]
 last_updated: 2026-12-12
 tags: [module, adapters, validation, release, parity]

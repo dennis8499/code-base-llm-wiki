@@ -44,7 +44,10 @@ validated deterministic plan and DLP results.
 ## Wiki transaction
 
 The Wiki snapshot and index, NotebookLM output validation, and installer source
-inventory stop when a directory or item cannot be inspected. On Windows a path
+inventory stop when a directory or item cannot be inspected. The actual file
+enumeration propagates errors as well as the earlier validation, because a
+directory may become unreadable between those operations. The session summary
+marks an incomplete inventory instead of reporting a partial count. On Windows a path
 beyond the current Python runtime's supported limit can cause this error; use a
 shorter checkout path or enable long-path support before retrying. Do not treat
 an incomplete tree as a successful snapshot or installation inventory.

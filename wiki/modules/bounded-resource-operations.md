@@ -19,7 +19,7 @@ sources:
   - tests/notebooklm/test_preflight_snapshot.py
   - tools/benchmark_resources.py
   - docs/operations/validation/resource-benchmark.json
-source_digest: "sha256:67c160b661cdd38d53cac29c8b52d0598517b3af352b1dc56ce0f6824123d8ec"
+source_digest: "sha256:fcc86a71eeb638841d51c68653c5092965c63a1f9273c191ab48dd98c7aad8eb"
 derived_from: ["[[system-architecture]]", "[[wiki-quality-and-provenance]]"]
 last_updated: 2026-12-12
 tags: [module, resource, concurrency, offline, provenance]
@@ -30,6 +30,7 @@ status: active
 
 ## 已實作的邊界
 
+- 實際讀取頁面的走訪同樣傳播錯誤，避免預檢後目錄變得不可讀時靜默漏頁；工作階段摘要遇到盤點失敗會明確標示不完整。
 - 目錄無法列舉或項目無法檢查時，Wiki 快照、索引、NotebookLM 輸出驗證及安裝來源盤點會明確停止；Windows 無法處理過長路徑時亦不靜默漏檔。可縮短工作路徑或啟用執行環境長路徑支援後重試。
 - Git 證據只允許本機 read commands，強制 `GIT_NO_LAZY_FETCH=1`、`GIT_ALLOW_PROTOCOL=""`、停用互動提示、fsmonitor 及 external diff/textconv。預設 30 秒／8 MiB；缺物件及超限回報缺口。
 - 離線 Git 呼叫忽略繼承的其他 Repo、工作樹、索引、物件目錄及淺層／graft 覆寫，證據固定取自選定的專案。

@@ -13,7 +13,7 @@ import pathlib
 import re
 import sys
 
-from frontmatter import configure_utf8_stdio, parse_frontmatter_text, validate_regular_tree
+from frontmatter import configure_utf8_stdio, iter_regular_tree_files, parse_frontmatter_text
 
 
 def parse_frontmatter(filepath: pathlib.Path) -> dict:
@@ -29,8 +29,7 @@ def count_wikilinks(filepath: pathlib.Path) -> int:
 
 def wiki_stats(wiki_dir: pathlib.Path):
     """產出 wiki 統計報告。"""
-    validate_regular_tree(wiki_dir)
-    md_files = sorted(wiki_dir.rglob("*.md"))
+    md_files = sorted(path for path in iter_regular_tree_files(wiki_dir) if path.match("*.md"))
     today = datetime.date.today()
     thirty_days_ago = today - datetime.timedelta(days=30)
 

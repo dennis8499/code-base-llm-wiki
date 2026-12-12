@@ -61,16 +61,27 @@ def iter_tree_paths(root: Path):
                     pending.append(path)
 
 
-def validate_regular_tree(root: Path) -> None:
-    """Reject a directory tree containing links or Windows reparse points."""
-
-    if is_reparse_point(root):
+def iter_regular_tree_files(root: Path, *, link_check=None):
+    """Yield regular files while validating the same traversal being consumed."""
+    root = Path(root)
+    check = link_check or is_reparse_point
+    if check(root):
         raise OSError(f"directory must not be a symlink or reparse point: {root}")
     if not root.is_dir():
         raise OSError(f"directory is not a directory: {root}")
     for path in iter_tree_paths(root):
-        if is_reparse_point(path):
+        info = os.stat(path, follow_symlinks=False)
+        reparse = getattr(info, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)
+        if check(path) or stat.S_ISLNK(info.st_mode) or reparse:
             raise OSError(f"directory tree must not contain symlink or reparse point: {path}")
+        if stat.S_ISREG(info.st_mode):
+            yield path
+
+
+def validate_regular_tree(root: Path) -> None:
+    """Reject a directory tree containing links or Windows reparse points."""
+    for _ in iter_regular_tree_files(root):
+        pass
 
 
 def _strip_quotes(value: str) -> str:

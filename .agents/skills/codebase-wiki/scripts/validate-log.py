@@ -14,6 +14,7 @@ from typing import Any
 
 from frontmatter import (
     configure_utf8_stdio,
+    iter_regular_tree_files,
     parse_frontmatter_text,
     validate_regular_tree,
 )
@@ -60,6 +61,7 @@ def validate_log(
     try:
         validate_regular_tree(log_path.parent)
         log_path.resolve(strict=False).relative_to(repo_root.resolve(strict=False))
+        page_stems = {path.stem for path in iter_regular_tree_files(repo_root / "wiki") if path.match("*.md")}
     except (OSError, ValueError) as exc:
         return {
             "ok": False,
@@ -86,8 +88,6 @@ def validate_log(
     headings = list(HEADING_PATTERN.finditer(body))
     dates: list[dt.date] = []
     entry_count = 0
-    page_stems = {path.stem for path in (repo_root / "wiki").rglob("*.md")}
-
     for index, heading in enumerate(headings):
         value = heading.group(0)
         match = ENTRY_PATTERN.fullmatch(value)

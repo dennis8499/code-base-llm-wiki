@@ -29,17 +29,17 @@ from typing import Any, Callable, Iterable, Sequence
 try:
     from frontmatter import (
         configure_utf8_stdio,
+        iter_regular_tree_files,
         iter_tree_paths,
         parse_frontmatter_text,
-        validate_regular_tree,
     )
 except ModuleNotFoundError:  # pragma: no cover - useful when loaded by a caller
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from frontmatter import (
         configure_utf8_stdio,
+        iter_regular_tree_files,
         iter_tree_paths,
         parse_frontmatter_text,
-        validate_regular_tree,
     )
 
 
@@ -1370,13 +1370,13 @@ def collect_wiki_pages(root: Path) -> tuple[list[InputFile], list[dict[str, str]
     if not wiki.is_dir():
         raise ExportError(f"Wiki directory not found: {wiki}")
     try:
-        validate_regular_tree(wiki)
+        wiki_paths = sorted(path for path in iter_regular_tree_files(wiki) if path.match("*.md"))
     except (OSError, UnicodeError) as exc:
         raise ExportError(f"Wiki directory is unsafe to read: {wiki}: {exc}") from exc
     pages: list[InputFile] = []
     skipped: list[dict[str, str]] = []
     warnings: list[str] = []
-    for path in sorted(wiki.rglob("*.md")):
+    for path in wiki_paths:
         relative = repo_relative(path, root)
         if relative == WIKI_LOG_PATH:
             skipped.append({"path": relative, "reason": "wiki_log_disabled"})

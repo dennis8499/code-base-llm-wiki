@@ -6,7 +6,7 @@ sources:
   - .agents/skills/codebase-wiki/capabilities.json
   - .agents/skills/codebase-wiki/scripts/install-framework.py
   - tests/installer/test_development_spec_removal.py
-source_digest: "sha256:a03f42eaf006019a59c696a416f91c5382d00153669a548baf4f9ca8751cf155"
+source_digest: "sha256:c06dd7caeaf151239858effe80f622893f1c148be10896514e40bb6cb2035036"
 last_updated: 2026-12-12
 tags: [module, history]
 status: active

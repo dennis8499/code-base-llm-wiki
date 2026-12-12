@@ -19,7 +19,7 @@ sources:
   - .agents/skills/codebase-wiki/capabilities.json
   - tests/notebooklm/test_notebooklm_acceptance.py
   - tests/notebooklm/test_notebooklm_contract.py
-source_digest: "sha256:cd35a20cde771d8ee6d6dfd80f6f5b8f84df0ef05d51a9979f47d8175a63ed66"
+source_digest: "sha256:fd08c106887d519efce6c12ce7a1e86795a83d0bbbf239f679489c847ef50f74"
 source_locators:
   - ".agents/skills/codebase-wiki/scripts/notebooklm_exporter.py:4152"
   - ".agents/skills/codebase-wiki/scripts/scan-project.py:1"

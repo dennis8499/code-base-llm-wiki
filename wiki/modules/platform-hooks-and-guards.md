@@ -10,7 +10,7 @@ sources:
   - .codex/hooks.json
   - .github/hooks/
   - tests/wiki/test_write_guard.py
-source_digest: "sha256:f508b4027c35073efda8665c99356f358e367962fc1d148341c2b99268868c60"
+source_digest: "sha256:1d5b0dcdb1f0a74579dcfdec280d6fa8196a3ceccc34a4916f628582abb279c5"
 derived_from: ["[[system-architecture]]"]
 last_updated: 2026-12-12
 tags: [module, hooks, guard, codex, copilot]

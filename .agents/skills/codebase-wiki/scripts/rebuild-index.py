@@ -17,7 +17,7 @@ import stat
 import sys
 from typing import TypedDict
 
-from frontmatter import configure_utf8_stdio, iter_tree_paths, parse_frontmatter_text
+from frontmatter import configure_utf8_stdio, iter_regular_tree_files, iter_tree_paths, parse_frontmatter_text
 
 
 def parse_frontmatter(filepath: pathlib.Path) -> dict:
@@ -105,7 +105,7 @@ class IndexDifferences(TypedDict):
 def expected_index_entries(wiki_dir: pathlib.Path) -> dict[str, str]:
     validate_wiki_tree(wiki_dir)
     expected: dict[str, str] = {}
-    for path in sorted(wiki_dir.rglob("*.md")):
+    for path in sorted(path for path in iter_regular_tree_files(wiki_dir, link_check=_is_reparse_point) if path.match("*.md")):
         if path.name in SKIP_FILES:
             continue
         section = TYPE_SECTIONS.get(str(parse_frontmatter(path).get("type", "")))
@@ -167,7 +167,8 @@ def rebuild_index(wiki_dir: pathlib.Path, *, proposed: dict[pathlib.Path, str] |
 
     # 收集所有 .md 檔案
     proposed = proposed or {}
-    md_files = sorted(set(wiki_dir.rglob("*.md")) | proposed.keys())
+    md_files = sorted({path for path in iter_regular_tree_files(wiki_dir, link_check=_is_reparse_point)
+                       if path.match("*.md")} | proposed.keys())
 
     for fp in md_files:
         if fp.name in SKIP_FILES:

@@ -276,6 +276,28 @@ class WriteGuardTests(unittest.TestCase):
             with mock.patch.object(module, "audit_path_is_safe", return_value=True):
                 self.assertEqual(module.recent_log_headings(log), [])
 
+    def test_session_reports_incomplete_inventory_on_unreadable_directory(self) -> None:
+        spec = importlib.util.spec_from_file_location("wiki_session_inventory_under_test", SESSION_HOOK)
+        assert spec and spec.loader
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            blocked = root / "wiki" / "blocked"
+            blocked.mkdir(parents=True)
+            (blocked / "notes.md").write_text("content", encoding="utf-8")
+            real_scandir = os.scandir
+
+            def scandir(path):
+                if Path(path) == blocked:
+                    raise PermissionError("simulated unavailable directory")
+                return real_scandir(path)
+
+            with mock.patch.object(os, "scandir", side_effect=scandir):
+                message = module.build_message(root)
+            self.assertIn("Wiki inventory incomplete", message)
+            self.assertNotIn("Pages: 0", message)
+
     def test_codex_session_matcher_covers_compaction_sources(self) -> None:
         hooks = json.loads((REPO_ROOT / ".codex/hooks.json").read_text(encoding="utf-8"))
         matcher = hooks["hooks"]["SessionStart"][0]["matcher"]
