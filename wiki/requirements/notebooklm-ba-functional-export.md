@@ -16,9 +16,9 @@ sources:
   - .agents/skills/codebase-wiki/references/notebooklm-export-workflow.md
   - .agents/skills/codebase-wiki/assets/notebooklm.toml
   - tests/notebooklm/test_export_notebooklm.py
-source_digest: "sha256:d3dfe35262f510fa22d3b91b06658178ca148b818dceddf30f7fd06f76a72658"
+source_digest: "sha256:2955567883688a6f0bdf9cdad297358fd610e887b1990b59e2d4651178a20762"
 derived_from: ["[[overview]]", "[[notebooklm-ba-knowledge-export]]"]
-last_updated: 2026-12-10
+last_updated: 2026-12-12
 tags: [business-requirement, notebooklm, export, dlp]
 status: active
 ---

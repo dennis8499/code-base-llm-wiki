@@ -9,7 +9,7 @@ sources:
   - .agents/skills/codebase-wiki/assets/notebooklm.toml
   - .github/prompts/export-notebooklm.prompt.md
   - docs/product/workflows/README.md
-source_digest: "sha256:6fa67e5d019948587a7fefa7090f9dcc86abf67e8ec0747cc52e95fda45bd0c8"
+source_digest: "sha256:6090c5d2f2ebf0b1c10472ed768192615a6bc49d9bd8b238236bd7494f709e74"
 derived_from: ["[[overview]]", "[[notebooklm-ba-knowledge-export]]", "[[notebooklm-exporter]]", "[[business-analysis]]"]
 last_updated: 2026-12-12
 tags: [guide, notebooklm, export, ba-first, enterprise]

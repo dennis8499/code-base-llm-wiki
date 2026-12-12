@@ -17,7 +17,7 @@ import stat
 import sys
 from typing import TypedDict
 
-from frontmatter import configure_utf8_stdio, parse_frontmatter_text
+from frontmatter import configure_utf8_stdio, iter_tree_paths, parse_frontmatter_text
 
 
 def parse_frontmatter(filepath: pathlib.Path) -> dict:
@@ -85,7 +85,7 @@ def validate_wiki_tree(wiki_dir: pathlib.Path) -> None:
         raise OSError(f"Wiki directory must not be a symlink or reparse point: {wiki_dir}")
     if not wiki_dir.is_dir():
         raise OSError(f"Wiki directory is not a directory: {wiki_dir}")
-    for path in wiki_dir.rglob("*"):
+    for path in iter_tree_paths(wiki_dir):
         if _is_reparse_point(path):
             raise OSError(f"Wiki tree must not contain symlink or reparse point: {path}")
 

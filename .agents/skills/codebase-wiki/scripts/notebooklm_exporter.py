@@ -29,6 +29,7 @@ from typing import Any, Callable, Iterable, Sequence
 try:
     from frontmatter import (
         configure_utf8_stdio,
+        iter_tree_paths,
         parse_frontmatter_text,
         validate_regular_tree,
     )
@@ -36,6 +37,7 @@ except ModuleNotFoundError:  # pragma: no cover - useful when loaded by a caller
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from frontmatter import (
         configure_utf8_stdio,
+        iter_tree_paths,
         parse_frontmatter_text,
         validate_regular_tree,
     )
@@ -3437,9 +3439,12 @@ def _validate_output_tree(output: Path) -> None:
         return
     if not output.is_dir():
         raise ExportError(f"output path is not a regular directory: {output}")
-    for path in output.rglob("*"):
-        if _is_reparse_point(path):
-            raise ExportError(f"output directory must not contain symlink or reparse point: {path}")
+    try:
+        for path in iter_tree_paths(output):
+            if _is_reparse_point(path):
+                raise ExportError(f"output directory must not contain symlink or reparse point: {path}")
+    except OSError as exc:
+        raise ExportError(f"unable to inspect output directory: {output}: {exc}") from exc
 
 
 def _output_transaction_path(output: Path) -> Path:

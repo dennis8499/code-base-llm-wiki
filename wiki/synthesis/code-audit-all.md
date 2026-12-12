@@ -5,10 +5,10 @@ summary: "記錄 Wiki 框架的來源盤點、已修復缺陷與尚未逐入口�
 audit_report_version: 4
 scan_schema_version: 2
 scan_profile: framework
-scan_snapshot_id: "sha256:913e72332488c175cc2aa70a09f1f80192c33202bef65003cc0bbf4e4ed40586"
-sources: [".agents/skills/codebase-wiki/scripts/bounded_process.py", ".agents/skills/codebase-wiki/scripts/check-dual-entry-sync.py", ".agents/skills/codebase-wiki/scripts/check-stale.py", ".agents/skills/codebase-wiki/scripts/hooks/common.py", ".agents/skills/codebase-wiki/scripts/hooks/wiki-write-guard.py", ".agents/skills/codebase-wiki/references/hooks-specification.md", ".agents/skills/codebase-wiki/scripts/offline_git.py", ".agents/skills/codebase-wiki/scripts/scan-project.py", ".agents/skills/codebase-wiki/scripts/validate-code-audit.py", "tests/wiki/test_resource_bounds.py", "tests/wiki/test_stale.py", "tests/wiki/test_write_guard.py", "tests/contracts/test_code_audit_validator.py"]
+scan_snapshot_id: "sha256:bdf6bd3cafb274ee2aa26b0cfccdfec4443bb2cacb652a8ebf72ecb440a725e1"
+sources: [".agents/skills/codebase-wiki/scripts/bounded_process.py", ".agents/skills/codebase-wiki/scripts/check-dual-entry-sync.py", ".agents/skills/codebase-wiki/scripts/check-stale.py", ".agents/skills/codebase-wiki/scripts/frontmatter.py", ".agents/skills/codebase-wiki/scripts/hooks/common.py", ".agents/skills/codebase-wiki/scripts/hooks/wiki-write-guard.py", ".agents/skills/codebase-wiki/references/hooks-specification.md", ".agents/skills/codebase-wiki/scripts/offline_git.py", ".agents/skills/codebase-wiki/scripts/install-framework.py", ".agents/skills/codebase-wiki/scripts/notebooklm_exporter.py", ".agents/skills/codebase-wiki/scripts/rebuild-index.py", ".agents/skills/codebase-wiki/scripts/scan-project.py", ".agents/skills/codebase-wiki/scripts/validate-code-audit.py", ".agents/skills/codebase-wiki/scripts/wiki_transaction.py", "tests/wiki/test_resource_bounds.py", "tests/wiki/test_stale.py", "tests/wiki/test_tree_traversal.py", "tests/wiki/test_write_guard.py", "tests/contracts/test_code_audit_validator.py"]
 derived_from: []
-source_digest: "sha256:aafb0b50d87053ec15f651943c79f85d9a4832c4e9498a21150c0040b2cd0211"
+source_digest: "sha256:7b85da821b8df9ad910d8e5198b877aac6136818c4e4cc155a51f6869f15a9cd"
 last_updated: 2026-12-12
 tags: [synthesis, code-audit, static-review, git-history]
 status: active
@@ -24,17 +24,17 @@ notebooklm_role: exclude
 
 - 範圍：Wiki 框架目前 source；報告仍在進行，入口清單是 scanner 候選，並非全面語意審查完成。
 - 檢查日期：2026-12-12。先靜態追查，依使用者要求另實施修復並執行定向回歸測試。
-- 功能覆蓋：checked 0、partial 8、not checked 31
-- 入口覆蓋：checked 0、partial 18、not checked 76
-- 確定缺陷：4；技術風險：0；待確認業務疑點：0。四項缺陷均於目前工作樹重測不再出現。
-- finding 重跑狀態：new 0；still-present 0；rechecked-no-longer-observed 4；not-rechecked 0
+- 功能覆蓋：checked 0、partial 13、not checked 26
+- 入口覆蓋：checked 0、partial 29、not checked 65
+- 確定缺陷：5；技術風險：0；待確認業務疑點：0。五項缺陷均於目前工作樹重測不再出現。
+- finding 重跑狀態：new 0；still-present 0；rechecked-no-longer-observed 5；not-rechecked 0
 - 歷史：available；目標 source 工作樹 dirty。下列未追查範圍不代表沒有缺陷。
 
 ## 檢查範圍與排除
 
-- framework scanner snapshot：`sha256:913e72332488c175cc2aa70a09f1f80192c33202bef65003cc0bbf4e4ed40586`；230 個納入檔案、13 個逐檔排除；read issues 0。
+- framework scanner snapshot：`sha256:bdf6bd3cafb274ee2aa26b0cfccdfec4443bb2cacb652a8ebf72ecb440a725e1`；231 個納入檔案、14 個逐檔排除；read issues 0。
 - 排除項依 scanner 的原因列於下表；目錄排除摘要不擴張成虛構檔案。Scanner 僅提供入口候選，尚待逐項辨識和追查。
-- 已針對離線 Git 環境、來源摘要的例外處理、寫入 guard 搬移邊界、稽核報告與交易暫存檔、資源上限及兩個薄入口追查；其他設定、動態註冊、呼叫鏈與歷史均存在未檢查範圍。
+- 已針對離線 Git 環境、來源摘要與目錄走訪的例外處理、寫入 guard 搬移邊界、稽核報告與交易暫存檔、資源上限及兩個薄入口追查；其他設定、動態註冊、呼叫鏈與歷史均存在未檢查範圍。
 
 ## 功能 Review
 
@@ -46,20 +46,20 @@ notebooklm_role: exclude
 | `FUNC-agents-skills-codebase-wiki-scripts-check-stale` | `.agents/skills/codebase-wiki/scripts/check-stale.py` | `ENTRY-agents-skills-codebase-wiki-scripts-check-stale-process`；`ENTRY-agents-skills-codebase-wiki-scripts-check-stale-cli`；`ENTRY-agents-skills-codebase-wiki-scripts-check-stale-public-api` | `partial` | 來源讀取失敗與摘要 | BUG-002 | 其他呼叫鏈與所有適用情境尚未完整追查 |
 | `FUNC-agents-skills-codebase-wiki-scripts-explore-functions` | `.agents/skills/codebase-wiki/scripts/explore-functions.py` | `ENTRY-agents-skills-codebase-wiki-scripts-explore-functions-process`；`ENTRY-agents-skills-codebase-wiki-scripts-explore-functions-cli`；`ENTRY-agents-skills-codebase-wiki-scripts-explore-functions-public-api` | `not checked` | 尚未逐入口追查 | 無 | 只有 scanner 候選盤點，尚未分析行為 |
 | `FUNC-agents-skills-codebase-wiki-scripts-export-notebooklm` | `.agents/skills/codebase-wiki/scripts/export-notebooklm.py` | `ENTRY-agents-skills-codebase-wiki-scripts-export-notebooklm-process` | `not checked` | 尚未逐入口追查 | 無 | 只有 scanner 候選盤點，尚未分析行為 |
-| `FUNC-agents-skills-codebase-wiki-scripts-frontmatter` | `.agents/skills/codebase-wiki/scripts/frontmatter.py` | `ENTRY-agents-skills-codebase-wiki-scripts-frontmatter-public-api` | `not checked` | 尚未逐入口追查 | 無 | 只有 scanner 候選盤點，尚未分析行為 |
+| `FUNC-agents-skills-codebase-wiki-scripts-frontmatter` | `.agents/skills/codebase-wiki/scripts/frontmatter.py` | `ENTRY-agents-skills-codebase-wiki-scripts-frontmatter-public-api` | `partial` | 目錄走訪與讀取錯誤 | BUG-005 | 其他呼叫鏈與所有適用情境尚未完整追查 |
 | `FUNC-agents-skills-codebase-wiki-scripts-functional-inventory` | `.agents/skills/codebase-wiki/scripts/functional_inventory.py` | `ENTRY-agents-skills-codebase-wiki-scripts-functional-inventory-public-api` | `not checked` | 尚未逐入口追查 | 無 | 只有 scanner 候選盤點，尚未分析行為 |
 | `FUNC-agents-skills-codebase-wiki-scripts-hooks-common` | `.agents/skills/codebase-wiki/scripts/hooks/common.py` | `ENTRY-agents-skills-codebase-wiki-scripts-hooks-common-cli`；`ENTRY-agents-skills-codebase-wiki-scripts-hooks-common-public-api` | `partial` | 補丁搬移來源與目的地擷取 | BUG-003 | 其他呼叫鏈與所有適用情境尚未完整追查 |
 | `FUNC-agents-skills-codebase-wiki-scripts-hooks-wiki-log-reminder` | `.agents/skills/codebase-wiki/scripts/hooks/wiki-log-reminder.py` | `ENTRY-agents-skills-codebase-wiki-scripts-hooks-wiki-log-reminder-process`；`ENTRY-agents-skills-codebase-wiki-scripts-hooks-wiki-log-reminder-public-api` | `not checked` | 尚未逐入口追查 | 無 | 只有 scanner 候選盤點，尚未分析行為 |
 | `FUNC-agents-skills-codebase-wiki-scripts-hooks-wiki-session-init` | `.agents/skills/codebase-wiki/scripts/hooks/wiki-session-init.py` | `ENTRY-agents-skills-codebase-wiki-scripts-hooks-wiki-session-init-process`；`ENTRY-agents-skills-codebase-wiki-scripts-hooks-wiki-session-init-public-api` | `not checked` | 尚未逐入口追查 | 無 | 只有 scanner 候選盤點，尚未分析行為 |
 | `FUNC-agents-skills-codebase-wiki-scripts-hooks-wiki-write-guard` | `.agents/skills/codebase-wiki/scripts/hooks/wiki-write-guard.py` | `ENTRY-agents-skills-codebase-wiki-scripts-hooks-wiki-write-guard-process`；`ENTRY-agents-skills-codebase-wiki-scripts-hooks-wiki-write-guard-public-api` | `partial` | Codex 與 Copilot 寫入邊界 | BUG-003 | 其他呼叫鏈與所有適用情境尚未完整追查 |
 | `FUNC-agents-skills-codebase-wiki-scripts-ingest-coverage` | `.agents/skills/codebase-wiki/scripts/ingest-coverage.py` | `ENTRY-agents-skills-codebase-wiki-scripts-ingest-coverage-process`；`ENTRY-agents-skills-codebase-wiki-scripts-ingest-coverage-cli`；`ENTRY-agents-skills-codebase-wiki-scripts-ingest-coverage-public-api`；`ENTRY-agents-skills-codebase-wiki-scripts-ingest-coverage-public-api` | `not checked` | 尚未逐入口追查 | 無 | 只有 scanner 候選盤點，尚未分析行為 |
-| `FUNC-agents-skills-codebase-wiki-scripts-install-framework` | `.agents/skills/codebase-wiki/scripts/install-framework.py` | `ENTRY-agents-skills-codebase-wiki-scripts-install-framework-process`；`ENTRY-agents-skills-codebase-wiki-scripts-install-framework-cli`；`ENTRY-agents-skills-codebase-wiki-scripts-install-framework-public-api` | `not checked` | 尚未逐入口追查 | 無 | 只有 scanner 候選盤點，尚未分析行為 |
+| `FUNC-agents-skills-codebase-wiki-scripts-install-framework` | `.agents/skills/codebase-wiki/scripts/install-framework.py` | `ENTRY-agents-skills-codebase-wiki-scripts-install-framework-process`；`ENTRY-agents-skills-codebase-wiki-scripts-install-framework-cli`；`ENTRY-agents-skills-codebase-wiki-scripts-install-framework-public-api` | `partial` | 安裝來源盤點讀取錯誤 | BUG-005 | 其他呼叫鏈與所有適用情境尚未完整追查 |
 | `FUNC-agents-skills-codebase-wiki-scripts-lint-wiki` | `.agents/skills/codebase-wiki/scripts/lint-wiki.py` | `ENTRY-agents-skills-codebase-wiki-scripts-lint-wiki-process`；`ENTRY-agents-skills-codebase-wiki-scripts-lint-wiki-cli`；`ENTRY-agents-skills-codebase-wiki-scripts-lint-wiki-public-api` | `not checked` | 尚未逐入口追查 | 無 | 只有 scanner 候選盤點，尚未分析行為 |
-| `FUNC-agents-skills-codebase-wiki-scripts-notebooklm-exporter` | `.agents/skills/codebase-wiki/scripts/notebooklm_exporter.py` | `ENTRY-agents-skills-codebase-wiki-scripts-notebooklm-exporter-cli`；`ENTRY-agents-skills-codebase-wiki-scripts-notebooklm-exporter-public-api`；`ENTRY-agents-skills-codebase-wiki-scripts-notebooklm-exporter-process` | `not checked` | 尚未逐入口追查 | 無 | 只有 scanner 候選盤點，尚未分析行為 |
+| `FUNC-agents-skills-codebase-wiki-scripts-notebooklm-exporter` | `.agents/skills/codebase-wiki/scripts/notebooklm_exporter.py` | `ENTRY-agents-skills-codebase-wiki-scripts-notebooklm-exporter-cli`；`ENTRY-agents-skills-codebase-wiki-scripts-notebooklm-exporter-public-api`；`ENTRY-agents-skills-codebase-wiki-scripts-notebooklm-exporter-process` | `partial` | 輸出樹讀取錯誤 | BUG-005 | 其他呼叫鏈與所有適用情境尚未完整追查 |
 | `FUNC-agents-skills-codebase-wiki-scripts-offline-git` | `.agents/skills/codebase-wiki/scripts/offline-git.py` | `ENTRY-agents-skills-codebase-wiki-scripts-offline-git-process`；`ENTRY-agents-skills-codebase-wiki-scripts-offline-git-cli`；`ENTRY-agents-skills-codebase-wiki-scripts-offline-git-public-api`；`ENTRY-agents-skills-codebase-wiki-scripts-offline-git-public-api` | `partial` | Git 環境與離線歷史 | BUG-001 | 其他呼叫鏈與所有適用情境尚未完整追查 |
 | `FUNC-agents-skills-codebase-wiki-scripts-parity-check` | `.agents/skills/codebase-wiki/scripts/parity-check.py` | `ENTRY-agents-skills-codebase-wiki-scripts-parity-check-process`；`ENTRY-agents-skills-codebase-wiki-scripts-parity-check-public-api` | `not checked` | 尚未逐入口追查 | 無 | 只有 scanner 候選盤點，尚未分析行為 |
 | `FUNC-agents-skills-codebase-wiki-scripts-project-scanner` | `.agents/skills/codebase-wiki/scripts/project_scanner.py` | `ENTRY-agents-skills-codebase-wiki-scripts-project-scanner-cli`；`ENTRY-agents-skills-codebase-wiki-scripts-project-scanner-job`；`ENTRY-agents-skills-codebase-wiki-scripts-project-scanner-event`；`ENTRY-agents-skills-codebase-wiki-scripts-project-scanner-public-api`；`ENTRY-agents-skills-codebase-wiki-scripts-project-scanner-process` | `not checked` | 尚未逐入口追查 | 無 | 只有 scanner 候選盤點，尚未分析行為 |
-| `FUNC-agents-skills-codebase-wiki-scripts-rebuild-index` | `.agents/skills/codebase-wiki/scripts/rebuild-index.py` | `ENTRY-agents-skills-codebase-wiki-scripts-rebuild-index-process`；`ENTRY-agents-skills-codebase-wiki-scripts-rebuild-index-cli`；`ENTRY-agents-skills-codebase-wiki-scripts-rebuild-index-public-api` | `not checked` | 尚未逐入口追查 | 無 | 只有 scanner 候選盤點，尚未分析行為 |
+| `FUNC-agents-skills-codebase-wiki-scripts-rebuild-index` | `.agents/skills/codebase-wiki/scripts/rebuild-index.py` | `ENTRY-agents-skills-codebase-wiki-scripts-rebuild-index-process`；`ENTRY-agents-skills-codebase-wiki-scripts-rebuild-index-cli`；`ENTRY-agents-skills-codebase-wiki-scripts-rebuild-index-public-api` | `partial` | 索引來源盤點讀取錯誤 | BUG-005 | 其他呼叫鏈與所有適用情境尚未完整追查 |
 | `FUNC-agents-skills-codebase-wiki-scripts-scan-project` | `.agents/skills/codebase-wiki/scripts/scan-project.py` | `ENTRY-agents-skills-codebase-wiki-scripts-scan-project-process` | `partial` | 掃描入口轉交 project_scanner | 無 | 其他呼叫鏈與所有適用情境尚未完整追查 |
 | `FUNC-agents-skills-codebase-wiki-scripts-tgrep-search` | `.agents/skills/codebase-wiki/scripts/tgrep-search.py` | `ENTRY-agents-skills-codebase-wiki-scripts-tgrep-search-process`；`ENTRY-agents-skills-codebase-wiki-scripts-tgrep-search-cli`；`ENTRY-agents-skills-codebase-wiki-scripts-tgrep-search-public-api` | `not checked` | 尚未逐入口追查 | 無 | 只有 scanner 候選盤點，尚未分析行為 |
 | `FUNC-agents-skills-codebase-wiki-scripts-validate-code-audit` | `.agents/skills/codebase-wiki/scripts/validate-code-audit.py` | `ENTRY-agents-skills-codebase-wiki-scripts-validate-code-audit-process`；`ENTRY-agents-skills-codebase-wiki-scripts-validate-code-audit-cli`；`ENTRY-agents-skills-codebase-wiki-scripts-validate-code-audit-public-api` | `partial` | 稽核報告與交易暫存檔生命週期 | BUG-004 | 其他呼叫鏈與所有適用情境尚未完整追查 |
@@ -67,7 +67,7 @@ notebooklm_role: exclude
 | `FUNC-agents-skills-codebase-wiki-scripts-validate-log` | `.agents/skills/codebase-wiki/scripts/validate-log.py` | `ENTRY-agents-skills-codebase-wiki-scripts-validate-log-process`；`ENTRY-agents-skills-codebase-wiki-scripts-validate-log-cli`；`ENTRY-agents-skills-codebase-wiki-scripts-validate-log-public-api` | `not checked` | 尚未逐入口追查 | 無 | 只有 scanner 候選盤點，尚未分析行為 |
 | `FUNC-agents-skills-codebase-wiki-scripts-verify-ba` | `.agents/skills/codebase-wiki/scripts/verify-ba.py` | `ENTRY-agents-skills-codebase-wiki-scripts-verify-ba-process`；`ENTRY-agents-skills-codebase-wiki-scripts-verify-ba-cli`；`ENTRY-agents-skills-codebase-wiki-scripts-verify-ba-public-api` | `not checked` | 尚未逐入口追查 | 無 | 只有 scanner 候選盤點，尚未分析行為 |
 | `FUNC-agents-skills-codebase-wiki-scripts-wiki-stats` | `.agents/skills/codebase-wiki/scripts/wiki-stats.py` | `ENTRY-agents-skills-codebase-wiki-scripts-wiki-stats-process`；`ENTRY-agents-skills-codebase-wiki-scripts-wiki-stats-cli`；`ENTRY-agents-skills-codebase-wiki-scripts-wiki-stats-public-api` | `not checked` | 尚未逐入口追查 | 無 | 只有 scanner 候選盤點，尚未分析行為 |
-| `FUNC-agents-skills-codebase-wiki-scripts-wiki-transaction` | `.agents/skills/codebase-wiki/scripts/wiki_transaction.py` | `ENTRY-agents-skills-codebase-wiki-scripts-wiki-transaction-public-api` | `not checked` | 尚未逐入口追查 | 無 | 只有 scanner 候選盤點，尚未分析行為 |
+| `FUNC-agents-skills-codebase-wiki-scripts-wiki-transaction` | `.agents/skills/codebase-wiki/scripts/wiki_transaction.py` | `ENTRY-agents-skills-codebase-wiki-scripts-wiki-transaction-public-api` | `partial` | Wiki 快照讀取錯誤 | BUG-005 | 其他呼叫鏈與所有適用情境尚未完整追查 |
 | `FUNC-agents-skills-codebase-wiki-scripts-wiki-visualize` | `.agents/skills/codebase-wiki/scripts/wiki-visualize.py` | `ENTRY-agents-skills-codebase-wiki-scripts-wiki-visualize-process`；`ENTRY-agents-skills-codebase-wiki-scripts-wiki-visualize-cli`；`ENTRY-agents-skills-codebase-wiki-scripts-wiki-visualize-public-api` | `not checked` | 尚未逐入口追查 | 無 | 只有 scanner 候選盤點，尚未分析行為 |
 | `FUNC-agents-skills-codebase-wiki-scripts-wiki-write` | `.agents/skills/codebase-wiki/scripts/wiki-write.py` | `ENTRY-agents-skills-codebase-wiki-scripts-wiki-write-process`；`ENTRY-agents-skills-codebase-wiki-scripts-wiki-write-cli`；`ENTRY-agents-skills-codebase-wiki-scripts-wiki-write-public-api` | `not checked` | 尚未逐入口追查 | 無 | 只有 scanner 候選盤點，尚未分析行為 |
 | `FUNC-samples-task-tracker-src-task-tracker-config` | `samples/task-tracker/src/task_tracker/config.py` | `ENTRY-samples-task-tracker-src-task-tracker-config-public-api` | `not checked` | 尚未逐入口追查 | 無 | 只有 scanner 候選盤點，尚未分析行為 |
@@ -153,7 +153,7 @@ notebooklm_role: exclude
 | `.agents/skills/codebase-wiki/scripts/check-stale.py` | `runtime_source` | `included` | `FUNC-agents-skills-codebase-wiki-scripts-check-stale` |
 | `.agents/skills/codebase-wiki/scripts/explore-functions.py` | `runtime_source` | `not-reviewed` | `FUNC-agents-skills-codebase-wiki-scripts-explore-functions` |
 | `.agents/skills/codebase-wiki/scripts/export-notebooklm.py` | `runtime_source` | `not-reviewed` | `FUNC-agents-skills-codebase-wiki-scripts-export-notebooklm` |
-| `.agents/skills/codebase-wiki/scripts/frontmatter.py` | `runtime_source` | `not-reviewed` | `FUNC-agents-skills-codebase-wiki-scripts-frontmatter` |
+| `.agents/skills/codebase-wiki/scripts/frontmatter.py` | `runtime_source` | `included` | `FUNC-agents-skills-codebase-wiki-scripts-frontmatter` |
 | `.agents/skills/codebase-wiki/scripts/functional_inventory.py` | `runtime_source` | `not-reviewed` | `FUNC-agents-skills-codebase-wiki-scripts-functional-inventory` |
 | `.agents/skills/codebase-wiki/scripts/hooks/common.py` | `runtime_source` | `included` | `FUNC-agents-skills-codebase-wiki-scripts-hooks-common` |
 | `.agents/skills/codebase-wiki/scripts/hooks/wiki-log-reminder.py` | `runtime_source` | `not-reviewed` | `FUNC-agents-skills-codebase-wiki-scripts-hooks-wiki-log-reminder` |
@@ -161,14 +161,14 @@ notebooklm_role: exclude
 | `.agents/skills/codebase-wiki/scripts/hooks/wiki-write-guard.py` | `runtime_source` | `included` | `FUNC-agents-skills-codebase-wiki-scripts-hooks-wiki-write-guard` |
 | `.agents/skills/codebase-wiki/scripts/ingest-coverage.py` | `runtime_source` | `not-reviewed` | `FUNC-agents-skills-codebase-wiki-scripts-ingest-coverage` |
 | `.agents/skills/codebase-wiki/scripts/ingest_coverage.py` | `runtime_source` | `not-reviewed` | `FUNC-agents-skills-codebase-wiki-scripts-ingest-coverage` |
-| `.agents/skills/codebase-wiki/scripts/install-framework.py` | `runtime_source` | `not-reviewed` | `FUNC-agents-skills-codebase-wiki-scripts-install-framework` |
+| `.agents/skills/codebase-wiki/scripts/install-framework.py` | `runtime_source` | `included` | `FUNC-agents-skills-codebase-wiki-scripts-install-framework` |
 | `.agents/skills/codebase-wiki/scripts/lint-wiki.py` | `runtime_source` | `not-reviewed` | `FUNC-agents-skills-codebase-wiki-scripts-lint-wiki` |
-| `.agents/skills/codebase-wiki/scripts/notebooklm_exporter.py` | `runtime_source` | `not-reviewed` | `FUNC-agents-skills-codebase-wiki-scripts-notebooklm-exporter` |
+| `.agents/skills/codebase-wiki/scripts/notebooklm_exporter.py` | `runtime_source` | `included` | `FUNC-agents-skills-codebase-wiki-scripts-notebooklm-exporter` |
 | `.agents/skills/codebase-wiki/scripts/offline-git.py` | `runtime_source` | `not-reviewed` | `FUNC-agents-skills-codebase-wiki-scripts-offline-git` |
 | `.agents/skills/codebase-wiki/scripts/offline_git.py` | `runtime_source` | `included` | `FUNC-agents-skills-codebase-wiki-scripts-offline-git` |
 | `.agents/skills/codebase-wiki/scripts/parity-check.py` | `runtime_source` | `not-reviewed` | `FUNC-agents-skills-codebase-wiki-scripts-parity-check` |
 | `.agents/skills/codebase-wiki/scripts/project_scanner.py` | `runtime_source` | `not-reviewed` | `FUNC-agents-skills-codebase-wiki-scripts-project-scanner` |
-| `.agents/skills/codebase-wiki/scripts/rebuild-index.py` | `runtime_source` | `not-reviewed` | `FUNC-agents-skills-codebase-wiki-scripts-rebuild-index` |
+| `.agents/skills/codebase-wiki/scripts/rebuild-index.py` | `runtime_source` | `included` | `FUNC-agents-skills-codebase-wiki-scripts-rebuild-index` |
 | `.agents/skills/codebase-wiki/scripts/scan-project.py` | `runtime_source` | `included` | `FUNC-agents-skills-codebase-wiki-scripts-scan-project` |
 | `.agents/skills/codebase-wiki/scripts/tgrep-search.py` | `runtime_source` | `not-reviewed` | `FUNC-agents-skills-codebase-wiki-scripts-tgrep-search` |
 | `.agents/skills/codebase-wiki/scripts/validate-code-audit.py` | `runtime_source` | `included` | `FUNC-agents-skills-codebase-wiki-scripts-validate-code-audit` |
@@ -178,7 +178,7 @@ notebooklm_role: exclude
 | `.agents/skills/codebase-wiki/scripts/wiki-stats.py` | `runtime_source` | `not-reviewed` | `FUNC-agents-skills-codebase-wiki-scripts-wiki-stats` |
 | `.agents/skills/codebase-wiki/scripts/wiki-visualize.py` | `runtime_source` | `not-reviewed` | `FUNC-agents-skills-codebase-wiki-scripts-wiki-visualize` |
 | `.agents/skills/codebase-wiki/scripts/wiki-write.py` | `runtime_source` | `not-reviewed` | `FUNC-agents-skills-codebase-wiki-scripts-wiki-write` |
-| `.agents/skills/codebase-wiki/scripts/wiki_transaction.py` | `runtime_source` | `not-reviewed` | `FUNC-agents-skills-codebase-wiki-scripts-wiki-transaction` |
+| `.agents/skills/codebase-wiki/scripts/wiki_transaction.py` | `runtime_source` | `included` | `FUNC-agents-skills-codebase-wiki-scripts-wiki-transaction` |
 | `.codex/config.toml` | `runtime_config` | `not-reviewed` | `unclassified: source inventory only` |
 | `.codex/hooks.json` | `runtime_config` | `not-reviewed` | `unclassified: source inventory only` |
 | `.gitattributes` | `runtime_config` | `not-reviewed` | `unclassified: source inventory only` |
@@ -306,6 +306,7 @@ notebooklm_role: exclude
 | `tests/wiki/test_log_integrity.py` | `behavioral_test` | `not-reviewed` | `unclassified: source inventory only` |
 | `tests/wiki/test_resource_bounds.py` | `behavioral_test` | `included` | `unclassified: source inventory only` |
 | `tests/wiki/test_stale.py` | `behavioral_test` | `included` | `unclassified: source inventory only` |
+| `tests/wiki/test_tree_traversal.py` | `behavioral_test` | `included` | `unclassified: source inventory only` |
 | `tests/wiki/test_wiki_lint.py` | `behavioral_test` | `not-reviewed` | `unclassified: source inventory only` |
 | `tests/wiki/test_wiki_scale.py` | `behavioral_test` | `not-reviewed` | `unclassified: source inventory only` |
 | `tests/wiki/test_wiki_transaction.py` | `behavioral_test` | `not-reviewed` | `unclassified: source inventory only` |
@@ -326,6 +327,7 @@ notebooklm_role: exclude
 | `.agents/skills/codebase-wiki/assets/wiki-starter/rules/.gitkeep` | `binary_or_generated` | `excluded` | `excluded: binary_or_generated` |
 | `.agents/skills/codebase-wiki/assets/wiki-starter/synthesis/.gitkeep` | `binary_or_generated` | `excluded` | `excluded: binary_or_generated` |
 | `.agents/skills/codebase-wiki/bin/windows-x64/tgrep.exe` | `binary_or_unsupported_encoding` | `excluded` | `excluded: binary_or_unsupported_encoding` |
+| `.codebase-wiki-write.lock` | `binary_or_generated` | `excluded` | `excluded: binary_or_generated` |
 | `tests/fixtures/development-spec-legacy.zip` | `binary_or_unsupported_encoding` | `excluded` | `excluded: binary_or_unsupported_encoding` |
 
 ## 入口覆蓋
@@ -343,7 +345,7 @@ notebooklm_role: exclude
 | `FUNC-agents-skills-codebase-wiki-scripts-explore-functions` | `ENTRY-agents-skills-codebase-wiki-scripts-explore-functions-cli` | `cli` | `not checked` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `.agents/skills/codebase-wiki/scripts/explore-functions.py:5 → 尚未追查` | 僅 scanner 候選，尚未確認註冊與行為 |
 | `FUNC-agents-skills-codebase-wiki-scripts-explore-functions` | `ENTRY-agents-skills-codebase-wiki-scripts-explore-functions-public-api` | `public-api` | `not checked` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `.agents/skills/codebase-wiki/scripts/explore-functions.py:12 → 尚未追查` | 僅 scanner 候選，尚未確認註冊與行為 |
 | `FUNC-agents-skills-codebase-wiki-scripts-export-notebooklm` | `ENTRY-agents-skills-codebase-wiki-scripts-export-notebooklm-process` | `process` | `not checked` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `.agents/skills/codebase-wiki/scripts/export-notebooklm.py:1 → 尚未追查` | 僅 scanner 候選，尚未確認註冊與行為 |
-| `FUNC-agents-skills-codebase-wiki-scripts-frontmatter` | `ENTRY-agents-skills-codebase-wiki-scripts-frontmatter-public-api` | `public-api` | `not checked` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `.agents/skills/codebase-wiki/scripts/frontmatter.py:20 → 尚未追查` | 僅 scanner 候選，尚未確認註冊與行為 |
+| `FUNC-agents-skills-codebase-wiki-scripts-frontmatter` | `ENTRY-agents-skills-codebase-wiki-scripts-frontmatter-public-api` | `public-api` | `partial` | `evidence-gap` | `evidence-gap` | `partial` | `evidence-gap` | `.agents/skills/codebase-wiki/scripts/frontmatter.py:20 → 目錄走訪與讀取錯誤` | 其他呼叫鏈及適用情境尚未完成 |
 | `FUNC-agents-skills-codebase-wiki-scripts-functional-inventory` | `ENTRY-agents-skills-codebase-wiki-scripts-functional-inventory-public-api` | `public-api` | `not checked` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `.agents/skills/codebase-wiki/scripts/functional_inventory.py:16 → 尚未追查` | 僅 scanner 候選，尚未確認註冊與行為 |
 | `FUNC-agents-skills-codebase-wiki-scripts-hooks-common` | `ENTRY-agents-skills-codebase-wiki-scripts-hooks-common-cli` | `cli` | `partial` | `evidence-gap` | `evidence-gap` | `partial` | `evidence-gap` | `.agents/skills/codebase-wiki/scripts/hooks/common.py:5 → 補丁搬移來源與目的地擷取` | 其他呼叫鏈及適用情境尚未完成 |
 | `FUNC-agents-skills-codebase-wiki-scripts-hooks-common` | `ENTRY-agents-skills-codebase-wiki-scripts-hooks-common-public-api` | `public-api` | `partial` | `evidence-gap` | `evidence-gap` | `partial` | `evidence-gap` | `.agents/skills/codebase-wiki/scripts/hooks/common.py:34 → 補丁搬移來源與目的地擷取` | 其他呼叫鏈及適用情境尚未完成 |
@@ -357,15 +359,15 @@ notebooklm_role: exclude
 | `FUNC-agents-skills-codebase-wiki-scripts-ingest-coverage` | `ENTRY-agents-skills-codebase-wiki-scripts-ingest-coverage-cli` | `cli` | `not checked` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `.agents/skills/codebase-wiki/scripts/ingest-coverage.py:3 → 尚未追查` | 僅 scanner 候選，尚未確認註冊與行為 |
 | `FUNC-agents-skills-codebase-wiki-scripts-ingest-coverage` | `ENTRY-agents-skills-codebase-wiki-scripts-ingest-coverage-public-api` | `public-api` | `not checked` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `.agents/skills/codebase-wiki/scripts/ingest-coverage.py:10 → 尚未追查` | 僅 scanner 候選，尚未確認註冊與行為 |
 | `FUNC-agents-skills-codebase-wiki-scripts-ingest-coverage` | `ENTRY-agents-skills-codebase-wiki-scripts-ingest-coverage-public-api` | `public-api` | `not checked` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `.agents/skills/codebase-wiki/scripts/ingest_coverage.py:15 → 尚未追查` | 僅 scanner 候選，尚未確認註冊與行為 |
-| `FUNC-agents-skills-codebase-wiki-scripts-install-framework` | `ENTRY-agents-skills-codebase-wiki-scripts-install-framework-process` | `process` | `not checked` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `.agents/skills/codebase-wiki/scripts/install-framework.py:1 → 尚未追查` | 僅 scanner 候選，尚未確認註冊與行為 |
-| `FUNC-agents-skills-codebase-wiki-scripts-install-framework` | `ENTRY-agents-skills-codebase-wiki-scripts-install-framework-cli` | `cli` | `not checked` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `.agents/skills/codebase-wiki/scripts/install-framework.py:6 → 尚未追查` | 僅 scanner 候選，尚未確認註冊與行為 |
-| `FUNC-agents-skills-codebase-wiki-scripts-install-framework` | `ENTRY-agents-skills-codebase-wiki-scripts-install-framework-public-api` | `public-api` | `not checked` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `.agents/skills/codebase-wiki/scripts/install-framework.py:71 → 尚未追查` | 僅 scanner 候選，尚未確認註冊與行為 |
+| `FUNC-agents-skills-codebase-wiki-scripts-install-framework` | `ENTRY-agents-skills-codebase-wiki-scripts-install-framework-process` | `process` | `partial` | `evidence-gap` | `evidence-gap` | `partial` | `evidence-gap` | `.agents/skills/codebase-wiki/scripts/install-framework.py:1 → 安裝來源盤點讀取錯誤` | 其他呼叫鏈及適用情境尚未完成 |
+| `FUNC-agents-skills-codebase-wiki-scripts-install-framework` | `ENTRY-agents-skills-codebase-wiki-scripts-install-framework-cli` | `cli` | `partial` | `evidence-gap` | `evidence-gap` | `partial` | `evidence-gap` | `.agents/skills/codebase-wiki/scripts/install-framework.py:6 → 安裝來源盤點讀取錯誤` | 其他呼叫鏈及適用情境尚未完成 |
+| `FUNC-agents-skills-codebase-wiki-scripts-install-framework` | `ENTRY-agents-skills-codebase-wiki-scripts-install-framework-public-api` | `public-api` | `partial` | `evidence-gap` | `evidence-gap` | `partial` | `evidence-gap` | `.agents/skills/codebase-wiki/scripts/install-framework.py:78 → 安裝來源盤點讀取錯誤` | 其他呼叫鏈及適用情境尚未完成 |
 | `FUNC-agents-skills-codebase-wiki-scripts-lint-wiki` | `ENTRY-agents-skills-codebase-wiki-scripts-lint-wiki-process` | `process` | `not checked` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `.agents/skills/codebase-wiki/scripts/lint-wiki.py:1 → 尚未追查` | 僅 scanner 候選，尚未確認註冊與行為 |
 | `FUNC-agents-skills-codebase-wiki-scripts-lint-wiki` | `ENTRY-agents-skills-codebase-wiki-scripts-lint-wiki-cli` | `cli` | `not checked` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `.agents/skills/codebase-wiki/scripts/lint-wiki.py:6 → 尚未追查` | 僅 scanner 候選，尚未確認註冊與行為 |
 | `FUNC-agents-skills-codebase-wiki-scripts-lint-wiki` | `ENTRY-agents-skills-codebase-wiki-scripts-lint-wiki-public-api` | `public-api` | `not checked` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `.agents/skills/codebase-wiki/scripts/lint-wiki.py:20 → 尚未追查` | 僅 scanner 候選，尚未確認註冊與行為 |
-| `FUNC-agents-skills-codebase-wiki-scripts-notebooklm-exporter` | `ENTRY-agents-skills-codebase-wiki-scripts-notebooklm-exporter-cli` | `cli` | `not checked` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `.agents/skills/codebase-wiki/scripts/notebooklm_exporter.py:10 → 尚未追查` | 僅 scanner 候選，尚未確認註冊與行為 |
-| `FUNC-agents-skills-codebase-wiki-scripts-notebooklm-exporter` | `ENTRY-agents-skills-codebase-wiki-scripts-notebooklm-exporter-public-api` | `public-api` | `not checked` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `.agents/skills/codebase-wiki/scripts/notebooklm_exporter.py:288 → 尚未追查` | 僅 scanner 候選，尚未確認註冊與行為 |
-| `FUNC-agents-skills-codebase-wiki-scripts-notebooklm-exporter` | `ENTRY-agents-skills-codebase-wiki-scripts-notebooklm-exporter-process` | `process` | `not checked` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `.agents/skills/codebase-wiki/scripts/notebooklm_exporter.py:4756 → 尚未追查` | 僅 scanner 候選，尚未確認註冊與行為 |
+| `FUNC-agents-skills-codebase-wiki-scripts-notebooklm-exporter` | `ENTRY-agents-skills-codebase-wiki-scripts-notebooklm-exporter-cli` | `cli` | `partial` | `evidence-gap` | `evidence-gap` | `partial` | `evidence-gap` | `.agents/skills/codebase-wiki/scripts/notebooklm_exporter.py:10 → 輸出樹讀取錯誤` | 其他呼叫鏈及適用情境尚未完成 |
+| `FUNC-agents-skills-codebase-wiki-scripts-notebooklm-exporter` | `ENTRY-agents-skills-codebase-wiki-scripts-notebooklm-exporter-public-api` | `public-api` | `partial` | `evidence-gap` | `evidence-gap` | `partial` | `evidence-gap` | `.agents/skills/codebase-wiki/scripts/notebooklm_exporter.py:290 → 輸出樹讀取錯誤` | 其他呼叫鏈及適用情境尚未完成 |
+| `FUNC-agents-skills-codebase-wiki-scripts-notebooklm-exporter` | `ENTRY-agents-skills-codebase-wiki-scripts-notebooklm-exporter-process` | `process` | `partial` | `evidence-gap` | `evidence-gap` | `partial` | `evidence-gap` | `.agents/skills/codebase-wiki/scripts/notebooklm_exporter.py:4761 → 輸出樹讀取錯誤` | 其他呼叫鏈及適用情境尚未完成 |
 | `FUNC-agents-skills-codebase-wiki-scripts-offline-git` | `ENTRY-agents-skills-codebase-wiki-scripts-offline-git-process` | `process` | `partial` | `evidence-gap` | `evidence-gap` | `partial` | `evidence-gap` | `.agents/skills/codebase-wiki/scripts/offline-git.py:1 → Git 環境與離線歷史` | 其他呼叫鏈及適用情境尚未完成 |
 | `FUNC-agents-skills-codebase-wiki-scripts-offline-git` | `ENTRY-agents-skills-codebase-wiki-scripts-offline-git-cli` | `cli` | `partial` | `evidence-gap` | `evidence-gap` | `partial` | `evidence-gap` | `.agents/skills/codebase-wiki/scripts/offline-git.py:3 → Git 環境與離線歷史` | 其他呼叫鏈及適用情境尚未完成 |
 | `FUNC-agents-skills-codebase-wiki-scripts-offline-git` | `ENTRY-agents-skills-codebase-wiki-scripts-offline-git-public-api` | `public-api` | `partial` | `evidence-gap` | `evidence-gap` | `partial` | `evidence-gap` | `.agents/skills/codebase-wiki/scripts/offline-git.py:8 → Git 環境與離線歷史` | 其他呼叫鏈及適用情境尚未完成 |
@@ -377,9 +379,9 @@ notebooklm_role: exclude
 | `FUNC-agents-skills-codebase-wiki-scripts-project-scanner` | `ENTRY-agents-skills-codebase-wiki-scripts-project-scanner-event` | `event` | `not checked` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `.agents/skills/codebase-wiki/scripts/project_scanner.py:162 → 尚未追查` | 僅 scanner 候選，尚未確認註冊與行為 |
 | `FUNC-agents-skills-codebase-wiki-scripts-project-scanner` | `ENTRY-agents-skills-codebase-wiki-scripts-project-scanner-public-api` | `public-api` | `not checked` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `.agents/skills/codebase-wiki/scripts/project_scanner.py:183 → 尚未追查` | 僅 scanner 候選，尚未確認註冊與行為 |
 | `FUNC-agents-skills-codebase-wiki-scripts-project-scanner` | `ENTRY-agents-skills-codebase-wiki-scripts-project-scanner-process` | `process` | `not checked` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `.agents/skills/codebase-wiki/scripts/project_scanner.py:988 → 尚未追查` | 僅 scanner 候選，尚未確認註冊與行為 |
-| `FUNC-agents-skills-codebase-wiki-scripts-rebuild-index` | `ENTRY-agents-skills-codebase-wiki-scripts-rebuild-index-process` | `process` | `not checked` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `.agents/skills/codebase-wiki/scripts/rebuild-index.py:1 → 尚未追查` | 僅 scanner 候選，尚未確認註冊與行為 |
-| `FUNC-agents-skills-codebase-wiki-scripts-rebuild-index` | `ENTRY-agents-skills-codebase-wiki-scripts-rebuild-index-cli` | `cli` | `not checked` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `.agents/skills/codebase-wiki/scripts/rebuild-index.py:11 → 尚未追查` | 僅 scanner 候選，尚未確認註冊與行為 |
-| `FUNC-agents-skills-codebase-wiki-scripts-rebuild-index` | `ENTRY-agents-skills-codebase-wiki-scripts-rebuild-index-public-api` | `public-api` | `not checked` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `.agents/skills/codebase-wiki/scripts/rebuild-index.py:21 → 尚未追查` | 僅 scanner 候選，尚未確認註冊與行為 |
+| `FUNC-agents-skills-codebase-wiki-scripts-rebuild-index` | `ENTRY-agents-skills-codebase-wiki-scripts-rebuild-index-process` | `process` | `partial` | `evidence-gap` | `evidence-gap` | `partial` | `evidence-gap` | `.agents/skills/codebase-wiki/scripts/rebuild-index.py:1 → 索引來源盤點讀取錯誤` | 其他呼叫鏈及適用情境尚未完成 |
+| `FUNC-agents-skills-codebase-wiki-scripts-rebuild-index` | `ENTRY-agents-skills-codebase-wiki-scripts-rebuild-index-cli` | `cli` | `partial` | `evidence-gap` | `evidence-gap` | `partial` | `evidence-gap` | `.agents/skills/codebase-wiki/scripts/rebuild-index.py:11 → 索引來源盤點讀取錯誤` | 其他呼叫鏈及適用情境尚未完成 |
+| `FUNC-agents-skills-codebase-wiki-scripts-rebuild-index` | `ENTRY-agents-skills-codebase-wiki-scripts-rebuild-index-public-api` | `public-api` | `partial` | `evidence-gap` | `evidence-gap` | `partial` | `evidence-gap` | `.agents/skills/codebase-wiki/scripts/rebuild-index.py:21 → 索引來源盤點讀取錯誤` | 其他呼叫鏈及適用情境尚未完成 |
 | `FUNC-agents-skills-codebase-wiki-scripts-scan-project` | `ENTRY-agents-skills-codebase-wiki-scripts-scan-project-process` | `process` | `partial` | `evidence-gap` | `evidence-gap` | `partial` | `evidence-gap` | `.agents/skills/codebase-wiki/scripts/scan-project.py:1 → 掃描入口轉交 project_scanner` | 其他呼叫鏈及適用情境尚未完成 |
 | `FUNC-agents-skills-codebase-wiki-scripts-tgrep-search` | `ENTRY-agents-skills-codebase-wiki-scripts-tgrep-search-process` | `process` | `not checked` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `.agents/skills/codebase-wiki/scripts/tgrep-search.py:1 → 尚未追查` | 僅 scanner 候選，尚未確認註冊與行為 |
 | `FUNC-agents-skills-codebase-wiki-scripts-tgrep-search` | `ENTRY-agents-skills-codebase-wiki-scripts-tgrep-search-cli` | `cli` | `not checked` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `.agents/skills/codebase-wiki/scripts/tgrep-search.py:6 → 尚未追查` | 僅 scanner 候選，尚未確認註冊與行為 |
@@ -405,7 +407,7 @@ notebooklm_role: exclude
 | `FUNC-agents-skills-codebase-wiki-scripts-wiki-write` | `ENTRY-agents-skills-codebase-wiki-scripts-wiki-write-process` | `process` | `not checked` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `.agents/skills/codebase-wiki/scripts/wiki-write.py:1 → 尚未追查` | 僅 scanner 候選，尚未確認註冊與行為 |
 | `FUNC-agents-skills-codebase-wiki-scripts-wiki-write` | `ENTRY-agents-skills-codebase-wiki-scripts-wiki-write-cli` | `cli` | `not checked` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `.agents/skills/codebase-wiki/scripts/wiki-write.py:3 → 尚未追查` | 僅 scanner 候選，尚未確認註冊與行為 |
 | `FUNC-agents-skills-codebase-wiki-scripts-wiki-write` | `ENTRY-agents-skills-codebase-wiki-scripts-wiki-write-public-api` | `public-api` | `not checked` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `.agents/skills/codebase-wiki/scripts/wiki-write.py:8 → 尚未追查` | 僅 scanner 候選，尚未確認註冊與行為 |
-| `FUNC-agents-skills-codebase-wiki-scripts-wiki-transaction` | `ENTRY-agents-skills-codebase-wiki-scripts-wiki-transaction-public-api` | `public-api` | `not checked` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `.agents/skills/codebase-wiki/scripts/wiki_transaction.py:25 → 尚未追查` | 僅 scanner 候選，尚未確認註冊與行為 |
+| `FUNC-agents-skills-codebase-wiki-scripts-wiki-transaction` | `ENTRY-agents-skills-codebase-wiki-scripts-wiki-transaction-public-api` | `public-api` | `partial` | `evidence-gap` | `evidence-gap` | `partial` | `evidence-gap` | `.agents/skills/codebase-wiki/scripts/wiki_transaction.py:25 → Wiki 快照讀取錯誤` | 其他呼叫鏈及適用情境尚未完成 |
 | `FUNC-samples-task-tracker-src-task-tracker-config` | `ENTRY-samples-task-tracker-src-task-tracker-config-public-api` | `public-api` | `not checked` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `samples/task-tracker/src/task_tracker/config.py:17 → 尚未追查` | 僅 scanner 候選，尚未確認註冊與行為 |
 | `FUNC-samples-task-tracker-src-task-tracker-models` | `ENTRY-samples-task-tracker-src-task-tracker-models-public-api` | `public-api` | `not checked` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `samples/task-tracker/src/task_tracker/models.py:27 → 尚未追查` | 僅 scanner 候選，尚未確認註冊與行為 |
 | `FUNC-samples-task-tracker-src-task-tracker-repository` | `ENTRY-samples-task-tracker-src-task-tracker-repository-public-api` | `public-api` | `not checked` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `evidence-gap` | `samples/task-tracker/src/task_tracker/repository.py:12 → 尚未追查` | 僅 scanner 候選，尚未確認註冊與行為 |
@@ -438,7 +440,7 @@ notebooklm_role: exclude
 
 ## Git 歷史與變更線索
 
-- HEAD：`0efd2e0012c99a3a1ab450c63a4604c90c3eae4d`
+- HEAD：`76c2e9d162df349ede4862dddd54df09bbb93ed1`
 - 工作樹：dirty；下列未提交變更檔案另列。
 - 歷史可用性：available，非 shallow。
 - 歷史查詢範圍：current-first-targeted；`offline_git.py` 與合併時的 `wiki/log.md`。
@@ -446,7 +448,7 @@ notebooklm_role: exclude
 - 深入閱讀的 commits：none
 - 另核對 merge metadata 與 log 對各 parent 的 diff，未完整閱讀其他 commit diff。
 - 歷史索引限制：路徑 log 僅提供候選；未逐筆檢查所有歷史。
-- 未提交變更檔案：`M .agents/skills/codebase-wiki/references/hooks-specification.md`；`M .agents/skills/codebase-wiki/scripts/hooks/common.py`；`M .agents/skills/codebase-wiki/scripts/validate-code-audit.py`；`M ChangeLog.md`；`M VERSION`；`M tests/contracts/test_code_audit_validator.py`；`M tests/wiki/test_write_guard.py`；`M wiki/architecture/system-architecture.md`；`M wiki/guides/framework-introduction.md`；`M wiki/guides/release-and-update.md`；`M wiki/log.md`；`M wiki/modules/platform-hooks-and-guards.md`；`M wiki/synthesis/code-audit-all.md`；`M wiki/synthesis/codebase-functional-coverage.md`
+- 未提交變更檔案：`M .agents/skills/codebase-wiki/references/resource-safety.md`；`M .agents/skills/codebase-wiki/scripts/frontmatter.py`；`M .agents/skills/codebase-wiki/scripts/install-framework.py`；`M .agents/skills/codebase-wiki/scripts/notebooklm_exporter.py`；`M .agents/skills/codebase-wiki/scripts/rebuild-index.py`；`M ChangeLog.md`；`M VERSION`；`M wiki/architecture/system-architecture.md`；`M wiki/guides/notebooklm-export.md`；`M wiki/guides/release-and-update.md`；`M wiki/log.md`；`M wiki/modules/archify-visualization.md`；`M wiki/modules/bounded-resource-operations.md`；`M wiki/modules/development-specification.md`；`M wiki/modules/installer-and-upgrade.md`；`M wiki/modules/notebooklm-exporter.md`；`M wiki/modules/platform-adapters-and-release.md`；`M wiki/requirements/notebooklm-ba-functional-export.md`；`M wiki/synthesis/cap-notebooklm-ba-functional-export-ba.md`；`M wiki/synthesis/cap-notebooklm-ba-functional-export-sa.md`；`M wiki/synthesis/code-audit-all.md`；`M wiki/synthesis/codebase-functional-coverage.md`；`M wiki/synthesis/system-design.md`；`?? tests/wiki/test_tree_traversal.py`
 
 ### Merge parent 核對
 
@@ -499,6 +501,28 @@ notebooklm_role: exclude
 - 實際行為與影響：修復前乾淨 checkout 驗證失敗；修復後鎖檔有無皆通過。
 - 修正方向：對交易暫存檔的排除處置容忍出現及消失。
 - 建議驗證案例：在報告建立前後建立及刪除鎖檔，並確認虛構納入來源被拒絕。
+
+### BUG-005 — [P2] 目錄讀取錯誤或 Windows 長路徑使盤點漏檔
+
+- 狀態：`rechecked-no-longer-observed`
+- 重跑狀態：`rechecked-no-longer-observed`
+- 證據確定度：`confirmed`
+- 白話說明：舊版遞迴列舉可能吞掉無法進入的目錄，令 Wiki 快照、索引、輸出驗證或安裝來源盤點不完整。
+- 具體案例（依程式推導；修復前與修復後均已實際執行）：
+  - 操作／輸入：Windows 上在超出目前 Python 路徑上限的 Wiki 子目錄放置 Markdown。
+  - 預期結果：納入該檔案或明確拒絕不完整快照。
+  - 實際結果：修復前快照靜默忽略檔案；修復後若無法檢查路徑會回報錯誤。
+- 影響程度：`P2`
+- 受影響功能：`FUNC-agents-skills-codebase-wiki-scripts-wiki-transaction`
+- 受影響入口：`ENTRY-agents-skills-codebase-wiki-scripts-wiki-transaction-public-api`
+- 可達觸發條件：目錄無法列舉、項目屬性無法讀取，或 Windows 執行環境無法處理長路徑。
+- 呼叫路徑：Wiki snapshot → `validate_regular_tree` → 目錄與檔案屬性走訪。
+- 證據：`.agents/skills/codebase-wiki/scripts/frontmatter.py:41`；`tests/wiki/test_tree_traversal.py:26`。
+- 已核對防護／反證：仍拒絕 symlink／reparse point；相容長路徑的執行環境可繼續讀取。
+- 預期行為／明確規則：不得將不完整樹視為完整快照或安裝來源。
+- 實際行為與影響：修復前深層檔案可從盤點消失；修復後失敗可見，避免默默繼續。
+- 修正方向：共用走訪明確傳播列舉與 metadata 錯誤，並使用於索引、輸出與安裝來源盤點。
+- 建議驗證案例：使用真實長路徑及模擬讀取失敗，確認完整納入或明確拒絕。
 
 ### BUG-001 — [P2] 離線 Git 繼承其他儲存庫或歷史覆寫
 

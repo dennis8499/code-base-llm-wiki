@@ -1171,3 +1171,21 @@ Affected pages: [[codebase-functional-coverage]], [[index]]
 
 - 記錄 writer 鎖檔建立與清理時的排除處置，更新稽核及來源快照。
 - Affected pages: [[system-architecture]], [[framework-introduction]], [[release-and-update]], [[code-audit]], [[installer-and-upgrade]], [[platform-adapters-and-release]], [[overview]], [[codebase-functional-coverage]], [[code-audit-all]], [[index]]
+
+
+## [2026-12-12] update | 保護目錄盤點完整性
+
+- 記錄目錄與檔案讀取失敗時明確停止，更新定向回歸、來源摘要與稽核。
+- Affected pages: [[system-architecture]], [[notebooklm-export]], [[release-and-update]], [[index]], [[archify-visualization]], [[bounded-resource-operations]], [[development-specification]], [[installer-and-upgrade]], [[notebooklm-exporter]], [[platform-adapters-and-release]], [[notebooklm-ba-functional-export]], [[cap-notebooklm-ba-functional-export-ba]], [[cap-notebooklm-ba-functional-export-sa]], [[code-audit-all]], [[codebase-functional-coverage]], [[system-design]]
+
+
+## [2026-12-12] synthesis | 補正稽核案例證據格式
+
+- 明列長路徑缺陷的程式推導與實測依據，保留使用者筆記。
+- Affected pages: [[code-audit-all]], [[index]]
+
+
+## [2026-12-12] update | 固定 0.8.5 來源快照
+
+- 核對版號與串流目錄走訪，更新來源摘要與既有稽核記錄。
+- Affected pages: [[framework-introduction]], [[release-and-update]], [[bounded-resource-operations]], [[codebase-functional-coverage]], [[code-audit-all]], [[index]]

@@ -43,6 +43,12 @@ validated deterministic plan and DLP results.
 
 ## Wiki transaction
 
+The Wiki snapshot and index, NotebookLM output validation, and installer source
+inventory stop when a directory or item cannot be inspected. On Windows a path
+beyond the current Python runtime's supported limit can cause this error; use a
+shorter checkout path or enable long-path support before retrying. Do not treat
+an incomplete tree as a successful snapshot or installation inventory.
+
 1. Capture `python .agents/skills/codebase-wiki/scripts/wiki-write.py snapshot
    --root .` before preparing the authorized page preview.
 2. Preserve user content and prepare one JSON plan in the OS temporary directory:

@@ -13,8 +13,15 @@ import re
 import secrets
 import shutil
 import stat
+import sys
 import tempfile
 from typing import Any, Sequence
+
+try:
+    from frontmatter import iter_tree_paths
+except ModuleNotFoundError:  # The installer can also be loaded directly by path.
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from frontmatter import iter_tree_paths
 
 
 CONTRACT_VERSION = 8
@@ -107,7 +114,7 @@ def _files(root: Path, relative_root: str) -> list[tuple[Path, str]]:
     if not source.exists():
         return []
     files: list[tuple[Path, str]] = []
-    for path in sorted(source.rglob("*")):
+    for path in sorted(iter_tree_paths(source)):
         _validate_framework_source_path(root, path)
         relative = path.relative_to(root).as_posix()
         if (

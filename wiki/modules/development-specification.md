@@ -6,8 +6,8 @@ sources:
   - .agents/skills/codebase-wiki/capabilities.json
   - .agents/skills/codebase-wiki/scripts/install-framework.py
   - tests/installer/test_development_spec_removal.py
-source_digest: "sha256:57d209177c0f551884bed5c4f9efb8d9d55e1c8bca7e49fb0bd939d5aba68f85"
-last_updated: 2026-12-04
+source_digest: "sha256:a03f42eaf006019a59c696a416f91c5382d00153669a548baf4f9ca8751cf155"
+last_updated: 2026-12-12
 tags: [module, history]
 status: active
 notebooklm_role: exclude
