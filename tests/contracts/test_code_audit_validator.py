@@ -542,6 +542,38 @@ class CodeAuditValidatorTests(unittest.TestCase):
             result = run_validator(report, root)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_validator_tolerates_only_excluded_transaction_artifact_lifecycle(self) -> None:
+        with workspace_temp() as root:
+            (root / "src").mkdir()
+            (root / "src/service.py").write_text("def service():\n    return 1\n", encoding="utf-8")
+            (root / "wiki/synthesis").mkdir(parents=True)
+            head = self._init_git(root)
+            report = root / "wiki/synthesis/code-audit-all.md"
+            clean_report = valid_v3_report(head, scanner_snapshot(root))
+            row = "| `src/service.py` | `runtime_source` | `included` | `FUNC-orders` |"
+            lock = root / ".codebase-wiki-write.lock"
+            lock.write_bytes(b"\0")
+
+            # The writer may create its lock after the report was captured.
+            report.write_text(clean_report, encoding="utf-8")
+            result = run_validator(report, root)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+            # A report captured with the lock remains valid in a clean checkout.
+            with_lock = clean_report.replace(
+                row, row + "\n| `.codebase-wiki-write.lock` | `binary_or_generated` | `excluded` | `excluded: binary_or_generated` |"
+            )
+            report.write_text(with_lock, encoding="utf-8")
+            lock.unlink()
+            result = run_validator(report, root)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+            # The exception cannot disguise an invented included source file.
+            report.write_text(with_lock.replace("`binary_or_generated` | `excluded`", "`runtime_source` | `included`"), encoding="utf-8")
+            result = run_validator(report, root)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("paths absent from scanner inventory", result.stdout)
+
     def test_validator_rejects_unknown_v3_scanner_category(self) -> None:
         with workspace_temp() as root:
             (root / "src").mkdir()

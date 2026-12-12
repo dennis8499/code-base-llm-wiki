@@ -33,6 +33,7 @@ from project_scanner import (  # noqa: E402
     EXCLUSION_REASON_TO_CATEGORY,
     REPORT_CATEGORIES,
     ScanError,
+    _is_transaction_artifact,
     load_scan_settings,
     scan_project,
 )
@@ -738,8 +739,20 @@ def _scanner_bound_errors(
 
     expected_paths = set(expected_by_path)
     actual_paths = set(actual_by_path)
-    missing = sorted(expected_paths - actual_paths)
-    extra = sorted(actual_paths - expected_paths)
+    # Writer locks and staging files can appear or disappear without any
+    # change to the scanned source snapshot. Only their canonical excluded
+    # generated-file disposition is optional across that lifecycle.
+    missing = sorted(
+        path for path in expected_paths - actual_paths
+        if not (_is_transaction_artifact(path)
+                and expected_by_path[path] == {"category": "binary_or_generated", "kind": "excluded"})
+    )
+    extra = sorted(
+        path for path in actual_paths - expected_paths
+        if not (_is_transaction_artifact(path)
+                and actual_by_path[path]["category"] == "binary_or_generated"
+                and actual_by_path[path]["disposition"] == "excluded")
+    )
     if missing:
         suffix = " ..." if len(missing) > 10 else ""
         errors.append(

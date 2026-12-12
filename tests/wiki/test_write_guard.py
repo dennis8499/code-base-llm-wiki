@@ -333,6 +333,32 @@ class WriteGuardTests(unittest.TestCase):
         self.assertTrue(guard.is_allowed_path(paths[0], "wiki-only"))
         self.assertFalse(guard.is_allowed_path(paths[1], "wiki-only"))
 
+    def test_apply_patch_checks_both_move_endpoints_for_each_platform(self) -> None:
+        guard = load_guard()
+        cases = (
+            ("wiki/overview.md", "wiki/renamed.md", False),
+            ("wiki/overview.md", "src/raw.py", True),
+            ("wiki/overview.md", "../outside.md", True),
+            ("src/raw.py", "wiki/renamed.md", True),
+        )
+        with mock.patch.object(guard, "read_guard_mode", return_value="wiki-only"):
+            for platform in ("codex", "copilot"):
+                for source, destination, blocked in cases:
+                    with self.subTest(platform=platform, source=source, destination=destination):
+                        patch = (
+                            f"*** Update File: {source}\n"
+                            f"*** Move to: {destination}\n"
+                            "@@\n-old\n+new\n"
+                        )
+                        self.assertEqual(
+                            guard.extract_paths("apply_patch", {"patch": patch}),
+                            [source, destination],
+                        )
+                        result = self.run_guard(
+                            guard, {"tool_name": "apply_patch", "tool_input": {"patch": patch}}, platform
+                        )
+                        self.assertEqual(result.get("permissionDecision") == "deny", blocked)
+
     def test_codex_deny_output_uses_nested_hook_contract(self) -> None:
         guard = load_guard()
         output = io.StringIO()

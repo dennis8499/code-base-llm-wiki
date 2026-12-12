@@ -20,9 +20,9 @@ sources:
   - tests/contracts/test_code_audit_validator.py
   - tests/fixtures/code-audit/history/README.md
   - tests/fixtures/code-audit/history/expected-findings.md
-source_digest: "sha256:10166f056a773e05f010cd13b335722c322c1a1dfb44efeaf04299f372ca8b92"
+source_digest: "sha256:37bacc34aaab77c4ceba5645a875305952510708ea762c99d5a2b2306dac3c96"
 derived_from: ["[[system-architecture]]", "[[platform-adapters-and-release]]"]
-last_updated: 2026-12-04
+last_updated: 2026-12-12
 tags: [module, code-audit, static-analysis, business-logic, git-history]
 status: active
 notebooklm_group: local-governance
@@ -55,7 +55,8 @@ Audit 報告以穩定的 `FUNC-*` 功能／使用情境呈現結果，以入口�
 逐檔處置的 Category 沿用 scanner 契約：included 使用來源類別；excluded 或 read-issue 可使用
 `sensitive`、`binary_or_generated`、`binary_or_unsupported_encoding`、`framework_adapter`、
 `wiki_knowledge_layer`、`export_output`、`configured_exclude`、`scan_scope_tests`、`link_boundary`
-或 `unreadable`。`sensitive_filename` 只作為 exclusion reason。Scanner 不追蹤 linked file
+或 `unreadable`。交易鎖檔與暫存檔若被 scanner 排除為 `binary_or_generated`，其建立或清理不使相同來源快照失效；虛構的納入來源仍被拒絕。
+`sensitive_filename` 只作為 exclusion reason。Scanner 不追蹤 linked file
 target，且會拒絕 linked/reparse 的 `notebooklm.toml`。
 
 ## 判定方式

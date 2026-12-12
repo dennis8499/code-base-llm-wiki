@@ -1153,3 +1153,21 @@ Affected pages: [[codebase-functional-coverage]], [[index]]
 
 - 核對報告的工作樹狀態與未提交頁面，保留使用者筆記。
 - Affected pages: [[code-audit-all]], [[index]]
+
+
+## [2026-12-12] update | 修正補丁搬移寫入邊界
+
+- 記錄兩平台 guard 的搬移來源與目的地驗證，更新稽核和發布版本的來源快照。
+- Affected pages: [[system-architecture]], [[framework-introduction]], [[release-and-update]], [[platform-hooks-and-guards]], [[codebase-functional-coverage]], [[code-audit-all]], [[index]]
+
+
+## [2026-12-12] synthesis | 更新稽核工作樹紀錄
+
+- 核對報告的工作樹狀態與未提交頁面，保留使用者筆記。
+- Affected pages: [[code-audit-all]], [[index]]
+
+
+## [2026-12-12] update | 修正稽核報告對交易暫存檔的驗證
+
+- 記錄 writer 鎖檔建立與清理時的排除處置，更新稽核及來源快照。
+- Affected pages: [[system-architecture]], [[framework-introduction]], [[release-and-update]], [[code-audit]], [[installer-and-upgrade]], [[platform-adapters-and-release]], [[overview]], [[codebase-functional-coverage]], [[code-audit-all]], [[index]]
