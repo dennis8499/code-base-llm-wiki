@@ -73,7 +73,7 @@ notebooklm_role: exclude
 | [[bounded-resource-operations]] | 以 bounded offline evidence、單輪快照及單一 writer/CAS 保護來源完整性、資源與人工 Wiki 內容 |
 | [[code-audit]] | 先用共用 scanner 盤點目前 Codebase 的功能與入口，再以完整呼叫路徑和定向 Git 歷史追查可證明缺陷，並保留逐功能、逐檔重跑狀態與覆蓋限制 |
 | [[development-specification]] | 保留歷史 Wiki 連結，記錄開發規格入口已移除及既有文件的保留方式 |
-| [[functional-exploration]] | ??????????????????????? |
+| [[functional-exploration]] | 以 source-first 盤點功能、入口、依賴與覆蓋缺口，並保留執行期驗證限制 |
 | [[installer-and-upgrade]] | Installer v8 以 dry-run、套件完整性、受管區塊、指紋與原子寫入部署雙平台框架，包含 BA 驗證並保留既有 Wiki |
 | [[notebooklm-exporter]] | 以全專案 scanner、schema v6、discovery/readiness identity、BA／SA 配對、DLP 與原子輸出建立單一 Notebook source pack |
 | [[platform-adapters-and-release]] | Contract v8 以共用 Skill、Copilot adapters、Codex recipes、parity 與獨立套件提供雙平台框架和 BA 驗證 |
@@ -118,6 +118,7 @@ _（尚無頁面）_
 | [[cap-analysis-document-generation-sa]] | 依框架現況整理分析文件產生的系統邊界、輸入輸出、狀態、介面與失敗行為。 |
 | [[cap-notebooklm-ba-functional-export-ba]] | 依 exporter 現況整理全量 discovery、一次確認、文件化與單一 Notebook 本機交付。 |
 | [[cap-notebooklm-ba-functional-export-sa]] | 依 exporter 現況整理 discovery/readiness identity、配對驗證、遮罩、容量與原子輸出。 |
+| [[code-audit-all]] | 記錄 Wiki 框架的來源盤點、已修復缺陷與尚未逐入口追查的範圍 |
 | [[codebase-functional-coverage]] | 本機完整性 gate，將 framework scan profile 的每個安全檔案歸屬到 NotebookLM 與 BA／SA／SD 文件功能需求或無可觀察行為 |
 | [[functional-requirement-catalog]] | Codebase LLM Wiki 提供給 BA 的 NotebookLM 與 BA／SA／SD 文件 active 功能需求、能力、流程與驗收覆蓋 |
 | [[project-function-catalog]] | 將安裝、Wiki 品質、source-first Codebase 健檢、Hooks、BA／SA／SD、NotebookLM 與發布治理映射到入口、資料、證據與文件覆蓋, 並收錄明確請求觸發的 Archify Wiki 視覺化 |

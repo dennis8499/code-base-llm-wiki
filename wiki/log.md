@@ -1141,3 +1141,15 @@ Affected pages: [[codebase-functional-coverage]], [[index]]
 
 - Reuse the complete analysis at `e7cca0c938b40d5deb2458464c517583380420cd`; update only VERSION/README fingerprints and the existing coverage identity. No source reanalysis or new dispositions.
 - Affected pages: [[codebase-functional-coverage]], [[framework-introduction]], [[release-and-update]]
+
+
+## [2026-12-12] synthesis | 框架稽核進度與功能探索摘要修復
+
+- 記錄目前來源盤點、已修復缺陷及未完成的逐入口追查；修正功能探索頁與索引的問號摘要。
+- Affected pages: [[code-audit-all]], [[functional-exploration]], [[overview]], [[index]]
+
+
+## [2026-12-12] synthesis | 更新稽核工作樹紀錄
+
+- 核對報告的工作樹狀態與未提交頁面，保留使用者筆記。
+- Affected pages: [[code-audit-all]], [[index]]

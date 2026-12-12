@@ -170,6 +170,7 @@ readiness preflight。
 - [[business-analysis]] — 文件能力的業務脈絡、需求、成功指標與 change impact
 - [[system-design]] — profiles、workflows、adapters、validators、installer 與 exporter views
 - [[code-audit]] — 本機 Codebase 健檢與逐入口覆蓋，不進 NotebookLM upload sources
+- [[code-audit-all]] — 本框架目前稽核進度、已修復缺陷及尚未追查的入口
 <!-- notebooklm:local-only:end -->
 
 完整功能探索請查 [[functional-exploration]]：先查目前 source，預設零寫入，一般 Query 仍維持 Wiki-first。
