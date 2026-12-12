@@ -19,7 +19,7 @@ sources:
   - tests/notebooklm/test_preflight_snapshot.py
   - tools/benchmark_resources.py
   - docs/operations/validation/resource-benchmark.json
-source_digest: "sha256:fcc86a71eeb638841d51c68653c5092965c63a1f9273c191ab48dd98c7aad8eb"
+source_digest: "sha256:5c87e3bd2a263386cb2cbf5192142fa51e9046909f38837fca1b6c8f1ebe4785"
 derived_from: ["[[system-architecture]]", "[[wiki-quality-and-provenance]]"]
 last_updated: 2026-12-12
 tags: [module, resource, concurrency, offline, provenance]

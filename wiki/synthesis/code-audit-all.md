@@ -5,10 +5,10 @@ summary: "記錄 Wiki 框架的來源盤點、已修復缺陷與尚未逐入口�
 audit_report_version: 4
 scan_schema_version: 2
 scan_profile: framework
-scan_snapshot_id: "sha256:8bbe9b2c6629a46fadf7bbd62daaf74f74a51ccb54d51169c6ca61fbe53e3661"
+scan_snapshot_id: "sha256:93ddeb329dc16f79befb2aa206f076064fa18e690f00519f9a2291b1fb3800b2"
 sources: [".agents/skills/codebase-wiki/scripts/bounded_process.py", ".agents/skills/codebase-wiki/scripts/check-dual-entry-sync.py", ".agents/skills/codebase-wiki/scripts/check-stale.py", ".agents/skills/codebase-wiki/scripts/frontmatter.py", ".agents/skills/codebase-wiki/scripts/hooks/common.py", ".agents/skills/codebase-wiki/scripts/hooks/wiki-session-init.py", ".agents/skills/codebase-wiki/scripts/hooks/wiki-write-guard.py", ".agents/skills/codebase-wiki/references/hooks-specification.md", ".agents/skills/codebase-wiki/scripts/offline_git.py", ".agents/skills/codebase-wiki/scripts/install-framework.py", ".agents/skills/codebase-wiki/scripts/lint-wiki.py", ".agents/skills/codebase-wiki/scripts/notebooklm_exporter.py", ".agents/skills/codebase-wiki/scripts/rebuild-index.py", ".agents/skills/codebase-wiki/scripts/scan-project.py", ".agents/skills/codebase-wiki/scripts/validate-code-audit.py", ".agents/skills/codebase-wiki/scripts/validate-frontmatter.py", ".agents/skills/codebase-wiki/scripts/validate-log.py", ".agents/skills/codebase-wiki/scripts/wiki-stats.py", ".agents/skills/codebase-wiki/scripts/wiki_transaction.py", "tests/wiki/test_resource_bounds.py", "tests/wiki/test_stale.py", "tests/wiki/test_tree_traversal.py", "tests/wiki/test_write_guard.py", "tests/contracts/test_code_audit_validator.py"]
 derived_from: []
-source_digest: "sha256:d7747125941ade7e1eb649d542b399fb2c1e6c6ee1afe005f10bc19bcbd8c90f"
+source_digest: "sha256:64efc25ed33b18296efe687967d3e44a81ad918eccf55e670c43126ee17c58c2"
 last_updated: 2026-12-12
 tags: [synthesis, code-audit, static-review, git-history]
 status: active
@@ -32,7 +32,7 @@ notebooklm_role: exclude
 
 ## 檢查範圍與排除
 
-- framework scanner snapshot：`sha256:8bbe9b2c6629a46fadf7bbd62daaf74f74a51ccb54d51169c6ca61fbe53e3661`；231 個納入檔案、14 個逐檔排除；read issues 0。
+- framework scanner snapshot：`sha256:93ddeb329dc16f79befb2aa206f076064fa18e690f00519f9a2291b1fb3800b2`；231 個納入檔案、14 個逐檔排除；read issues 0。
 - 排除項依 scanner 的原因列於下表；目錄排除摘要不擴張成虛構檔案。Scanner 僅提供入口候選，尚待逐項辨識和追查。
 - 已針對離線 Git 環境、來源摘要與目錄走訪的例外處理、寫入 guard 搬移邊界、稽核報告與交易暫存檔、資源上限及兩個薄入口追查；其他設定、動態註冊、呼叫鏈與歷史均存在未檢查範圍。
 
@@ -440,7 +440,7 @@ notebooklm_role: exclude
 
 ## Git 歷史與變更線索
 
-- HEAD：`c21b7050737b63591a5ad4277f33fded93c416e0`
+- HEAD：`cbde6fade52162e27c13f1143dd28f5caa721529`
 - 工作樹：dirty；下列未提交變更檔案另列。
 - 歷史可用性：available，非 shallow。
 - 歷史查詢範圍：current-first-targeted；`offline_git.py` 與合併時的 `wiki/log.md`。
@@ -448,7 +448,7 @@ notebooklm_role: exclude
 - 深入閱讀的 commits：none
 - 另核對 merge metadata 與 log 對各 parent 的 diff，未完整閱讀其他 commit diff。
 - 歷史索引限制：路徑 log 僅提供候選；未逐筆檢查所有歷史。
-- 未提交變更檔案：`M .agents/skills/codebase-wiki/references/resource-safety.md`；`M .agents/skills/codebase-wiki/scripts/check-stale.py`；`M .agents/skills/codebase-wiki/scripts/frontmatter.py`；`M .agents/skills/codebase-wiki/scripts/hooks/wiki-session-init.py`；`M .agents/skills/codebase-wiki/scripts/install-framework.py`；`M .agents/skills/codebase-wiki/scripts/lint-wiki.py`；`M .agents/skills/codebase-wiki/scripts/notebooklm_exporter.py`；`M .agents/skills/codebase-wiki/scripts/rebuild-index.py`；`M .agents/skills/codebase-wiki/scripts/validate-frontmatter.py`；`M .agents/skills/codebase-wiki/scripts/validate-log.py`；`M .agents/skills/codebase-wiki/scripts/wiki-stats.py`；`M .agents/skills/codebase-wiki/scripts/wiki_transaction.py`；`M ChangeLog.md`；`M VERSION`；`M tests/wiki/test_tree_traversal.py`；`M tests/wiki/test_write_guard.py`
+- 未提交變更檔案：`M tests/wiki/test_resource_bounds.py`
 
 ### Merge parent 核對
 

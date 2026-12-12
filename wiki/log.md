@@ -1195,3 +1195,9 @@ Affected pages: [[codebase-functional-coverage]], [[index]]
 
 - 記錄目錄在預檢後變得不可讀的處理與回歸，更新來源摘要和稽核。
 - Affected pages: [[system-architecture]], [[framework-introduction]], [[notebooklm-export]], [[release-and-update]], [[index]], [[archify-visualization]], [[bounded-resource-operations]], [[development-specification]], [[installer-and-upgrade]], [[notebooklm-exporter]], [[platform-adapters-and-release]], [[platform-hooks-and-guards]], [[wiki-quality-and-provenance]], [[notebooklm-ba-functional-export]], [[cap-analysis-document-generation-sa]], [[cap-notebooklm-ba-functional-export-ba]], [[cap-notebooklm-ba-functional-export-sa]], [[code-audit-all]], [[codebase-functional-coverage]], [[system-design]]
+
+
+## [2026-12-12] update | 對齊日誌走訪回歸
+
+- 測試改以安全走訪介面確認長日誌只建立一次頁面清單。
+- Affected pages: [[bounded-resource-operations]], [[codebase-functional-coverage]], [[code-audit-all]], [[index]]

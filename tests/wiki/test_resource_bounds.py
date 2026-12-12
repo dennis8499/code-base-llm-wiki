@@ -303,14 +303,14 @@ class ResourceBoundsTests(unittest.TestCase):
             log = root / "wiki/log.md"
             log.write_text("---\nlast_updated: 2026-10-20\n---\n<!-- codebase-wiki:log-contract-v1 -->\n" +
                            "\n## [2026-10-20] update | change\n- Affected pages: [[page]]\n" * 2000, encoding="utf-8")
-            original = Path.rglob; calls = []
-            def rglob(path, pattern, *args, **kwargs):
-                calls.append(pattern)
-                return original(path, pattern, *args, **kwargs)
-            with mock.patch.object(Path, "rglob", rglob):
+            original = module.iter_regular_tree_files; calls = []
+            def iter_files(path, *args, **kwargs):
+                calls.append(path)
+                return original(path, *args, **kwargs)
+            with mock.patch.object(module, "iter_regular_tree_files", side_effect=iter_files):
                 result = module.validate_log(log, root, use_git=False)
             self.assertTrue(result["ok"], result)
-            self.assertEqual(calls.count("*.md"), 1)
+            self.assertEqual(calls, [root / "wiki"])
 
 
 if __name__ == "__main__":
