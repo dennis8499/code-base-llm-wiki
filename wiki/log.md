@@ -1135,3 +1135,9 @@ Affected pages: [[codebase-functional-coverage]], [[index]]
 
 - 排除繼承的淺層／graft 歷史覆寫，更新回歸證據及來源摘要。
 - Affected pages: [[framework-introduction]], [[release-and-update]], [[bounded-resource-operations]], [[overview]], [[codebase-functional-coverage]], [[index]]
+
+
+## [2026-12-12] update | Prepare release v0.8.3 metadata
+
+- Reuse the complete analysis at `e7cca0c938b40d5deb2458464c517583380420cd`; update only VERSION/README fingerprints and the existing coverage identity. No source reanalysis or new dispositions.
+- Affected pages: [[codebase-functional-coverage]], [[framework-introduction]], [[release-and-update]]

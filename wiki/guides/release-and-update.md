@@ -30,7 +30,7 @@ sources:
   - ".agents/skills/codebase-wiki/scripts/wiki-visualize.py"
   - ".agents/skills/codebase-wiki/vendor/archify-manifest.json"
   - ".agents/skills/codebase-wiki/bin/windows-x64/LICENSE.txt"
-source_digest: "sha256:7030234053fb2fb536dde80de660b42ea12b92a06a34e45b497b825333ba7ae7"
+source_digest: "sha256:19a29b8b515efd3fd00b29d307e1a73a7c1f10ff3053d6910163ab24372a5ac2"
 derived_from: ["[[overview]]", "[[platform-adapters-and-release]]"]
 last_updated: 2026-12-12
 tags: [guide, release, version, extension]
