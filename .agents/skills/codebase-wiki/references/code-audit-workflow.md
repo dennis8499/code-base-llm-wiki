@@ -244,7 +244,10 @@ free of problems.
   severity headings; v2 and v3 reports remain valid until their next rerun.
 - `validate-code-audit.py` rebuilds the shared scanner using `scan_profile`,
   compares `scan_snapshot_id`, and requires an exact per-file disposition set
-  with matching scanner categories and compatible dispositions. It still checks
+  with matching scanner categories and compatible dispositions. Both v3 and v4
+  require an explicit `scan_profile`. Only the generated root file
+  `.codebase-wiki-write.lock` may appear or disappear across a Wiki save. If
+  reported it must be `binary_or_generated` and `excluded`. It still checks
   report structure, linkage, counts, and provenance; a passing validator does
   not prove that the source review found every defect or that runtime behavior
   was reproduced.

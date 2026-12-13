@@ -11,6 +11,7 @@ from common import (
     EDIT_TOOL_NAMES,
     configure_stdio,
     extract_paths,
+    parse_guard_config,
     parse_platform,
     parse_tool_input,
     repo_relative_path,
@@ -50,25 +51,11 @@ def read_guard_mode(platform: str) -> str:
         if platform == "copilot"
         else root / ".codex" / "config.toml"
     )
-    section = ""
     try:
-        lines = config.read_text(encoding="utf-8").splitlines()
-    except OSError:
+        _, mode = parse_guard_config(config.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
         return "wiki-only"
-    for raw in lines:
-        line = raw.split("#", 1)[0].strip()
-        if line.startswith("[") and line.endswith("]"):
-            section = line.strip("[]").strip()
-            continue
-        if section != "wiki_guard" or "=" not in line:
-            continue
-        key, value = (part.strip().strip("\"'") for part in line.split("=", 1))
-        if key == "mode":
-            if value == "target":
-                return "wiki-only"
-            if value in {"wiki-only", "coexist", "framework"}:
-                return value
-    return "wiki-only"
+    return mode
 
 
 def is_allowed_path(path: str, mode: str) -> bool:

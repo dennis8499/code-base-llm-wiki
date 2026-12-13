@@ -43,6 +43,20 @@ class FunctionalExplorationTests(unittest.TestCase):
         self.assertNotIn('wiki/index.md', {f['path'] for f in self.scan['included']})
         self.assertTrue(self.module.validate_report(self.scan, self.report())['complete'])
 
+    def test_real_framework_candidates_can_all_be_reconciled(self):
+        inventory = self.module.scan(ROOT, 'framework')
+        pending = {'status': 'not-checked', 'function_ids': [], 'reason': 'Inventory smoke test'}
+        report = {'schema': self.module.SCHEMA, 'snapshot_id': inventory['snapshot_id'],
+                  'functions': [], 'gaps': [],
+                  'coverage': [dict(pending, path=row['path'], sha256=row['sha256'])
+                               for row in inventory['included']],
+                  'entrypoints': [dict(pending, entrypoint_id=row['entrypoint_id'])
+                                  for row in inventory['entrypoint_candidates']]}
+        result = self.module.validate_report(inventory, report)
+        self.assertFalse(result['complete'])
+        self.assertGreater(result['entrypoint_count'], 0)
+        self.assertEqual(inventory['entrypoint_count'], result['entrypoint_count'])
+
     def test_omitted_file_or_entrypoint_is_rejected(self):
         report = self.report(); report['coverage'] = []
         with self.assertRaises(ValueError): self.module.validate_report(self.scan, report)

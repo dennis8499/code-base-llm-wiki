@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
-import hashlib
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -13,8 +12,20 @@ import re
 import secrets
 import shutil
 import stat
+import sys
 import tempfile
 from typing import Any, Sequence
+
+
+sys.dont_write_bytecode = True
+if str(Path(__file__).resolve().parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+from frontmatter import is_reparse_point as _is_reparse_point
+from install_state import MANAGED_BLOCK_PATHS, has_fingerprint_map
+from transaction_io import (
+    FileLock as _TransactionLock, sha256_bytes as _sha256, sha256_file,
+    write_journal as _write_transaction,
+)
 
 
 CONTRACT_VERSION = 8
@@ -51,14 +62,13 @@ WIKI_STARTER_PATH = ".agents/skills/codebase-wiki/assets/wiki-starter"
 TARGET_AGENTS_BLOCK_PATH = ".agents/skills/codebase-wiki/assets/target-agents-block.md"
 EXCLUDED_PARTS = {"__pycache__", "logs", ".venv", "cache"}
 TARGET_MODE_CONFIGS = {".codex/config.toml", ".github/hooks/config.toml"}
-MANAGED_BLOCK_PATHS = {"AGENTS.md", ".github/copilot-instructions.md"}
 MANAGED_BEGIN = "<!-- codebase-wiki:managed:start -->"
 MANAGED_END = "<!-- codebase-wiki:managed:end -->"
 LEGACY_RUNTIME_PATH = ".codebase-wiki/"
 VERSION_SOURCE_PATH = "VERSION"
 INSTALLED_VERSION_PATH = ".agents/skills/codebase-wiki/VERSION"
 INSTALL_STATE_PATH = ".agents/skills/codebase-wiki/install-state.json"
-TRANSACTION_VERSION = 1
+TRANSACTION_VERSION = 2
 TRANSACTION_SUFFIX = ".codebase-wiki-install-transaction.json"
 TRANSACTION_LOCK_SUFFIX = ".codebase-wiki-install-transaction.lock"
 RETIRED_DEVELOPMENT_SPEC_PATHS = {
@@ -68,26 +78,6 @@ RETIRED_DEVELOPMENT_SPEC_PATHS = {
     ".agents/skills/codebase-wiki/scripts/validate-development-spec.py",
     ".github/prompts/development-spec.prompt.md",
 }
-
-
-def _sha256(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
-
-
-def _is_reparse_point(path: Path) -> bool:
-    """Detect symlinks and Windows junction/reparse points without following them."""
-
-    if path.is_symlink():
-        return True
-    if os.name != "nt":
-        return False
-    try:
-        attributes = os.stat(path, follow_symlinks=False).st_file_attributes
-    except FileNotFoundError:
-        return False
-    except OSError:
-        return True
-    return bool(attributes & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400))
 
 
 def _validate_framework_source_path(root: Path, path: Path) -> None:
@@ -338,7 +328,7 @@ def _load_state(target_root: Path) -> dict[str, Any] | None:
         value = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError):
         return None
-    if not isinstance(value, dict) or not isinstance(value.get("files"), dict):
+    if not has_fingerprint_map(value):
         return None
     return value
 
@@ -359,81 +349,6 @@ def _transaction_lock_path(target_root: Path) -> Path:
     absolute = target_root.absolute()
     name = absolute.name or "root"
     return absolute.parent / f".{name}{TRANSACTION_LOCK_SUFFIX}"
-
-
-class _TransactionLock:
-    """Hold an OS-level lock for one target transaction."""
-
-    def __init__(self, path: Path) -> None:
-        self.path = path
-        self._fd: int | None = None
-
-    def __enter__(self) -> "_TransactionLock":
-        if _is_reparse_point(self.path):
-            raise OSError(f"installer transaction lock is a symlink or reparse point: {self.path}")
-        fd = os.open(self.path, os.O_CREAT | os.O_RDWR, 0o600)
-        self._fd = fd
-        try:
-            if os.name == "nt":
-                import msvcrt
-
-                if os.fstat(fd).st_size == 0:
-                    os.write(fd, b"\0")
-                os.lseek(fd, 0, os.SEEK_SET)
-                msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
-            else:
-                import fcntl
-
-                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)  # type: ignore[attr-defined]
-        except OSError as exc:
-            os.close(fd)
-            self._fd = None
-            raise OSError(
-                f"unable to acquire installer transaction lock: {self.path}"
-            ) from exc
-        except BaseException:
-            os.close(fd)
-            self._fd = None
-            raise
-        return self
-
-    def __exit__(self, exc_type: object, exc_value: object, traceback: object) -> None:
-        fd = self._fd
-        self._fd = None
-        if fd is None:
-            return
-        try:
-            if os.name == "nt":
-                import msvcrt
-
-                os.lseek(fd, 0, os.SEEK_SET)
-                msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
-            else:
-                import fcntl
-
-                fcntl.flock(fd, fcntl.LOCK_UN)  # type: ignore[attr-defined]
-        except OSError:
-            # Closing the descriptor still releases the process-owned lock.
-            pass
-        finally:
-            os.close(fd)
-
-
-def _write_transaction(path: Path, payload: dict[str, Any]) -> None:
-    fd, temporary_name = tempfile.mkstemp(
-        prefix=f"{path.name}.tmp-", dir=path.parent
-    )
-    temporary = Path(temporary_name)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
-            json.dump(payload, stream, ensure_ascii=True, sort_keys=True)
-            stream.write("\n")
-            stream.flush()
-            os.fsync(stream.fileno())
-        os.replace(temporary, path)
-    finally:
-        if temporary.exists():
-            temporary.unlink()
 
 
 def _transaction_sibling(
@@ -467,6 +382,64 @@ def _remove_target_file(path: Path) -> None:
     path.unlink()
 
 
+def _fingerprint(path: Path) -> str | None:
+    """Hash the full file, including text outside any managed block."""
+    try:
+        mode = path.lstat().st_mode
+    except FileNotFoundError:
+        return None
+    if not stat.S_ISREG(mode) or _is_reparse_point(path):
+        raise OSError(f"installer transaction requires a regular file: {path}")
+    return sha256_file(path)
+
+
+def _validate_rollback(
+    target: Path, stage: Path, backup: Path, payload: dict[str, Any],
+) -> dict[str, tuple[str | None, str | None]]:
+    """Preflight the entire rollback before changing any user file.
+
+    A saved original with the replacement still staged is the brief window
+    between two renames. After the replacement was installed, its unexpected
+    absence could be a user deletion and must be preserved for review.
+    """
+    verified = {}
+    originals = set(payload["originals"])
+    paths = (*payload["originals"], *payload["created"])
+    before, after = payload.get("before"), payload.get("after")
+    if (not isinstance(before, dict) or not isinstance(after, dict)
+            or set(paths) != before.keys() or set(paths) != after.keys()
+            or len(set(paths)) != len(paths)):
+        raise OSError("invalid transaction fingerprints; journal and backups retained")
+    for relative in paths:
+        if not _target_path_is_safe(backup, relative) or not _target_path_is_safe(stage, relative):
+            raise OSError(f"unsafe installer transaction recovery path: {relative}")
+        old, new = before[relative], after[relative]
+        if (any(v is not None and (not isinstance(v, str) or not re.fullmatch(r"[0-9a-f]{64}", v))
+                for v in (old, new))
+                or (old is not None) != (relative in originals)
+                or (new is None and relative not in RETIRED_DEVELOPMENT_SPEC_PATHS)):
+            raise OSError(f"invalid installer transaction fingerprint: {relative}")
+        current = _fingerprint(target / relative)
+        saved = _fingerprint(backup / relative)
+        staged = _fingerprint(stage / relative)
+        if old is None:
+            valid = saved is None and (current is None or (staged is None and current == new))
+        elif saved is None:
+            # Not yet moved, or already restored by an interrupted rollback.
+            valid = current == old
+        else:
+            valid = saved == old and (current == old or current == (new if staged is None else None))
+        if not valid or staged not in (None, new):
+            raise OSError(f"installer recovery conflict: {relative}; journal and backups retained")
+        verified[relative] = current, saved
+    return verified
+
+
+def _check_recovery_file(root: Path, relative: str, expected: str | None) -> None:
+    if not _target_path_is_safe(root, relative) or _fingerprint(root / relative) != expected:
+        raise OSError(f"installer recovery conflict: {relative}; journal and backups retained")
+
+
 def _recover_pending_transaction_unlocked(target_root: Path) -> bool:
     """Recover or finish an install transaction left by a killed process."""
 
@@ -481,7 +454,7 @@ def _recover_pending_transaction_unlocked(target_root: Path) -> bool:
         payload = json.loads(journal.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         raise OSError(f"unable to read installer transaction journal: {journal}") from exc
-    if not isinstance(payload, dict) or payload.get("version") != TRANSACTION_VERSION:
+    if not isinstance(payload, dict) or payload.get("version") not in (1, TRANSACTION_VERSION):
         raise OSError(f"unsupported installer transaction journal: {journal}")
     absolute = target_root.absolute()
     if payload.get("target_name") != (absolute.name or "root"):
@@ -505,18 +478,24 @@ def _recover_pending_transaction_unlocked(target_root: Path) -> bool:
             raise OSError(f"unsafe installer transaction path: {relative}")
 
     if phase == "active":
-        target_root.mkdir(parents=True, exist_ok=True)
+        if payload["version"] == 1:
+            raise OSError("active v1 installer transaction lacks fingerprints; journal and backups retained for manual recovery")
+        verified = _validate_rollback(target_root, stage, backup, payload)
+        # A non-cooperating editor can change a later path while we restore
+        # earlier ones. Recheck immediately before each destructive operation.
         for relative in original_paths:
-            destination = target_root / relative
-            saved = backup / relative
-            if _is_reparse_point(saved):
-                raise OSError(f"installer transaction backup is unsafe: {saved}")
-            if saved.exists():
-                _remove_target_file(destination)
+            current, saved = verified[relative]
+            if saved is not None:
+                destination = target_root / relative
+                _check_recovery_file(backup, relative, saved)
+                _check_recovery_file(target_root, relative, current)
                 destination.parent.mkdir(parents=True, exist_ok=True)
-                os.replace(saved, destination)
+                os.replace(backup / relative, destination)
         for relative in created_paths:
-            _remove_target_file(target_root / relative)
+            current, _ = verified[relative]
+            if current is not None:
+                _check_recovery_file(target_root, relative, current)
+                _remove_target_file(target_root / relative)
 
     _remove_transaction_tree(stage, "stage")
     _remove_transaction_tree(backup, "backup")
@@ -593,7 +572,7 @@ def _prepare_plan(
     action: str,
     guard_mode: str,
     install_date: dt.date,
-) -> tuple[dict[str, Any], dict[str, bytes | None], bytes]:
+) -> tuple[dict[str, Any], dict[str, bytes | None], dict[str, str | None]]:
     if surface not in SURFACE_PATHS:
         raise ValueError(f"unknown surface: {surface}")
     if action not in {"install", "upgrade"}:
@@ -605,6 +584,9 @@ def _prepare_plan(
     if (source_root / ".agents/skills/codebase-wiki/vendor/archify-manifest.json").exists():
         _validate_archify_bundle(source_root)
 
+    before: dict[str, str | None] = {}
+    if _target_path_is_safe(target_root, INSTALL_STATE_PATH):
+        before[INSTALL_STATE_PATH] = _fingerprint(target_root / INSTALL_STATE_PATH)
     state = _load_state(target_root)
     state_files = state.get("files", {}) if state else {}
     files: list[str] = []
@@ -657,12 +639,16 @@ def _prepare_plan(
             upstream_changed = expected_fingerprint != baseline
 
         if local_changed and upstream_changed:
-            conflicts.append(relative)
+            # Both independently reached the same managed content. Advance
+            # the baseline only, preserving the entire local document.
+            if actual_fingerprint != expected_fingerprint:
+                conflicts.append(relative)
         elif local_changed:
             preserved.append(relative)
-        elif existing != expected:
+        elif existing != expected and (baseline is None or actual_fingerprint != expected_fingerprint):
             changes.append(relative)
             writes[relative] = expected
+            before[relative] = _sha256(existing) if existing is not None else None
         next_state_files[relative] = {
             "kind": kind,
             "sha256": expected_fingerprint,
@@ -684,6 +670,7 @@ def _prepare_plan(
             conflicts.append(relative)
         else:
             writes[relative] = None
+            before[relative] = baseline["sha256"]
             changes.append(relative)
 
     expected_paths = set(files)
@@ -702,6 +689,8 @@ def _prepare_plan(
         state_existing = None
     else:
         state_existing = _existing_bytes(target_root / INSTALL_STATE_PATH)
+        if before.get(INSTALL_STATE_PATH) != (_sha256(state_existing) if state_existing is not None else None):
+            conflicts.append(INSTALL_STATE_PATH)
     if not conflicts and state_existing != state_bytes:
         writes[INSTALL_STATE_PATH] = state_bytes
         changes.append(INSTALL_STATE_PATH)
@@ -717,7 +706,7 @@ def _prepare_plan(
         "conflicts": sorted(set(conflicts)),
         "obsolete_paths": _obsolete_paths(target_root, state, expected_paths),
     }
-    return plan, writes, state_bytes
+    return plan, writes, {path: before[path] for path in writes}
 
 
 def plan_install(
@@ -758,7 +747,10 @@ def _create_stage_directory(parent: Path) -> Path:
     raise FileExistsError(f"unable to allocate installer stage under {parent}")
 
 
-def _atomic_write_unlocked(target_root: Path, writes: dict[str, bytes | None]) -> None:
+def _atomic_write_unlocked(
+    target_root: Path, writes: dict[str, bytes | None], before: dict[str, str | None] | None = None,
+) -> None:
+    _recover_pending_transaction_unlocked(target_root)
     state = _load_state(target_root) if any(value is None for value in writes.values()) else None
     removal_hashes = {}
     for relative in writes:
@@ -771,9 +763,11 @@ def _atomic_write_unlocked(target_root: Path, writes: dict[str, bytes | None]) -
                     or not target.is_file() or _sha256(target.read_bytes()) != baseline.get("sha256")):
                 raise OSError(f"retired managed file changed before apply: {relative}")
             removal_hashes[relative] = baseline["sha256"]
-    _recover_pending_transaction_unlocked(target_root)
     if not writes:
         return
+    if before is None:
+        before = {name: _fingerprint(target_root / name) for name in writes}
+    after = {name: _sha256(data) if data is not None else None for name, data in writes.items()}
     target_root.mkdir(parents=True, exist_ok=True)
     stage = _create_stage_directory(target_root.parent)
     backup = Path(tempfile.mkdtemp(prefix="codebase-wiki-backup-", dir=target_root.parent))
@@ -790,49 +784,41 @@ def _atomic_write_unlocked(target_root: Path, writes: dict[str, bytes | None]) -
             staged.write_bytes(data)
         for relative in sorted(writes):
             destination = target_root / relative
-            if destination.exists():
-                if _is_reparse_point(destination) or not destination.is_file():
-                    raise OSError(f"target path is not a regular file: {destination}")
-                originals.append(relative)
-            else:
-                created.append(relative)
-        _write_transaction(
-            journal,
-            {
-                "version": TRANSACTION_VERSION,
-                "target_name": target_root.absolute().name or "root",
-                "phase": "active",
-                "stage": stage.name,
-                "backup": backup.name,
-                "originals": originals,
-                "created": created,
-            },
-        )
+            if _fingerprint(destination) != before[relative]:
+                raise OSError(f"installer target changed before apply: {relative}")
+            (created if before[relative] is None else originals).append(relative)
+        transaction = {
+            "version": TRANSACTION_VERSION,
+            "target_name": target_root.absolute().name or "root",
+            "phase": "active",
+            "stage": stage.name,
+            "backup": backup.name,
+            "originals": originals,
+            "created": created,
+            "before": before,
+            "after": after,
+        }
+        _write_transaction(journal, transaction)
         journal_created = True
         for relative in sorted(writes):
             destination = target_root / relative
             if relative in removal_hashes and (
                     not destination.is_file() or _sha256(destination.read_bytes()) != removal_hashes[relative]):
                 raise OSError(f"retired managed file changed during apply: {relative}")
+            if not _target_path_is_safe(target_root, relative) or _fingerprint(destination) != before[relative]:
+                raise OSError(f"installer target changed during apply: {relative}")
             destination.parent.mkdir(parents=True, exist_ok=True)
             if relative in originals:
                 saved = backup / relative
                 saved.parent.mkdir(parents=True, exist_ok=True)
                 os.replace(destination, saved)
+                if _fingerprint(saved) != before[relative]:
+                    raise OSError(f"installer original changed during apply: {relative}")
             if writes[relative] is not None:
+                if _fingerprint(destination) is not None:
+                    raise OSError(f"installer target appeared during apply: {relative}")
                 os.replace(stage / relative, destination)
-        _write_transaction(
-            journal,
-            {
-                "version": TRANSACTION_VERSION,
-                "target_name": target_root.absolute().name or "root",
-                "phase": "committed",
-                "stage": stage.name,
-                "backup": backup.name,
-                "originals": originals,
-                "created": created,
-            },
-        )
+        _write_transaction(journal, {**transaction, "phase": "committed"})
         _recover_pending_transaction_unlocked(target_root)
         journal_created = False
     except OSError:
@@ -863,7 +849,7 @@ def apply_install(
     target_root.absolute().parent.mkdir(parents=True, exist_ok=True)
     with _TransactionLock(_transaction_lock_path(target_root)):
         _recover_pending_transaction_unlocked(target_root)
-        plan, writes, _ = _prepare_plan(
+        plan, writes, before = _prepare_plan(
             source_root,
             target_root,
             surface,
@@ -873,7 +859,7 @@ def apply_install(
         )
         if plan["conflicts"]:
             raise FileExistsError("Installation conflicts: " + ", ".join(plan["conflicts"]))
-        _atomic_write_unlocked(target_root, writes)
+        _atomic_write_unlocked(target_root, writes, before)
         return plan
 
 

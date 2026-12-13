@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import importlib.util
 import io
 import json
@@ -374,6 +375,143 @@ def add_coverage_rows(root: Path, *rows: str) -> None:
 
 
 class NotebookLMExporterTests(unittest.TestCase):
+    def test_unsupported_documents_do_not_block_a_complete_pack(self) -> None:
+        module = load_canonical_exporter()
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            write_fixture(root)
+            paths = {"header.PDF": b"%PDF-1.7\n%\xe2\xe3\xcf\xd3\n%%EOF", "plain.pdf": b"%PDF-1.4",
+                     "nul.pdf": b"\x00bad", "sales.doc": b"\xff", "report.docx": b"PK\xff",
+                     "table.XLS": b"\xd0\xcf", "table.xlsx": b"PK\x00"}
+            for name, data in paths.items():
+                (root / name).write_bytes(data)
+            (root / "notebooklm.toml").write_text('business_source_paths = ["header.PDF"]\n', encoding="utf-8")
+            settings = module.load_settings(root)
+            self.assertEqual(("header.PDF",), settings.business_source_paths)
+            with mock.patch.object(Path, "open", autospec=True, side_effect=self.no_document_reads(paths)):
+                scan = module.scan_project(root, settings, module.collect_wiki_pages(root)[0])
+                for name in paths:
+                    skipped = []
+                    self.assertEqual([], module.expand_path(name, root, settings, skipped))
+                    self.assertEqual("binary_or_unsupported_encoding", skipped[0]["reason"])
+            self.assertFalse(scan["read_issues"])
+            self.assertEqual(sorted(paths), sorted(x["path"] for x in scan["excluded"] if x["path"] in paths))
+            # A config file is itself evidence. Remove it before using the unchanged fixture ledger.
+            (root / "notebooklm.toml").unlink()
+            sync_analyzed_discovery(root)
+            _, report = self.run_preflight(module, root, sync=False)
+            self.assertTrue(report["ready_to_export"], report["warnings"])
+            self.assertTrue(any("header.PDF" in warning for warning in report["warnings"]))
+            self.assertEqual(0, self.apply_ids(module, root, report)[0])
+            folder = root / "data.pdf"
+            folder.mkdir()
+            (folder / "broken.py").write_bytes(b"\xff")
+            _, report = self.run_preflight(module, root, sync=False)
+            self.assertIn("data.pdf/broken.py", [row["path"] for row in report["coverage"]["read_issues"]])
+
+    @staticmethod
+    def no_document_reads(paths):
+        original = Path.open
+
+        def checked(path, *args, **kwargs):
+            if path.name in paths:
+                raise AssertionError(f"unsupported document opened: {path.name}")
+            return original(path, *args, **kwargs)
+
+        return checked
+
+    def apply_ids(self, module, root, ids):
+        stdout = io.StringIO()
+        with contextlib.redirect_stdout(stdout):
+            code = module.main(["--root", str(root), "--apply", "--discovery-id", ids["discovery_id"],
+                                "--preflight-id", ids["preflight_id"], "--format", "json"])
+        return code, json.loads(stdout.getvalue())
+
+    def test_preflight_does_not_reopen_documents_for_wiki_digests(self):
+        module = load_canonical_exporter()
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            write_fixture(root)
+            overview = root / "wiki/overview.md"
+            sha = hashlib.sha256((root / "src/service.py").read_bytes()).hexdigest()
+            digest = hashlib.sha256(b"src/service.py\0" + sha.encode("ascii") + b"\n").hexdigest()
+            overview.write_text(overview.read_text(encoding="utf-8").replace(
+                "  - src/service.py\n", f"  - src/\n  - direct.PDF\nsource_digest: sha256:{digest}\n"), encoding="utf-8")
+            (root / "src/nested.xlsx").write_bytes(b"PK\xff")
+            (root / "direct.PDF").write_bytes(b"%PDF\xfe")
+            sync_analyzed_discovery(root)
+            with mock.patch.object(Path, "open", autospec=True,
+                                   side_effect=self.no_document_reads({"direct.PDF", "nested.xlsx"})):
+                _, report = self.run_preflight(module, root, sync=False)
+                self.assertTrue(report["ready_to_export"], report["warnings"])
+                self.assertEqual(0, self.apply_ids(module, root, report)[0])
+                overview.write_text(overview.read_text(encoding="utf-8").replace(digest, "0" * 64), encoding="utf-8")
+                _, report = self.run_preflight(module, root, sync=False)
+                self.assertFalse(report["ready_to_export"])
+                self.assertTrue(any(x["code"] == "stale_source" for x in report["required_document_issues"]))
+
+    def test_raw_preflight_does_not_refresh_stale_ids(self) -> None:
+        module = load_canonical_exporter()
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            write_fixture(root)
+            output = root / ".notebooklm"
+            self.assertEqual(0, self.run_export(module, root, output)[0])
+            before = {p: p.read_bytes() for p in output.rglob("*") if p.is_file()}
+            ledger = root / module.COVERAGE_LEDGER_PATH
+            prior = ledger.read_bytes()
+            _, fresh = self.run_preflight(module, root, sync=False)
+            self.assertTrue(fresh["ready_to_export"])
+            ledger.write_bytes(prior + b"\n")
+            code, error = self.apply_ids(module, root, fresh)
+            self.assertEqual(2, code)
+            self.assertIn("preflight_id", error["error"])
+            ledger.write_bytes(prior)
+            (root / "notes.pdf").write_bytes(b"%PDF-1.7\n%\xfe")
+            _, report = self.run_preflight(module, root, sync=False)
+            self.assertEqual(prior, ledger.read_bytes())
+            self.assertNotEqual(fresh["discovery_id"], report["discovery_id"])
+            self.assertFalse(report["ready_to_export"])
+            code, error = self.apply_ids(module, root, fresh)
+            self.assertEqual(2, code)
+            self.assertIn("discovery_id", error["error"])
+            self.assertEqual(before, {p: p.read_bytes() for p in output.rglob("*") if p.is_file()})
+
+    def test_unreadable_source_under_linked_temp_parent(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            parent = Path(tmp).resolve()
+            actual = parent / "actual"
+            actual.mkdir()
+            alias = parent / "alias"
+            create_directory_reparse_point(alias, actual)
+            self.exercise_unreadable_source(alias)
+
+    def test_unreadable_source_blocks_even_if_discovery_matches(self) -> None:
+        self.exercise_unreadable_source(None)
+
+    def exercise_unreadable_source(self, parent) -> None:
+        module = load_canonical_exporter()
+        with tempfile.TemporaryDirectory(dir=parent) as directory:
+            root = Path(directory).resolve()
+            write_fixture(root)
+            output = root / ".notebooklm"
+            self.assertEqual(0, self.run_export(module, root, output)[0])
+            before = {p: p.read_bytes() for p in output.rglob("*") if p.is_file()}
+            (root / "broken.py").write_bytes(b"\xffbad")
+            settings = module.load_settings(root)
+            scan = module.scan_project(root, settings, module.collect_wiki_pages(root)[0])
+            discovery = module._discovery_identity(root, settings, scan)[1]
+            ledger = root / module.COVERAGE_LEDGER_PATH
+            text = module.ANALYZED_DISCOVERY_PATTERN.sub("", ledger.read_text(encoding="utf-8"))
+            ledger.write_text(text.rstrip() + f"\n\nAnalyzed discovery ID: `{discovery}`\n", encoding="utf-8")
+            _, preview = self.run_preflight(module, root, sync=False)
+            self.assertTrue(preview["capability_coverage"]["discovery_id_matches"])
+            self.assertFalse(preview["ready_to_export"])
+            self.assertEqual("partial", preview["coverage"]["status"])
+            self.assertEqual("broken.py", preview["coverage"]["read_issues"][0]["path"])
+            self.assertEqual(2, self.apply_ids(module, root, preview)[0])
+            self.assertEqual(before, {p: p.read_bytes() for p in output.rglob("*") if p.is_file()})
+
     def test_compatibility_wrapper_matches_canonical_cli(self) -> None:
         canonical = SCRIPT.with_name("notebooklm_exporter.py")
         wrapper_result = subprocess.run(
@@ -392,6 +530,17 @@ class NotebookLMExporterTests(unittest.TestCase):
         )
         self.assertEqual(wrapper_result.returncode, canonical_result.returncode)
         self.assertEqual(wrapper_result.stdout, canonical_result.stdout)
+
+    def test_text_preview_exposes_both_confirmation_ids(self) -> None:
+        module = load_canonical_exporter()
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            write_fixture(root)
+            _, preview = self.run_preflight(module, root)
+            with contextlib.redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(0, module.main(["--root", str(root), "--preflight"]))
+            self.assertIn("Discovery ID: " + preview["discovery_id"], output.getvalue())
+            self.assertIn("Preflight ID: " + preview["preflight_id"], output.getvalue())
 
     def test_estimate_words_adds_han_and_non_han_tokens(self) -> None:
         module = load_canonical_exporter()
@@ -851,9 +1000,10 @@ Evidence path: `src/service.py`
         return code, json.loads(stdout.getvalue())
 
     def run_preflight(
-        self, module, root: Path, output: Path | None = None
+        self, module, root: Path, output: Path | None = None, *, sync: bool = True
     ) -> tuple[int, dict[str, object]]:
-        sync_analyzed_discovery(root, output)
+        if sync:
+            sync_analyzed_discovery(root, output)
         arguments = ["--root", str(root), "--preflight", "--format", "json"]
         if output is not None:
             arguments[2:2] = ["--output", output.relative_to(root).as_posix()]

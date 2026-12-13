@@ -19,17 +19,19 @@ sources:
   - .agents/skills/codebase-wiki/capabilities.json
   - tests/notebooklm/test_notebooklm_acceptance.py
   - tests/notebooklm/test_notebooklm_contract.py
-source_digest: "sha256:ea6e07141c658341b1741602d703972574ff416ee11f8c33c4de4fa17243bba8"
+  - .agents/skills/codebase-wiki/scripts/notebooklm_analysis.py
+source_digest: "sha256:a50cfd69f922e346647c15996b8c9350ec8ee3e5be3f3d72eeb2ec56ace02749"
 source_locators:
-  - ".agents/skills/codebase-wiki/scripts/notebooklm_exporter.py:4152"
+  - ".agents/skills/codebase-wiki/scripts/notebooklm_analysis.py:379"
+  - ".agents/skills/codebase-wiki/scripts/notebooklm_exporter.py:196"
   - ".agents/skills/codebase-wiki/scripts/scan-project.py:1"
   - ".agents/skills/codebase-wiki/scripts/project_scanner.py:1"
-  - ".agents/skills/codebase-wiki/scripts/validate-frontmatter.py:113"
+  - ".agents/skills/codebase-wiki/scripts/validate-frontmatter.py:117"
   - ".agents/skills/codebase-wiki/capabilities.json:61"
   - "tests/notebooklm/test_notebooklm_acceptance.py:1"
   - "tests/notebooklm/test_notebooklm_contract.py:1"
 derived_from: ["[[notebooklm-ba-functional-export]]", "[[notebooklm-ba-knowledge-export]]", "[[cap-notebooklm-ba-functional-export-ba]]"]
-last_updated: 2026-11-19
+last_updated: 2026-12-13
 tags: [synthesis, system-analysis, codebase-as-is, notebooklm]
 status: active
 ---
@@ -59,8 +61,8 @@ Output commit 使用 sibling lock、journal、stage 與 backup；驗證全數完
 
 ## 來源定位
 
-- `.agents/skills/codebase-wiki/scripts/notebooklm_exporter.py:1718`
-- `.agents/skills/codebase-wiki/scripts/validate-frontmatter.py:215`
+- `.agents/skills/codebase-wiki/scripts/notebooklm_analysis.py:379`
+- `.agents/skills/codebase-wiki/scripts/validate-frontmatter.py:219`
 - `.agents/skills/codebase-wiki/capabilities.json:61`
 - `tests/notebooklm/test_notebooklm_acceptance.py:1`
 - `tests/notebooklm/test_notebooklm_contract.py:1`

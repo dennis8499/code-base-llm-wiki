@@ -200,6 +200,21 @@ class WriteGuardTests(unittest.TestCase):
             with mock.patch.object(guard, "repo_root", return_value=root):
                 self.assertEqual(guard.read_guard_mode("codex"), "wiki-only")
 
+    def test_entire_guard_config_must_be_valid(self):
+        guard = load_guard()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            for surface, name in (("codex", ".codex/config.toml"), ("copilot", ".github/hooks/config.toml")):
+                config = root / name
+                config.parent.mkdir(parents=True)
+                for value in (b"[wiki_guard]\nmode = 'coexist'\nbroken", b"[wiki_guard]\nmode = coexist",
+                              b"[wiki_guard]\nmode = 'coexist'\nmode = 'wiki-only'",
+                              b"wiki_guard.mode='coexist'\n[other]\na=\"\"\"\n[wiki_guard]\n\"\"\"\nmode='coexist'",
+                              b"wiki_guard.mode = 'coexist'", b"[wiki_guard]\nmode = 'coexist'\n\xff"):
+                    config.write_bytes(value)
+                    with self.subTest(surface=surface, value=value), mock.patch.object(guard, "repo_root", return_value=root):
+                        self.assertEqual("wiki-only", guard.read_guard_mode(surface))
+
     def test_platform_configs_use_canonical_hooks(self) -> None:
         codex_path = REPO_ROOT / ".codex/hooks.json"
         codex = codex_path.read_text(encoding="utf-8")

@@ -15,6 +15,47 @@ from .test_export_notebooklm import load_canonical_exporter
 
 
 class ProjectScannerTests(unittest.TestCase):
+    def test_exporter_uses_shared_scanner_contracts(self) -> None:
+        exporter = load_canonical_exporter()
+        scanner = sys.modules["project_scanner"]
+        self.assertIs(scanner.TEST_CONFIG_NAMES, exporter.TEST_CONFIG_NAMES)
+        self.assertIs(scanner.classify_project_file, exporter.classify_project_file)
+        self.assertIs(sys.modules["offline_git"].ProcessLimitError, exporter.ProcessLimitError)
+        self.assertEqual("ci_cd", exporter.classify_project_file(".github/workflows/ci.yml"))
+        self.assertEqual("engineering_tooling", exporter.classify_project_file("tools/report.py"))
+
+    def test_colliding_ids(self) -> None:
+        module = load_canonical_exporter()
+        paths = ["a-b.py", "a_b.py", "a-b.js", "收款.py", "退款.py", "unique.py"]
+        results = []
+        for order in (paths, paths[::-1]):
+            with tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                for name in order:
+                    (root / name).write_text("def run(): pass\n", encoding="utf-8")
+                scan = module.shared_scan_project(root, self.settings())
+                ids = {row["path"]: row["entrypoint_id"] for row in scan["entrypoint_candidates"]}
+                self.assertEqual(len(paths), len(set(ids.values())))
+                self.assertEqual(ids["unique.py"], "ENTRY-unique-public-api")
+                results.append((ids, scan["snapshot_id"]))
+        self.assertEqual(*results)
+
+    def test_inventory_only(self) -> None:
+        module = load_canonical_exporter()
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "app.py").write_text("print(1)", encoding="utf-8")
+            raw = module.shared_scan_project(root, self.settings())
+            evaluated = module.shared_scan_project(root, self.settings(), [])
+            self.assertEqual(raw["snapshot_id"], evaluated["snapshot_id"])
+            self.assertFalse(raw["coverage_ledger_issues"])
+            self.assertFalse(raw["uncovered_paths"])
+            self.assertFalse(raw["coverage_evaluated"])
+            self.assertEqual("not_evaluated", module.coverage_summary(raw)["status"])
+            self.assertTrue(evaluated["coverage_evaluated"])
+            self.assertEqual(["app.py"], evaluated["uncovered_paths"])
+            self.assertTrue(evaluated["coverage_ledger_issues"])
+
     def test_discovery_identity_is_stable_for_clone_and_worktree_git_metadata(self) -> None:
         module = load_canonical_exporter()
         with tempfile.TemporaryDirectory() as directory:
@@ -237,6 +278,30 @@ class ProjectScannerTests(unittest.TestCase):
             self.assertNotIn(
                 "docs/note_test.md", {item["path"] for item in scan["excluded"]}
             )
+
+    def test_unreadable_business_override_blocks_but_pruned_metadata_only_warns(self) -> None:
+        module = load_canonical_exporter()
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            tests = root / "tests"
+            tests.mkdir()
+            real_scandir = os.scandir
+
+            def deny_tests(path):
+                if path == tests:
+                    raise PermissionError("business evidence unavailable")
+                return real_scandir(path)
+
+            settings = self.settings()
+            settings.analysis_include_tests = False
+            with mock.patch.object(os, "scandir", side_effect=deny_tests):
+                pruned = module.shared_scan_project(root, settings)
+                self.assertFalse(pruned["read_issues"])
+                self.assertTrue(module.excluded_root_warnings(pruned))
+                settings.business_source_paths = ("tests",)
+                scan = module.shared_scan_project(root, settings, [])
+            self.assertEqual(["tests"], [item["path"] for item in scan["read_issues"]])
+            self.assertEqual("unreadable", scan["read_issues"][0]["reason"])
 
     def test_v2_coverage_requires_exact_file_rows(self) -> None:
         module = load_canonical_exporter()

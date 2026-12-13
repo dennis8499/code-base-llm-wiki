@@ -100,7 +100,13 @@ Allowed values:
   `samples/`, `tests/`, `tools/`, `scripts/`, and approved root governance/release files.
   Use this only when maintaining the Codebase LLM Wiki framework repository.
 
-If the config is missing or invalid, the guard fails closed to `wiki-only`.
+The guard and Doctor validate the complete TOML file. Use a literal `mode` key under
+`[wiki_guard]`. A dotted `wiki_guard.mode` key alone does not activate broader
+permissions. Missing or invalid configurations, including duplicate keys, fail
+closed to `wiki-only` and produce a Doctor error. Doctor compares the effective
+mode with the installed setting and checks both command variants for all three
+events. Additional registrations may coexist. Host activation still needs a
+separate check.
 
 Windows absolute edit paths are accepted when their resolved target stays within
 the repository; drive-relative and outside-repository paths remain rejected.

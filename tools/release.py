@@ -431,10 +431,14 @@ def package_entries(
     target_agents = root / ".agents/skills/codebase-wiki/assets/target-agents-block.md"
     if not target_agents.is_file():
         raise ReleaseError("missing target AGENTS template in the shared skill")
+    installed_version = ".agents/skills/codebase-wiki/VERSION"
     for source in files:
         relative = source.relative_to(root).as_posix()
+        if relative == installed_version:
+            continue  # Older checkouts may still contain a stale installed copy.
         data = target_agents.read_bytes() if relative == "AGENTS.md" else source.read_bytes()
         entries.append((relative, data))
+    entries.append((installed_version, (version + "\n").encode("utf-8")))
     entries.append((PACKAGE_README_NAME, package_readme(surface, version)))
     return sorted(entries, key=lambda entry: entry[0])
 

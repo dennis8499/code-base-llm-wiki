@@ -15,9 +15,12 @@ sources:
   - .agents/skills/codebase-wiki/scripts/lint-wiki.py
   - tools/validate_release.py
   - tests/release/test_validation.py
-source_digest: "sha256:b1c65d1edf308fb9f4cd21d7b502c46ed277de1a3bd84e3b6d4a015e1842deda"
+  - .agents/skills/codebase-wiki/scripts/rebuild-index.py
+  - tests/installer/test_doctor.py
+  - .agents/skills/codebase-wiki/scripts/frontmatter.py
+source_digest: "sha256:444a972114bf23f93dc32305f90d2cd0c36780837b5b0699d502368689158fd5"
 derived_from: ["[[system-architecture]]"]
-last_updated: 2026-12-10
+last_updated: 2026-12-13
 tags: [module, lint, provenance, frontmatter, freshness]
 status: active
 ---
@@ -25,6 +28,8 @@ status: active
 # Wiki 品質與證據追溯
 
 ## 職責
+
+頁面類型、狀態和證據狀態等列舉欄位必須是單一有效字串。若欄位為空或誤填陣列，Doctor 會在 `frontmatter` 的 `detail.issues` 回報頁面、欄位及原因，退出碼為 2。請修正欄位後重新檢查。
 
 Wiki、發行與 NotebookLM 的四組回歸測試共用目錄符號連結與 Windows Junction 測試資料的建立函式。
 
@@ -83,7 +88,7 @@ completeness 是兩個獨立判定。持久化 archaeology page 還必須由相�
 - CLI 會保留 lexical log path 到 validator 完成 regular-tree 檢查，避免 `resolve()`
   先行隱藏 symlink/reparse parent。
 - `rebuild-index.py` 在讀取或寫入 managed index 前拒絕 Wiki tree 中的 symlink 或
-  Windows reparse point，避免 index write escape。
+  Windows reparse point。從子目錄重建時可用 `../wiki`。快照、索引產生與提交共用同一個已驗證的目錄，保留受管區塊外的筆記並追加一筆 `update` 日誌。
 - `frontmatter.py` 的 shared regular-tree guard 讓 stale、frontmatter、lint 與 stats
   在讀取 Wiki pages 前拒絕 symlink/reparse tree，避免 health tools 跟隨外部頁面。
 - `lint-wiki.py` CLI 也在 `resolve()` 前驗證 caller-provided Wiki root，避免 CLI

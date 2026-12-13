@@ -136,3 +136,11 @@ owner-only DACL 跟著 staged files 移入目標，造成 Codex sandbox account 
 - NotebookLM export 每次唯讀全量掃描安全 UTF-8 repo text；既有 Wiki 是增量知識基線，不是掃描邊界，非文字業務證據列為 gap。Discovery ID 與 Wiki readiness ID 分離。
 - Agent 先以 discovery preflight 顯示完整來源、capability、缺口與 BA／SA 文件計畫；使用者一次確認後更新 Wiki，自動取得 readiness ID，再以雙 ID 原子替換本機 `.notebooklm/`。
 - Export 不呼叫 NotebookLM API，也不自動上傳；敏感、generated/dependency、CI/IaC、Wiki/output 等安全排除不能被設定繞過。只有專用 current-state profiles 的每功能 BA／SA 進入 schema-v6 pack；standalone BA／SA、SD 與其他 traceability 不會上傳。
+
+## 來源掃描與匯出邊界
+
+`project_scanner.py` 統一來源範圍、分類、UTF-8 讀取與預算。純盤點回傳 `coverage_evaluated=false`，不推論 Wiki 缺漏。傳入頁面清單才驗證 ledger，即使清單為空也會回報缺頁。若舊版入口 ID 發生碰撞，整組改用含相對路徑 SHA-256 的 ID。其餘 ID 維持原值。需以新快照重建受影響的功能報告、稽核處置、Ingest 證據及匯出分析，重新核對 discovery。
+
+`export-notebooklm.py` 呼叫 `notebooklm_exporter.py` 的相容入口。`notebooklm_models` 定義資料契約，`notebooklm_settings` 檢查設定，`notebooklm_inventory` 接收共同掃描結果，`notebooklm_identity` 綁定原始範圍與預檢。`notebooklm_analysis` 驗證需求和流程，`notebooklm_documents` 產生文件與核對來源，`notebooklm_dlp` 遮罩敏感值，`notebooklm_pack` 處理容量和對應表。`notebooklm_output` 維護清單、復原與提交。安裝器和匯出器共用 `transaction_io.py` 的鎖、雜湊及日誌寫入，保留各自的復原規則。
+
+`--preflight` 的文字及 JSON 都提供 Discovery ID 與 Preflight ID。前者確認原始範圍，後者確認最新 Wiki 與輸出計畫。`read_issues` 非空時，覆蓋狀態為 `partial`，無法套用。修正編碼、讀取權限或檔案預算後重新掃描。排除目錄的摘要截斷只會警告。

@@ -301,6 +301,7 @@ class PublicationTests(unittest.TestCase):
         self.assertTrue(created[0]["draft"])
         self.assertIn(self.source["sha"], created[0]["body"])
         self.assertIn("/actions/runs/10", created[0]["body"])
+        self.assertIn("static-compatible / runtime-unverified", created[0]["body"])
         self.assertIn(ci.digest(next(iter(self.files.values()))), created[0]["body"])
 
 

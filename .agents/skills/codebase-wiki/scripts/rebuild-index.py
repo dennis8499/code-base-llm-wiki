@@ -10,14 +10,17 @@
 
 import argparse
 from collections import defaultdict
-import os
 import pathlib
 import re
-import stat
 import sys
 from typing import TypedDict
 
-from frontmatter import configure_utf8_stdio, parse_frontmatter_text
+from frontmatter import (
+    checked_directory,
+    configure_utf8_stdio,
+    is_reparse_point as _is_reparse_point,
+    parse_frontmatter_text,
+)
 
 
 def parse_frontmatter(filepath: pathlib.Path) -> dict:
@@ -60,22 +63,6 @@ TYPE_SECTIONS = {
 SKIP_FILES = {"index.md", "log.md"}
 MANAGED_START = "<!-- codebase-wiki:index:start -->"
 MANAGED_END = "<!-- codebase-wiki:index:end -->"
-
-
-def _is_reparse_point(path: pathlib.Path) -> bool:
-    """Detect symlinks and Windows junction/reparse points without following them."""
-
-    if path.is_symlink():
-        return True
-    if os.name != "nt":
-        return False
-    try:
-        attributes = os.stat(path, follow_symlinks=False).st_file_attributes
-    except FileNotFoundError:
-        return False
-    except OSError:
-        return True
-    return bool(attributes & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400))
 
 
 def validate_wiki_tree(wiki_dir: pathlib.Path) -> None:
@@ -178,6 +165,8 @@ def rebuild_index(wiki_dir: pathlib.Path, *, proposed: dict[pathlib.Path, str] |
         page_name = fp.stem  # 用於 wikilink
 
         summary = fm.get("summary") or (extract_first_sentence(fp) if fp not in proposed else "") or f"({status})"
+        if not isinstance(page_type, str):
+            raise ValueError(f"{fp.relative_to(wiki_dir)}: type must be a string")
         section_name = TYPE_SECTIONS.get(page_type)
         if not section_name:
             continue
@@ -244,11 +233,10 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--stdout", action="store_true", help="render an index for a Wiki write plan without writing")
     args = parser.parse_args(argv)
     wiki_dir = args.wiki_dir
-    if not wiki_dir.is_dir():
-        print(f"Error: wiki directory not found: {wiki_dir}", file=sys.stderr)
-        return 1
 
     try:
+        if (args.check or args.stdout) and not wiki_dir.is_dir():
+            raise NotADirectoryError(wiki_dir)
         if args.check:
             differences = check_index(wiki_dir)
             if any(differences.values()):
@@ -273,19 +261,27 @@ def main(argv: list[str] | None = None) -> int:
             print(f"OK: {wiki_dir / 'index.md'} matches expected page/type entries")
             return 0
 
-        from wiki_transaction import commit, snapshot
-        root = wiki_dir.resolve().parent
-        expected = snapshot(root) if not args.stdout else None
-        content = rebuild_index(wiki_dir)
         if args.stdout:
-            print(content, end="")
+            print(rebuild_index(wiki_dir), end="")
             return 0
-        index_path = wiki_dir / "index.md"
+
+        canonical = checked_directory(wiki_dir)
+        if wiki_dir.absolute().name != "wiki" or canonical.name != "wiki":
+            raise ValueError("writes require the canonical wiki directory without links; use --stdout or --check")
+
+        from wiki_transaction import commit, snapshot
+        root = canonical.parent
+        expected = snapshot(root)
+        content = rebuild_index(canonical)
+        index_path = canonical / "index.md"
         date = __import__("datetime").date.today().isoformat()
         commit(root, {"wiki/index.md": content.encode("utf-8")}, expected,
                log_append=f"## [{date}] update | Rebuild managed Wiki index\n\n- Affected pages: [[index]]".encode("utf-8"))
         print(f"✅ index.md rebuilt at {index_path}")
         return 0
+    except NotADirectoryError:
+        print(f"Error: wiki directory not found: {wiki_dir}", file=sys.stderr)
+        return 1
     except (OSError, UnicodeError, ValueError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 2

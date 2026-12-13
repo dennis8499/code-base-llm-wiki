@@ -75,6 +75,12 @@ helper do not participate in its lock, so use the transaction for Agent Wiki
 persistence. Readers verify their
 snapshot; the file transaction does not promise isolation for unlocked readers.
 
+An index write requires the canonical `wiki` directory without links.
+From a sibling directory, `../wiki` works just like `wiki/../wiki` from the
+project root. Doctor and the index writer inspect each directory before
+processing the next `..`. A path such as `link/../wiki` is rejected when
+`link` is a symlink or Windows junction. For custom directories use read-only
+`--check` or `--stdout`.
 Standalone `rebuild-index.py wiki` also uses the writer and appends an `update`
 operation. Batch Wiki work uses `--stdout` and includes its index in the one
 combined transaction rather than creating an additional index-only operation.

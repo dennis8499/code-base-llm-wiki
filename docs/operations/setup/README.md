@@ -110,14 +110,28 @@ python .agents\skills\codebase-wiki\scripts\install-framework.py upgrade --targe
 
 - `.agents/skills/codebase-wiki/install-state.json` 保存 upstream fingerprints。
 - Upstream-only 變更自動更新；user-only 變更列為 `preserved`。
-- Local 與 upstream 同時變更才列入 `conflicts`，整次 apply 不執行。
+- 有原始基準時，雙方同時修改且結果相同只更新狀態檔，受管文件以 marker 內的指紋比較。結果不同列入 `conflicts`，整次 apply 停止。
 - `AGENTS.md` 與 Copilot instructions 只更新 managed marker block，保留其餘內容。
 - `upgrade` 只規劃 framework surface，既有 `wiki/` 不參與 conflict
   判斷且保持 byte-for-byte 不變。
 - tgrep wrapper、manifest 與 binary 屬共用 Skill 的受管檔案；upgrade 會依 upstream
   fingerprint 更新它們，但不會建立 target 的 `.tgrep/` index/server 或改寫 Wiki。
-- Installer 不做語意三方 merge，也沒有 `--force`；套用失敗會 rollback。
+- Installer 不提供 `--force`。中斷後下一次套用會先檢查 v2 交易日誌、備份、寫入前後的完整檔案雜湊。偵測到後續編輯或舊版 active v1 交易時停止，保留 journal、stage 與 backup。先另存現況和備份，再逐檔比對並解決衝突。勿直接刪除這些復原資料。已提交的 v1 交易可完成清理。
 - `.codebase-wiki/` 只會出現在 `obsolete_paths`；確認沒有人工內容後由維護者另行處理。
+
+## 唯讀診斷
+
+在目標根目錄執行 `python -B .agents/skills/codebase-wiki/scripts/doctor.py --root . --format json`，文字版省略 `--format json`。退出碼 0 表示必要的機械檢查通過，1 表示有警告，2 表示錯誤。依每項 `action` 排查。若看見 `index` 警告，先用 `rebuild-index.py wiki --stdout` 預覽，實際寫入只接受標準 `wiki` 目錄。在子目錄執行時可用 `../wiki`。途中經過符號連結或 junction 時，即使後面接 `..` 也會拒絕寫入。`--check` 與 `--stdout` 可讀取其他目錄。
+
+框架根目錄檢查兩個入口。安裝後按 `install-state.json` 核對所選入口、版本與 `wiki_guard.mode`。診斷會檢查 frontmatter、來源、日誌、連結與索引，另提示 Windows x64 的 tgrep、圖表用 Node.js 和 host 信任狀態。啟用權限及內容語意仍需人工核對。
+
+### 診斷結果排查
+
+- `installation` 會檢查 `files` 的結構、必要基準、類別與 SHA-256。升級後不要求起始 Wiki 的指紋。基準記錄的是上游內容，本機修改與受管區塊外的筆記可以保留。`wiki-write.py` 與 `wiki_transaction.py` 兩個檔案及其基準均須存在。若指紋遺失或損壞，先備份狀態檔及本機修改，核對原安裝版本，再預覽升級。診斷不會重建指紋。
+- `codex` 和 `copilot` 會檢查工作階段開始、寫入前和寫入後的事件、匹配條件、平台命令與腳本檔案。診斷比對隨框架附帶的命令格式，允許另外註冊使用者的 Hook。自訂的等效命令可能需要人工核對。診斷不會執行目標的 Hook。請在 `[wiki_guard]` 區段明確設定 `mode = "wiki-only"` 或 `mode = "coexist"`。舊值 `target` 等同 `wiki-only`。點號寫法、重複鍵、缺少模式及無效 TOML 會回退至 `wiki-only` 並回報錯誤。
+- 若安裝版 Doctor 回報 `hooks/common.py` 遺失或無法載入，JSON 仍會列出平台、錯誤與建議處置，退出碼為 2。請從完整套件預覽相同平台的升級，確認變更及衝突。從框架檢查外部目標時，只檢查目標檔案與設定，解析規則取自診斷工具本身。
+- `git` 只在目標本身是 Git 工作樹根目錄時使用歷史。獨立目錄及位於其他儲存庫內的子專案改用檔案系統檢查。`--root tests/..` 可回到上層，路徑中有符號連結或 junction 時會拒絕。
+- `frontmatter` 錯誤的 `detail.issues` 會列出頁面與欄位。請依照欄位規格修改，例如將空白的 `type` 改為單一有效的頁面類型，再重跑診斷。
 
 ## 平台啟用
 

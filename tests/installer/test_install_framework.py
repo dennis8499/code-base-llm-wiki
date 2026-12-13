@@ -762,6 +762,104 @@ class FrameworkInstallerTests(unittest.TestCase):
                 ["AGENTS.md"],
             )
 
+    def test_legacy_recovery_is_non_destructive(self) -> None:
+        installer = load_installer()
+        with tempfile.TemporaryDirectory() as directory:
+            parent = Path(directory)
+            target = parent / "project"
+            target.mkdir()
+            created = target / "new.txt"
+            created.write_bytes(b"edits")
+            journal = installer._transaction_path(target)
+            payload = dict(version=1, target_name=target.name, phase="active",
+                           stage="codebase-wiki-stage-old", backup="codebase-wiki-backup-old",
+                           originals=[], created=["new.txt"])
+            journal.write_text(json.dumps(payload), encoding="utf-8")
+            with self.assertRaisesRegex(OSError, "v1"):
+                installer._recover_pending_transaction(target)
+            self.assertTrue(journal.is_file())
+            payload["phase"] = "committed"
+            journal.write_text(json.dumps(payload), encoding="utf-8")
+            self.assertTrue(installer._recover_pending_transaction(target))
+            self.assertEqual(b"edits", created.read_bytes())
+
+    def test_recovery_rejects_edits_to_new_files_and_corrupt_backups(self) -> None:
+        installer = load_installer()
+        with tempfile.TemporaryDirectory() as directory:
+            parent = Path(directory)
+            target = parent / "project"
+            target.mkdir()
+            original, created = target / "a", target / "b"
+            original.write_bytes(b"old")
+            write = installer._write_transaction
+
+            def stop_before_commit(path, payload):
+                if payload["phase"] == "committed":
+                    raise RuntimeError("simulate process exit before commit")
+                write(path, payload)
+
+            with mock.patch.object(installer, "_write_transaction", stop_before_commit):
+                with self.assertRaises(RuntimeError):
+                    installer._atomic_write(target, {"a": b"new", "b": b"created"})
+            saved = next(parent.glob("codebase-wiki-backup-*")) / "a"
+            created.write_bytes(b"user")
+            with self.assertRaisesRegex(OSError, "conflict: b"):
+                installer._recover_pending_transaction(target)
+            self.assertEqual(b"user", created.read_bytes())
+            self.assertEqual(b"new", original.read_bytes())
+            created.write_bytes(b"created")
+            saved.write_bytes(b"corrupt")
+            with self.assertRaisesRegex(OSError, "conflict: a"):
+                installer._recover_pending_transaction(target)
+            self.assertEqual(b"new", original.read_bytes())
+            self.assertTrue(created.is_file())
+            saved.write_bytes(b"old")
+            replace = os.replace
+
+            def edit_while_restoring(source, destination):
+                replace(source, destination)
+                if destination == original:
+                    created.write_bytes(b"typed during recovery")
+
+            with mock.patch.object(installer.os, "replace", side_effect=edit_while_restoring):
+                with self.assertRaisesRegex(OSError, "conflict: b"):
+                    installer._recover_pending_transaction(target)
+            self.assertEqual(b"typed during recovery", created.read_bytes())
+            self.assertTrue(installer._transaction_path(target).is_file())
+            created.write_bytes(b"created")
+            self.assertTrue(installer._recover_pending_transaction(target))
+            self.assertFalse(created.exists())
+            self.assertEqual(b"old", original.read_bytes())
+
+    def test_transaction_hashes_only_regular_files(self) -> None:
+        installer = load_installer()
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)
+            with mock.patch.object(installer, "sha256_file", side_effect=AssertionError("opened directory")):
+                with self.assertRaisesRegex(OSError, "regular file"):
+                    installer._fingerprint(path)
+                self.assertIsNone(installer._fingerprint(path / "absent"))
+
+    def test_converged_changes(self) -> None:
+        installer = load_installer()
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "project"
+            installer.apply_install(REPO_ROOT, target, "codex")
+            state_file = target / installer.INSTALL_STATE_PATH
+            state = json.loads(state_file.read_bytes())
+            paths = ["AGENTS.md", ".agents/skills/codebase-wiki/SKILL.md"]
+            agents = target / paths[0]
+            agents.write_bytes(b"user notes\r\n" + agents.read_bytes())
+            expected = agents.read_bytes()
+            for name in paths:
+                state["files"][name]["sha256"] = "0" * 64
+            state_file.write_text(json.dumps(state), encoding="utf-8")
+            plan = installer.apply_install(REPO_ROOT, target, "codex", "upgrade")
+            self.assertFalse(set(paths) & set(plan["changes"]))
+            self.assertEqual(agents.read_bytes(), expected)
+            self.assertIn(installer.INSTALL_STATE_PATH, plan["changes"])
+            self.assertFalse(installer.plan_install(REPO_ROOT, target, "codex", "upgrade")["changes"])
+
     def test_atomic_install_recovers_after_process_kill(self) -> None:
         installer = load_installer()
         with tempfile.TemporaryDirectory() as directory:
@@ -802,6 +900,20 @@ module._atomic_write(target, {{"a.txt": b"new\\n", "b.txt": b"second\\n"}})
             self.assertEqual(result.returncode, 91, result.stderr)
             self.assertTrue(installer._transaction_path(target).is_file())
 
+            # Check the entire transaction before touching even the first file.
+            other = target / "b.txt"
+            other.write_bytes(b"unrelated file")
+            with self.assertRaisesRegex(OSError, "b.txt"):
+                installer._recover_pending_transaction(target)
+            self.assertEqual(b"new\n", original.read_bytes())
+            self.assertEqual(b"unrelated file", other.read_bytes())
+            other.unlink()
+            original.write_bytes(b"edited after crash")
+            with self.assertRaisesRegex(OSError, "a.txt"):
+                installer._recover_pending_transaction(target)
+            self.assertEqual(b"edited after crash", original.read_bytes())
+            self.assertTrue(installer._transaction_path(target).is_file())
+            original.write_bytes(b"new\n")
             self.assertTrue(installer._recover_pending_transaction(target))
             self.assertEqual(original.read_text(encoding="utf-8"), "old\n")
             self.assertFalse((target / "b.txt").exists())

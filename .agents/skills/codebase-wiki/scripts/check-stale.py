@@ -180,7 +180,9 @@ def hash_source_file(path: pathlib.Path) -> str:
 class SourceCache:
     """One check's source snapshot; never retain Git/filesystem data across calls."""
 
-    def __init__(self, repo_root: pathlib.Path, use_git: bool, source_hashes: dict | None = None):
+    def __init__(self, repo_root: pathlib.Path, use_git: bool, source_hashes: dict | None = None,
+                 *, excluded_suffixes: frozenset[str] = frozenset()):
+        self.excluded_suffixes = excluded_suffixes
         self.repo_root = repo_root
         self.use_git = use_git
         self.dates: dict[str, _datetime.date | None] = {}
@@ -200,7 +202,13 @@ class SourceCache:
     def source_files(self, source: str) -> list[pathlib.Path]:
         key = self.key(source)
         if key not in self.files:
-            self.files[key] = _source_files(self.repo_root, key, use_git=self.use_git)
+            paths = _source_files(self.repo_root, key, use_git=self.use_git)
+            # Export checks the same text scope for file and directory references.
+            # Standalone Wiki checks retain their full source digest.
+            if self.excluded_suffixes:
+                paths = [p for p in paths if p.suffix.lower() not in self.excluded_suffixes
+                         and p.resolve().suffix.lower() not in self.excluded_suffixes]
+            self.files[key] = paths
         return self.files[key]
 
     def file_digest(self, path: pathlib.Path) -> str:
@@ -234,6 +242,7 @@ def compute_source_digest(
 def check_stale(
     wiki_dir: pathlib.Path, repo_root: pathlib.Path, *, use_git: bool = True,
     page_frontmatter: dict | None = None, source_hashes: dict | None = None,
+    excluded_suffixes: frozenset[str] = frozenset(),
 ):
     """檢查每個 wiki 頁面的 sources 是否仍存在。"""
     validate_regular_tree(wiki_dir)
@@ -241,7 +250,7 @@ def check_stale(
     results: dict[str, list[Any]] = {"critical": [], "warning": [], "ok": []}
 
     dirty_paths = git_dirty_paths(repo_root) if use_git else set()
-    cache = SourceCache(repo_root, use_git, source_hashes)
+    cache = SourceCache(repo_root, use_git, source_hashes, excluded_suffixes=excluded_suffixes)
     for fp in md_files:
         fm = page_frontmatter[fp] if page_frontmatter is not None and fp in page_frontmatter else parse_frontmatter(fp)
         sources = fm.get("sources", [])

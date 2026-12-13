@@ -357,7 +357,9 @@ def publish_assets(api, tag, source, files, *, proof_run_id=None):
         verification = ("\n\n## Verification\n\n"
                         f"- Source commit: `{source['sha']}`\n"
                         f"- Complete configured CI matrix: [run {proof_run_id}]({ci_url})\n"
-                        "- Published bytes match the validated canonical artifacts.\n\n"
+                        "- Published bytes match the validated canonical artifacts.\n"
+                        "- Codex and Copilot adapters: static-compatible / runtime-unverified. "
+                        "CI does not certify interactive host sessions.\n\n"
                         "| Asset | SHA-256 | Bytes |\n| --- | --- | ---: |\n" +
                         "".join(f"| `{name}` | `{digest(data)}` | {len(data)} |\n" for name, data in sorted(files.items())))
         release = api.request("releases", "POST", {"tag_name": tag, "target_commitish": source["sha"],

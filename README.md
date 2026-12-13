@@ -19,6 +19,97 @@ Codebase LLM Wiki 是一套給 coding agents 使用的持久知識框架。Agent
 
 ---
 
+## 快速開始
+
+### 前置需求
+
+- Git
+- Python 3.11+
+- GitHub Copilot Chat 或 OpenAI Codex，依使用入口選擇
+
+Windows x64 的 Skill 內含 tgrep 1.0.5；tgrep 是選用的來源探索加速器，不是必要的常駐服務。
+
+### 十分鐘試用
+
+先用 [Task Tracker](samples/task-tracker/README.md) 的暫存副本練習。從框架根目錄開啟 PowerShell，預覽 Codex 安裝。使用 Copilot 時，把 `$surface` 改成 `copilot`。
+
+```powershell
+$demo = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
+Copy-Item -LiteralPath samples\task-tracker -Destination $demo -Recurse
+git -C $demo init -q
+$surface = 'codex'
+$installer = '.agents\skills\codebase-wiki\scripts\install-framework.py'
+python -B $installer install --target $demo --surface $surface --format json
+```
+
+確認 `changes` 只涉及預期檔案且 `conflicts` 為空，再套用並檢查。`doctor.py` 只讀取專案，回報版本、入口、守衛設定、Wiki 與選用工具狀態。
+
+```powershell
+python -B $installer install --target $demo --surface $surface --apply --format json
+python -B .agents\skills\codebase-wiki\scripts\doctor.py --root $demo
+Write-Output $demo
+```
+
+診斷會核對三個 Hook 的註冊、實際生效的寫入模式和升級指紋。請另行確認主機信任與 Hook 啟用狀態。設定守衛時，將 `mode` 寫在 `[wiki_guard]` 區段內。遇到錯誤可依[診斷說明](docs/operations/setup/README.md#唯讀診斷)排查。
+
+用選定的 Agent 開啟輸出的暫存目錄，在同一段對話依序操作。
+
+1. **預覽**　「請用 Interactive Ingest 分析 `src/task_tracker/` 的建立和完成流程，先摘要，等我確認再寫入。」
+2. **確認**　核對空標題及重複完成分支後回覆「確認寫入並同步索引」。檢查 `wiki/index.md` 有新連結、`wiki/log.md` 只多一筆 ingest。
+3. **查詢**　「先查 Wiki，任務已完成時再次完成會發生什麼事？附來源，不寫檔。」應能找到拒絕重複完成的規則。
+4. **增量更新與檢查**　「只補充 `config/` 內的預設期限和上限，先預覽差異。」確認後再要求「執行唯讀 Lint，列出缺口與需人工確認事項」。
+
+### 三種常見用法
+
+| 情境 | 可直接使用的請求 |
+| --- | --- |
+| 大型專案 | 先列出目前入口，針對訂單模組做分批 Ingest，列出未讀檔案與剩餘範圍。 |
+| 新成員上手 | 先讀 Wiki，說明建立訂單到出貨的呼叫順序，標出還缺證據的步驟。 |
+| BA／SA 交接 | 依已確認的流程整理 BA，再從需求追到 SA 的介面與驗收條件，保留待確認問題。 |
+
+### 安裝 GitHub Copilot surface
+
+先預覽，再明確套用：
+
+```powershell
+python .agents\skills\codebase-wiki\scripts\install-framework.py install --target C:\path\to\your-repo --surface copilot --guard-mode wiki-only --format json
+python .agents\skills\codebase-wiki\scripts\install-framework.py install --target C:\path\to\your-repo --surface copilot --guard-mode wiki-only --apply --format json
+```
+
+### 安裝 OpenAI Codex surface
+
+```powershell
+python .agents\skills\codebase-wiki\scripts\install-framework.py install --target C:\path\to\your-repo --surface codex --guard-mode wiki-only --format json
+python .agents\skills\codebase-wiki\scripts\install-framework.py install --target C:\path\to\your-repo --surface codex --guard-mode wiki-only --apply --format json
+```
+
+安裝器將僅本機變更列為 `preserved`。有既有基準時，雙方變更若已一致，只推進基準。
+結果相異才列為 `conflicts`。Root instructions 只更新 managed marker block。
+完整安裝、升級與排錯說明請看 [安裝手冊](docs/operations/setup/README.md)。
+
+Installer 只發佈 `.agents/skills/codebase-wiki/`；同一工作目錄中的其他 Skills
+不會外帶。`upgrade` 只同步 framework surface，既有 `wiki/` 保持不變。
+
+### Interactive Wiki visualizations
+
+When a user explicitly requests a diagram, Codebase LLM Wiki uses the pinned Archify v3.2.0 bundle to create one of ten native diagram types. The shared workflow records editable JSON, evidence-to-element mappings, original validation receipts, and an immutable HTML run under `wiki/visualizations/`; a stable Synthesis page links the latest run. Publishing requires Archify validate, deliver, strict check, and browser-check to pass, followed by a snapshot-checked Wiki transaction. No package installation or update download is needed.
+
+### tgrep 來源探索
+
+Windows x64 的 Ingest 與 Code Archaeology 可使用共用 wrapper：
+
+```powershell
+python .agents\skills\codebase-wiki\scripts\tgrep-search.py `
+  --root . --path src --fixed --files-only --pattern "PaymentService"
+```
+
+Wrapper 只執行搜尋，不建立 `index` 或 `serve`；有既有 tgrep index/server 時可直接使用，
+否則由 tgrep full scan。索引可能落後於檔案變更，需使用 `--no-index` 並直接重新讀 source
+才能確認最新證據。`Query` 不使用 tgrep，仍遵守 Wiki-first 與無 CLI fallback 契約。
+手動建立 index/server 時，請將 `.tgrep/` 保持在 target repo 的 Git ignore 中。
+
+---
+
 ## 資源與寫入一致性
 
 本機 Git 證據使用 `offline-git.py`，預設 30 秒／8 MiB，缺物件保持缺口，不會 lazy fetch。
@@ -29,10 +120,11 @@ Scanner 保留完整安全來源列舉，輸入預算超限標為 blocked；Note
 
 ## 目錄
 
+- [快速開始](#快速開始)
+- [十分鐘試用](#十分鐘試用)
 - [專案結構](#專案結構)
 - [核心組成](#核心組成)
 - [主要特色](#主要特色)
-- [快速開始](#快速開始)
 - [版本與下載](#版本與下載)
 - [操作方式](#操作方式)
 - [E2E 驗證樣例](#e2e-驗證樣例)
@@ -154,59 +246,6 @@ Copilot prompt files 是 VS Code 本機 Agent 入口，不是 GitHub Copilot cod
 
 ---
 
-## 快速開始
-
-### 前置需求
-
-- Git
-- Python 3.11+
-- GitHub Copilot Chat 或 OpenAI Codex，依使用入口選擇
-
-Windows x64 的 Skill 內含 tgrep 1.0.5；tgrep 是選用的來源探索加速器，不是必要的常駐服務。
-
-### 安裝 GitHub Copilot surface
-
-先預覽，再明確套用：
-
-```powershell
-python .agents\skills\codebase-wiki\scripts\install-framework.py install --target C:\path\to\your-repo --surface copilot --guard-mode wiki-only --format json
-python .agents\skills\codebase-wiki\scripts\install-framework.py install --target C:\path\to\your-repo --surface copilot --guard-mode wiki-only --apply --format json
-```
-
-### 安裝 OpenAI Codex surface
-
-```powershell
-python .agents\skills\codebase-wiki\scripts\install-framework.py install --target C:\path\to\your-repo --surface codex --guard-mode wiki-only --format json
-python .agents\skills\codebase-wiki\scripts\install-framework.py install --target C:\path\to\your-repo --surface codex --guard-mode wiki-only --apply --format json
-```
-
-安裝器會把 user-only 變更列為 `preserved`，只在同一受管內容同時有 upstream 與
-local 變更時回報 `conflicts`。Root instructions 只更新 managed marker block。
-完整安裝、升級與排錯說明請看 [安裝手冊](docs/operations/setup/README.md)。
-
-Installer 只發佈 `.agents/skills/codebase-wiki/`；同一工作目錄中的其他 Skills
-不會外帶。`upgrade` 只同步 framework surface，既有 `wiki/` 保持不變。
-
-### Interactive Wiki visualizations
-
-When a user explicitly requests a diagram, Codebase LLM Wiki uses the pinned Archify v3.2.0 bundle to create one of ten native diagram types. The shared workflow records editable JSON, evidence-to-element mappings, original validation receipts, and an immutable HTML run under `wiki/visualizations/`; a stable Synthesis page links the latest run. Publishing requires Archify validate, deliver, strict check, and browser-check to pass, followed by a snapshot-checked Wiki transaction. No package installation or update download is needed.
-
-### tgrep 來源探索
-
-Windows x64 的 Ingest 與 Code Archaeology 可使用共用 wrapper：
-
-```powershell
-python .agents\skills\codebase-wiki\scripts\tgrep-search.py `
-  --root . --path src --fixed --files-only --pattern "PaymentService"
-```
-
-Wrapper 只執行搜尋，不建立 `index` 或 `serve`；有既有 tgrep index/server 時可直接使用，
-否則由 tgrep full scan。索引可能落後於檔案變更，需使用 `--no-index` 並直接重新讀 source
-才能確認最新證據。`Query` 不使用 tgrep，仍遵守 Wiki-first 與無 CLI fallback 契約。
-手動建立 index/server 時，請將 `.tgrep/` 保持在 target repo 的 Git ignore 中。
-
----
-
 ## 版本與下載
 
 產品版號唯一來源是根目錄的 `VERSION`。Installer 會把目前版本保存到目標 Repo 的
@@ -260,6 +299,7 @@ Codex 的 hooks、recipes 與排錯方式保留在可獨立安裝的 [Codex.md](
 
 對目前程式做靜態健檢，可輸入「對訂單入口做程式健檢，只回報」。
 要建立本機 NotebookLM 來源包，可輸入「預覽全專案的 NotebookLM 現況 BA／SA 匯出」。
+PDF、Word 和 Excel 文件會列為未解析的資料，若要納入分析請提供 UTF-8 文字版本。必要文字來源無法讀取或超過掃描預算時，匯出會停止並保留原有來源包。
 兩者的授權與產物見[工作流手冊](docs/product/workflows/README.md)。
 
 ---
@@ -273,8 +313,8 @@ Git commit 意圖與 diff、待確認技術條件與政策、上游防護及動�
 目標程式。持久化報告可用 `validate-code-audit.py` 檢查摘要計數、finding IDs、來源與 Git history
 欄位是否一致，也會在 `audit_report_version: 4` 報告中依 `scan_profile` 重跑 shared scanner，驗證
 scanner snapshot、完整逐檔處置、category／disposition、功能／入口關聯與重跑計數；它不執行 target
-code，也不是外部分析器。沒有版本標記的既有報告維持 legacy 驗證相容性，缺少 `scan_profile` 的既有
-v3 報告仍可依舊契約驗證；新一輪 Audit 才升級為 v4。
+code，也不是外部分析器。沒有版本標記的既有報告維持 legacy 驗證相容性，v3、v4 都必須提供 `scan_profile`。
+缺少設定時應核對原始範圍、重新掃描及驗證，重跑 Audit 時採用 v4。
 
 為避免把框架檔案寫進版本化樣例，請先複製樣例到暫存目錄，再安裝任一 surface。完整步驟與預期結果請看 [samples/README.md](samples/README.md)。
 

@@ -33,6 +33,41 @@ PATCH_FILE_PATTERN = re.compile(
 DRIVE_PATH_PATTERN = re.compile(r"^[A-Za-z]:")
 
 
+def parse_guard_config(text: str) -> tuple[dict[str, Any], str]:
+    """Parse the whole TOML file, preserving the original section-based permissions."""
+    import tomllib
+
+    values = tomllib.loads(text)
+    table = values.get("wiki_guard")
+    declared = table.get("mode") if isinstance(table, dict) else None
+    if declared not in ("target", "wiki-only", "coexist", "framework"):
+        raise ValueError("missing or invalid [wiki_guard] mode")
+
+    # A dotted key is valid TOML but never granted writes in older guards.
+    # Require a literal mode in the section and confirm it is a real TOML key,
+    # not a matching line inside a multiline string.
+    section = ""
+    lines = text.splitlines(keepends=True)
+    for index, raw in enumerate(lines):
+        line = raw.partition("#")[0].strip()
+        if line.startswith("[") and line.endswith("]"):
+            section = line[1:-1].strip()
+            continue
+        if section != "wiki_guard":
+            continue
+        key, _, value = line.partition("=")
+        if key.strip().strip("\"'") != "mode" or value.strip().strip("\"'") != declared:
+            continue
+        try:
+            before = tomllib.loads("".join(lines[:index])).get("wiki_guard")
+            after = tomllib.loads("".join(lines[:index + 1])).get("wiki_guard")
+        except tomllib.TOMLDecodeError:
+            continue
+        if isinstance(before, dict) and "mode" not in before and after.get("mode") == declared:
+            return values, "wiki-only" if declared == "target" else declared
+    raise ValueError("use a literal mode setting under [wiki_guard] instead of dotted keys")
+
+
 def configure_stdio() -> None:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):

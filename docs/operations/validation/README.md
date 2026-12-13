@@ -20,6 +20,18 @@ Copilot runtime 不可用時，狀態固定停在 `static-compatible / runtime-u
 相應 host/runtime 的 `runtime-verified`。
 任何未來 host UAT 任一 run 失敗時不得取多數決；修復後須重新取得該情境完整 3/3。
 
+## 跨平台抽驗
+
+在 Windows 以外的 Linux 或 macOS 工作副本也可執行下列命令。記錄作業系統、Python 版本、來源版本和結果，與 Windows CI 分開存放。
+
+```sh
+python3 -X utf8 -B -m unittest -v tests.installer.test_doctor tests.notebooklm.test_project_scanner.ProjectScannerTests.test_colliding_ids tests.notebooklm.test_export_notebooklm.NotebookLMExporterTests.test_unreadable_source_blocks_even_if_discovery_matches tests.notebooklm.test_export_notebooklm.NotebookLMExporterTests.test_unreadable_source_under_linked_temp_parent tests.installer.test_install_framework.FrameworkInstallerTests.test_atomic_install_recovers_after_process_kill tests.wiki.test_wiki_lint.WikiLintTests.test_custom_index_is_read_only tests.wiki.test_wiki_lint.WikiLintTests.test_rebuild_canonical_index_from_relative_paths tests.wiki.test_wiki_lint.WikiLintTests.test_index_checks_first_component_before_parent_navigation tests.wiki.test_wiki_lint.WikiLintTests.test_index_rejects_traversed_link_even_before_parent
+```
+
+兩個 adapter 各自在暫存的 Task Tracker 驗證預覽、套用、升級、唯讀診斷和設定漂移。另驗證入口識別碼、未讀來源、復原及自訂索引路徑。以符號連結模擬暫存目錄上層的別名時，記錄為等效路徑測試，與 macOS 原生執行分開列示。Linux 的 Codex Hook 測試需要 shell 能找到 `python`，可使用暫存虛擬環境。這些測試不會啟動 Agent host。五項互動驗收的證據格式見 [樣例](../../../samples/README.md)。
+
+測試會直接從隔離目標啟動已安裝的 Doctor，確認缺少 Hook 共用模組、Wiki 寫入核心或必要指紋時仍會回報 JSON 錯誤，並比對診斷前後的檔案雜湊。索引測試從不同工作目錄寫入標準 `wiki`，驗證人工內容、單筆日誌及路徑中的連結。模擬連結與實際檔案系統測試分開記錄。若 Windows junction 或權限繼承測試受阻，請在同一環境分別重跑基準與候選版本，保留失敗或略過的原因。
+
 ## v0.7.1 歷史驗收
 
 v0.7.1 的來源 commit `7df56c9148293751f3f097e00e3dcf69ac169897` 通過完整設定 CI 矩陣；

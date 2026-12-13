@@ -10,9 +10,9 @@ notebooklm_role: business
 notebooklm_terms: [discovery ID, readiness preflight, preflight ID, 一次確認, ready to export]
 sources:
   - .agents/skills/codebase-wiki/references/notebooklm-export-workflow.md
-source_digest: sha256:8d30e703cd81a4c20627fbf703027b42dbf7899ba37d75cdf07cfdfbf480f63c
+source_digest: sha256:750710f4c84b682b7bc5e268788dbb569989ec1e45d94b234a7079ab28fa4efd
 derived_from: ["[[notebooklm-ba-knowledge-export]]"]
-last_updated: 2026-09-19
+last_updated: 2026-12-13
 tags: [business-rule, notebooklm, readiness]
 status: active
 ---

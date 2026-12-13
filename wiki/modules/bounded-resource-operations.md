@@ -17,9 +17,13 @@ sources:
   - tests/notebooklm/test_preflight_snapshot.py
   - tools/benchmark_resources.py
   - docs/operations/validation/resource-benchmark.json
-source_digest: "sha256:348a2421698901a6e7cd3ea460e0b5b67fc839d7b7081482852a5d00ea379e17"
+  - .agents/skills/codebase-wiki/scripts/transaction_io.py
+  - .agents/skills/codebase-wiki/scripts/notebooklm_inventory.py
+  - .agents/skills/codebase-wiki/scripts/rebuild-index.py
+  - .agents/skills/codebase-wiki/scripts/frontmatter.py
+source_digest: "sha256:b8bef14cb3c592bcfa33123f433b22775d26f79ca6701844db4d1ad6dd25deb2"
 derived_from: ["[[system-architecture]]", "[[wiki-quality-and-provenance]]"]
-last_updated: 2026-12-04
+last_updated: 2026-12-13
 tags: [module, resource, concurrency, offline, provenance]
 status: active
 ---
@@ -34,6 +38,8 @@ status: active
 - 來源從 8 KiB 起讀，完整 chunk 才倍增至最多 1 MiB；尾端使用小額 EOF probe，單輪 hash／UTF-8 decode 不重開檔。單檔／整輪預設 64／256 MiB；整輪計入 binary、無效 UTF-8、單檔超限與 I/O 失敗前已讀 bytes，不使用有隱藏 read-ahead 的 buffered stream。耗盡後繼續 discovery，但不再開啟後續來源並留下 total-budget gap。恰好用滿額度只在當下 regular-file position／size 證明 EOF 時接受；無法證明則保留 blocked。NotebookLM 同輪共用 source text／SHA、Wiki text／frontmatter，最終 apply 保留完整 discovery、Wiki 與設定漂移檢查。
 - `wiki-write.py` 以全 Wiki snapshot、OS lock 及 compare-and-swap 提交頁面、index 與一筆 log。既有日誌正文保持原 bytes，僅更新 frontmatter date 並追加操作。備妥寫入時核對原始檔案雜湊，寫入 journal 前重查完整快照。索引採標準路徑，日誌經追加紀錄產生。提交或復原完成後先移除 journal，再清理暫存。
 - `rebuild-index.py --stdout` 只渲染；預設寫入也透過 writer 並記錄 update。其他 Shell／編輯器寫入必須遵守共同流程；helper 不承諾未上鎖讀者的隔離。
+
+`rebuild-index.py` 只允許寫入沒有連結別名的標準 `wiki` 目錄。索引寫入與 Doctor 共用 `checked_directory()`，會先取得保留 `..` 的絕對路徑，逐層檢查後才解析實際位置。從兄弟目錄執行 `../wiki` 可寫入，經過符號連結或 Windows junction 的 `link/../wiki` 則會在交易開始前被拒絕。自訂目錄保留 `--stdout` 和 `--check`。安裝和匯出共用 `transaction_io.py` 的鎖、雜湊與日誌寫入，各自檢查復原條件。Wiki 仍沿用完整快照交易。
 
 ## 檢查與結果
 

@@ -7,6 +7,12 @@ and SA documents derived from the full safe codebase.
 Schema v6 uses knowledge contract `codebase-ba-sa-v1` and retrieval contract
 `codebase-ba-sa-retrieval-v1`.
 
+Both preflight formats expose the discovery and preflight IDs. Any source
+`read_issues` (including invalid UTF-8 or a read budget failure) makes coverage
+partial and blocks apply even when both IDs match. Fix the cause and repeat
+discovery and analysis for a changed snapshot. A truncated excluded-directory
+summary only limits metadata and remains a warning.
+
 ## Scope and authorization
 
 Raw source code, configuration, behavioral tests, schemas, and project docs are
@@ -49,9 +55,15 @@ as `business_source_paths`. These are business-owned requirements, process
 definitions, decision tables, or acceptance specifications. They may opt
 selected text into the scan from dev-tooling scope, but never override
 secret, binary/generated/dependency, configured exclusion, Wiki, output, or
-symlink/reparse safety boundaries. PDF, Word,
-and Excel are not parsed in v1;
-record them as explicit knowledge gaps.
+symlink/reparse safety boundaries. PDF (`.pdf`), Word (`.doc`, `.docx`, `.docm`)
+and Excel (`.xls`, `.xlsx`, `.xlsm`, `.xlsb`) are excluded before opening a file,
+regardless of case. The inventory and preview identify this knowledge gap.
+Provide UTF-8 text for analysis. Such an exclusion does not consume the read
+budget or create a blocking `read_issues` entry. An inventory change can still
+require a fresh discovery ID. Export freshness checks skip those formats even
+when a Wiki source directory contains them. Standalone Wiki checks retain their
+normal file set. For a shared source digest, cite the supported text files or a
+text-only directory and refresh the digest after reviewing source changes.
 
 Exclude dependency and generated directories, binaries, credentials/secrets,
 the Wiki, export output, and installed Codebase LLM Wiki adapter/schema files.

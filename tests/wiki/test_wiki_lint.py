@@ -9,7 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import chdir, redirect_stderr, redirect_stdout
 from unittest import mock
 
 
@@ -52,6 +52,81 @@ def page(title: str, page_type: str, body: str = "") -> str:
 
 
 class WikiLintTests(unittest.TestCase):
+    def test_rebuild_canonical_index_from_relative_paths(self) -> None:
+        for cwd, relative in ((".", "wiki"), (".", "./wiki"), (".", "wiki/../wiki"),
+                              (".", "tests/../wiki"), ("tests", "../wiki")):
+            with self.subTest(cwd=cwd, relative=relative), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory).resolve()
+                (root / "tests").mkdir()
+                wiki = root / "wiki"
+                wiki.mkdir()
+                (wiki / "orders.md").write_text(page("Orders", "module"), encoding="utf-8")
+                index = wiki / "index.md"
+                notes = f"Intro\n{REBUILD.MANAGED_START}\nold\n{REBUILD.MANAGED_END}\nTeam notes"
+                index.write_text(page("Index", "index", notes), encoding="utf-8")
+                run = subprocess.run([sys.executable, "-B", str(SCRIPTS / "rebuild-index.py"), relative],
+                                     cwd=root / cwd, capture_output=True, text=True, encoding="utf-8")
+                self.assertEqual(run.returncode, 0, run.stderr)
+                text = index.read_text(encoding="utf-8")
+                for expected in ("Intro", "[[orders]]", "Team notes"):
+                    self.assertIn(expected, text)
+                log = (wiki / "log.md").read_text(encoding="utf-8")
+                self.assertEqual(log.count("] update | Rebuild managed Wiki index"), 1)
+                self.assertFalse((root / "tests/wiki").exists())
+
+    def test_index_checks_first_component_before_parent_navigation(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            (root / "wiki").mkdir()
+            (root / "alias").mkdir()
+            with chdir(root), mock.patch.object(frontmatter, "is_reparse_point",
+                                                side_effect=lambda p: p == root / "alias") as check:
+                with redirect_stderr(io.StringIO()):
+                    self.assertEqual(REBUILD.main(["missing/wiki"]), 1)
+                    for path in ("alias/../wiki", "alias/missing/wiki"):
+                        with self.subTest(path=path):
+                            check.reset_mock()
+                            self.assertEqual(REBUILD.main([path]), 2)
+                            check.assert_any_call(root / "alias")
+            self.assertFalse((root / ".codebase-wiki-write.lock").exists())
+            self.assertEqual(list((root / "wiki").iterdir()), [])
+
+    def test_index_rejects_traversed_link_even_before_parent(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            wiki = root / "wiki"
+            wiki.mkdir()
+            index = wiki / "index.md"
+            index.write_bytes(b"keep me")
+            try:
+                create_directory_reparse_point(root / "alias", wiki)
+            except (OSError, NotImplementedError) as exc:
+                self.skipTest(f"directory reparse point unavailable: {exc}")
+            run = subprocess.run([sys.executable, "-B", str(SCRIPTS / "rebuild-index.py"), "alias/../wiki"],
+                                 cwd=root, capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(run.returncode, 2, run.stderr)
+            self.assertEqual(index.read_bytes(), b"keep me")
+            self.assertFalse((wiki / "log.md").exists())
+            self.assertFalse((root / ".codebase-wiki-write.lock").exists())
+
+    def test_custom_index_is_read_only(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            canonical = root / "wiki"
+            canonical.mkdir()
+            index = canonical / "index.md"
+            index.write_bytes(b"personal index")
+            other = root / "other"
+            other.mkdir()
+            (other / "index.md").write_text(page("Other", "index"), encoding="utf-8")
+            with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                self.assertEqual(0, REBUILD.main([str(other), "--stdout"]))
+                self.assertIn(REBUILD.main([str(other), "--check"]), (0, 1))
+                self.assertEqual(2, REBUILD.main([str(other)]))
+            self.assertEqual(b"personal index", index.read_bytes())
+            self.assertFalse((canonical / "log.md").exists())
+            self.assertFalse((root / ".codebase-wiki-write.lock").exists())
+
     def test_business_requirement_process_and_rule_frontmatter_and_index_sections(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             wiki = Path(directory) / "wiki"
@@ -616,7 +691,7 @@ notebooklm_terms: [cancel order, acceptance]
 
     def test_rebuild_index_rejects_reparse_tree_before_writing(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
-            wiki = Path(directory) / "wiki"
+            wiki = Path(directory).resolve() / "wiki"
             wiki.mkdir()
             index = wiki / "index.md"
             index.write_text(page("Index", "index"), encoding="utf-8")

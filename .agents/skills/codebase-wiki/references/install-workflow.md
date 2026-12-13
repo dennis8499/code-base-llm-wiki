@@ -7,7 +7,18 @@
    The managed `AGENTS.md` block preserves local instructions outside the block. The legacy `.codebase-wiki/` directory is reported as obsolete for review.
 5. Verify the chosen adapter and Wiki from the target root.
 
+When both managed fingerprints converge against a known baseline, advance only the state.
+Divergent edits block the entire apply. Recovery checks the full before and after hashes,
+including text outside managed markers, before undoing any active transaction. Preserve
+files, journal, stage and backups for manual review on conflicts or active v1 journals.
+
 ## Verify an installed target
+
+Run `python -B .agents/skills/codebase-wiki/scripts/doctor.py --root . --format json` for read-only diagnostics. Exit 1 indicates warnings and 2 indicates errors. Verify host trust separately.
+
+Doctor checks the installed upstream fingerprint map, three event registrations and the effective guard mode without running the target hooks. Local edits are allowed. Upgrades do not require starter Wiki fingerprints. For malformed enum values, read `frontmatter` details for the page and field. Standalone targets use filesystem checks, including inside a parent repository. Ordinary `..` navigation is supported without crossing links.
+
+Doctor requires both `wiki-write.py` and `wiki_transaction.py`. For installed targets it checks their upstream fingerprint entries too. It checks the Hook files before loading its own `hooks/common.py`. A missing helper produces an adapter error with exit code 2, including when running the installed Doctor itself. Use the indicated file path to preview an upgrade from a complete package. Doctor does not run the target writer or repair files.
 
 Check `AGENTS.md`, `.agents/skills/codebase-wiki/SKILL.md` and `wiki/`. Codex also has `Codex.md` and `.codex/hooks.json`.
 Copilot has `.github/copilot-instructions.md`, `.github/prompts/` and `.github/hooks/`.

@@ -13,9 +13,19 @@ sources:
   - .agents/skills/codebase-wiki/assets/notebooklm.toml
   - .github/prompts/export-notebooklm.prompt.md
   - tests/notebooklm/test_export_notebooklm.py
-source_digest: "sha256:34013de75d1a812d36e2d17e731239ece1d5977213cdc15df0207ee38fdbf778"
+  - .agents/skills/codebase-wiki/scripts/notebooklm_analysis.py
+  - .agents/skills/codebase-wiki/scripts/notebooklm_documents.py
+  - .agents/skills/codebase-wiki/scripts/notebooklm_dlp.py
+  - .agents/skills/codebase-wiki/scripts/notebooklm_settings.py
+  - .agents/skills/codebase-wiki/scripts/notebooklm_models.py
+  - .agents/skills/codebase-wiki/scripts/notebooklm_pack.py
+  - .agents/skills/codebase-wiki/scripts/notebooklm_output.py
+  - .agents/skills/codebase-wiki/scripts/notebooklm_identity.py
+  - .agents/skills/codebase-wiki/scripts/notebooklm_inventory.py
+  - .agents/skills/codebase-wiki/scripts/transaction_io.py
+source_digest: "sha256:2607dfe2d9271627c24947660e8af58d69ece097a8ff2c4cafb12518e37d9b60"
 derived_from: ["[[notebooklm-ba-knowledge-export]]", "[[system-architecture]]", "[[wiki-quality-and-provenance]]", "[[business-analysis]]"]
-last_updated: 2026-12-10
+last_updated: 2026-12-13
 tags: [module, notebooklm, exporter, ba-first, traceability]
 status: active
 ---
@@ -31,6 +41,14 @@ Discovery identity 排除 generated Git metadata；相同來源在一般 clone �
 離線 source pack。Audience 是 `business-and-system-analyst`，knowledge contract 是
 `codebase-ba-sa-v1`，retrieval contract 是 `codebase-ba-sa-retrieval-v1`。它不呼叫
 NotebookLM API、不修改 raw sources，也不 materialize raw evidence 或技術頁。
+
+## 模組與失敗條件
+
+`notebooklm_exporter.py` 保留匯入與 CLI 入口，預檢和套用共用同一次分析。`notebooklm_settings`、`notebooklm_models` 與 `notebooklm_identity` 管理設定、契約及兩個確認識別碼。`notebooklm_inventory` 委託 `project_scanner.py` 走訪及讀取來源。`notebooklm_analysis` 核對需求、流程和文件配對，`notebooklm_documents` 呈現文件及核對來源完整性。`notebooklm_dlp` 負責遮罩，`notebooklm_pack` 規劃容量與對應，`notebooklm_output` 管理交付檔和交易。
+
+文字盤點在開檔前排除 PDF、Word 及 Excel。預檢會提示未解析文件，必要時應提供 UTF-8 文字版。一般盤點與指定來源共用此規則，排除項不計入讀取錯誤。匯出檢查頁面摘要時略過這類文件。獨立 Wiki 檢查保留原有摘要範圍，建議直接引用可分析文字或純文字目錄。若檔案清單改變，仍須核對最新的發現識別碼。
+
+即使分析識別碼吻合，一般盤點和指定業務目錄的任何 `read_issues` 都會使覆蓋為 `partial`，保留舊 pack。修正讀取問題後重新預檢。已排除目錄的摘要截斷只提示統計限制。文字預檢與 JSON 均列出 Discovery ID 和 Preflight ID。
 
 ## 輸入分類
 

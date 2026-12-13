@@ -30,9 +30,9 @@ sources:
   - ".agents/skills/codebase-wiki/scripts/wiki-visualize.py"
   - ".agents/skills/codebase-wiki/vendor/archify-manifest.json"
   - ".agents/skills/codebase-wiki/bin/windows-x64/LICENSE.txt"
-source_digest: "sha256:5a4d7f3726c2ee1f8729785e8750537790628359b49936810c1569710eef992e"
+source_digest: "sha256:8dc3a47ef1d270cd264e816103dbdedb0fa2dc5f80dd464a44d53ffdb81da734"
 derived_from: ["[[overview]]", "[[platform-adapters-and-release]]"]
-last_updated: 2026-12-11
+last_updated: 2026-12-13
 tags: [guide, release, version, extension]
 status: active
 notebooklm_group: project-guides
@@ -89,6 +89,8 @@ v0.7.0 將 Archify v3.2.0 納入 Codex 與 Copilot 套件，並將 installer/cap
   `bundled_tools` release metadata aligned; the integration is limited to Ingest／Archaeology
   and remains independent from other user-facing operations. `code_audit` is an additive v6
   capability; it does not change the installer contract version or product version.
+
+`tools/release.py` 直接從根目錄 `VERSION` 產生兩個 ZIP 內的 Skill 版本檔。驗收時核對封包根目錄、Skill、manifest 和安裝後的版號。來源庫不再保留第二個手動版號。
 
 ## 發佈流程
 

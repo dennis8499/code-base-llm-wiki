@@ -38,6 +38,19 @@ def is_reparse_point(path: Path) -> bool:
     return bool(attributes & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400))
 
 
+def checked_directory(path: Path) -> Path:
+    """Reject links before folding parent navigation, including the first relative component."""
+    path = path.absolute()
+    current = Path(path.anchor)
+    for part in path.parts[1:]:
+        current = current.parent if part == ".." else current / part
+        if is_reparse_point(current):
+            raise ValueError(f"link boundary at {current}")
+        if not current.is_dir():
+            raise NotADirectoryError(f"directory not found: {current}")
+    return current.resolve(strict=True)
+
+
 def validate_regular_tree(root: Path) -> None:
     """Reject a directory tree containing links or Windows reparse points."""
 

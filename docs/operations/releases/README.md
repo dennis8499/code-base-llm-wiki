@@ -7,6 +7,8 @@
 `vX.Y.Z`。Installer 產生的 `.agents/skills/codebase-wiki/VERSION` 是目標 Repo
 的本地版本標記；`contract_version: 8` 則是獨立的 installer/API contract。
 
+兩個 surface 的 ZIP 都從根目錄版號產生唯一一份 Skill 版號檔。驗證時比對封包根目錄、Skill、manifest 及安裝後的版號。原始碼庫不維護第二個版號。新 Release 說明會明列 `static-compatible / runtime-unverified`，主機實測證據另列於驗收紀錄。
+
 本 Repo 採用 MIT License。`tools/release.py validate` 與 `build` 會在建立正式資產前
 驗證授權、版本與上游 attribution readiness。不得用參數或修改 fixture 以外的資料
 繞過此 gate。

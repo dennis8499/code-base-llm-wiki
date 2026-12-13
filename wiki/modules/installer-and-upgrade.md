@@ -22,9 +22,15 @@ sources:
   - ".gitattributes"
   - ".agents/skills/codebase-wiki/vendor/archify-manifest.json"
   - ".agents/skills/codebase-wiki/bin/windows-x64/LICENSE.txt"
-source_digest: "sha256:52daf4f3c40af434b5723925a3a274ad6dc82d3653daa66d697ad18f9be58362"
+  - .agents/skills/codebase-wiki/scripts/transaction_io.py
+  - .agents/skills/codebase-wiki/scripts/doctor.py
+  - .agents/skills/codebase-wiki/scripts/install_state.py
+  - tests/installer/test_doctor.py
+  - .agents/skills/codebase-wiki/scripts/wiki_transaction.py
+  - .agents/skills/codebase-wiki/scripts/wiki-write.py
+source_digest: "sha256:471f2e61d37882de86bab44aa110e63ee599784604ec8628724c7ce34cabcaba"
 derived_from: ["[[system-architecture]]"]
-last_updated: 2026-12-04
+last_updated: 2026-12-13
 tags: [module, installer, upgrade, atomicity]
 status: active
 ---
@@ -76,6 +82,16 @@ install-framework.py install|upgrade
 JSON contract version 為 8，包含 `managed`、`changes`、`preserved`、
 `conflicts` 與 `obsolete_paths`。沒有 `--apply` 時不修改目標 Repo；存在 conflict
 時即使指定 apply 也不套用。
+
+## 升級判斷與中斷復原
+
+已有安裝基準時，兩側若改到相同內容，只推進 `install-state.json`，包含指令區塊外的空白都保留。若結果相異，整批停止。套用時用完整檔案的 SHA-256 檢查漂移。內部交易日誌 v2 與安裝契約 v8 分開編號。
+
+中斷後再次套用時先核對全部目標、備份與暫存檔。復原只讀取一般檔案，替換或移除前再比對一次，若有新編輯就停止。已被編輯的檔案或毀損的備份會阻止復原，現場和日誌保留供比對。舊 v1 的 active 交易缺乏指紋，需人工處理。committed 交易只清理暫存資料。`doctor.py --root .` 可唯讀檢查安裝版本、選定入口和 Wiki。
+
+建立 Wiki 快照與提交異動都需要 `wiki-write.py` 和 `wiki_transaction.py`。Doctor 會檢查兩個檔案，在安裝目標另核對兩筆上游指紋。缺少任何一項會回報 `installation` 錯誤。實際的快照功能由隔離安裝測試驗證。
+
+升級基準由 `install_state.py` 核對。必要檔案的指紋缺失、類型或格式不符時會報錯。合法升級可略過起始 Wiki 的指紋，本機編輯仍以預覽判斷。診斷允許一般上層路徑，拒絕路徑中的連結，只有目標本身是 Git 工作樹根目錄時才查歷史。
 
 ## Archify bundle
 

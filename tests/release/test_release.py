@@ -66,7 +66,10 @@ def add_release_package_surfaces(root: Path) -> None:
         REPO_ROOT / ".agents/skills/codebase-wiki/scripts/wiki-visualize.py",
         skill / "scripts/wiki-visualize.py",
     )
-    for filename in ("bounded_process.py", "wiki_transaction.py", "frontmatter.py", "rebuild-index.py"):
+    for filename in (
+        "bounded_process.py", "install_state.py", "transaction_io.py", "wiki_transaction.py",
+        "frontmatter.py", "rebuild-index.py",
+    ):
         shutil.copyfile(
             REPO_ROOT / ".agents/skills/codebase-wiki/scripts" / filename,
             skill / "scripts" / filename,
@@ -272,6 +275,7 @@ class ReleaseTests(unittest.TestCase):
             )
             add_bundled_tgrep(source_root)
             add_release_package_surfaces(source_root)
+            (source_root / ".agents/skills/codebase-wiki/VERSION").write_bytes(b"0.0.1\n")
             payload = release.build_release(
                 output,
                 root=source_root,
@@ -353,7 +357,11 @@ class ReleaseTests(unittest.TestCase):
             for surface, names in zip_names_by_surface.items():
                 self.assertTrue(any(name.endswith(f"codebase-llm-wiki-{surface}-0.2.0/README.md") for name in names))
                 self.assertTrue(any(name.endswith("/AGENTS.md") for name in names))
-                self.assertTrue(any(name.endswith("/VERSION") for name in names))
+                prefix = f"codebase-llm-wiki-{surface}-{manifest['version']}/"
+                with zipfile.ZipFile(output / f"codebase-llm-wiki-{surface}.zip") as archive:
+                    for filepath in ("VERSION", ".agents/skills/codebase-wiki/VERSION"):
+                        self.assertEqual(1, names.count(prefix + filepath))
+                        self.assertEqual(manifest["version"], archive.read(prefix + filepath).decode().strip())
                 self.assertFalse(any("/docs/" in name for name in names))
                 self.assertFalse(any("/tests/" in name for name in names))
                 self.assertFalse(any("/wiki/" in name for name in names))
@@ -455,6 +463,7 @@ class ReleaseTests(unittest.TestCase):
                     check=False,
                 )
                 self.assertEqual(applied.returncode, 0, applied.stdout + applied.stderr)
+                self.assertEqual("0.2.0", (target / ".agents/skills/codebase-wiki/VERSION").read_text().strip())
                 local_note = target / "wiki/local-note.md"
                 local_note.write_text("keep me\n", encoding="utf-8")
                 upgraded = subprocess.run(

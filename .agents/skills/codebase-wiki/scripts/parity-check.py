@@ -11,6 +11,8 @@ import re
 import tomllib
 from typing import cast
 
+from adapter_checks import validate_hooks
+
 
 SKILL_ROOT = ".agents/skills/codebase-wiki"
 WORKFLOW_REFERENCES = {
@@ -101,8 +103,6 @@ EXPECTED_GROUPS = {
     "notebooklm_export": ["notebooklm_export"],
     "archaeology": ["archaeology"],
 }
-CANONICAL_HOOK_ROOT = ".agents/skills/codebase-wiki/scripts/hooks/"
-CODEX_SESSION_SOURCES = "startup|resume|clear|compact"
 REMOVED_ACTIVE_PATHS = (
     ".agents/skills/codebase-wiki/references/guide-workflow.md",
     ".agents/skills/codebase-wiki/assets/guide-template.md",
@@ -559,71 +559,17 @@ def main() -> int:
         if not path.is_file() or "](follow-up-actions.md)" not in path.read_text(encoding="utf-8"):
             issues.append(f"workflow must route follow-up previews to the shared contract: {name}")
 
-    for hook_name in ("wiki-session-init.py", "wiki-write-guard.py", "wiki-log-reminder.py"):
-        if not (root / CANONICAL_HOOK_ROOT / hook_name).is_file():
-            issues.append(f"missing canonical hook: {hook_name}")
     for legacy_root in (
         root / ".codex" / "hooks" / "scripts",
         root / ".github" / "hooks" / "scripts",
     ):
         if legacy_root.is_dir() and any(legacy_root.glob("*.py")):
             issues.append(f"legacy hook mirrors remain: {legacy_root.relative_to(root)}")
-    hook_configs = {
-        root / ".codex" / "hooks.json": "--platform codex",
-        root / ".github" / "hooks" / "wiki-session-init.json": "--platform copilot",
-        root / ".github" / "hooks" / "wiki-write-guard.json": "--platform copilot",
-        root / ".github" / "hooks" / "wiki-log-reminder.json": "--platform copilot",
-    }
-    for path, platform_argument in hook_configs.items():
-        text = path.read_text(encoding="utf-8") if path.is_file() else ""
-        if CANONICAL_HOOK_ROOT not in text.replace("\\", "/") or platform_argument not in text:
-            issues.append(f"hook config does not use canonical implementation: {path.relative_to(root)}")
-
-    codex_hooks_path = root / ".codex" / "hooks.json"
-    if codex_hooks_path.is_file():
+    for surface in ("codex", "copilot"):
         try:
-            codex_hooks = json.loads(codex_hooks_path.read_text(encoding="utf-8"))
-        except json.JSONDecodeError as exc:
-            issues.append(f"invalid Codex hooks JSON: {exc}")
-            codex_hooks = {}
-        for event_name in ("SessionStart", "PreToolUse", "PostToolUse"):
-            groups = codex_hooks.get("hooks", {}).get(event_name, [])
-            for group in groups:
-                for handler in group.get("hooks", []):
-                    command = handler.get("command", "")
-                    if not command.startswith('python "$(git rev-parse --show-toplevel'):
-                        issues.append(
-                            f"Codex {event_name} command must resolve the Git root"
-                        )
-                    if "2>/dev/null || pwd" not in command:
-                        issues.append(f"Codex {event_name} command must fall back to pwd")
-                    command_windows = handler.get("commandWindows", "")
-                    if not command_windows.startswith(
-                        "powershell.exe -NoProfile -NonInteractive -Command"
-                    ):
-                        issues.append(
-                            f"Codex {event_name} commandWindows must use the PowerShell wrapper"
-                        )
-                    for token in (
-                        "$wikiRoot",
-                        "git rev-parse --show-toplevel",
-                        "Get-Location",
-                        "Join-Path",
-                    ):
-                        if token not in command_windows:
-                            issues.append(
-                                f"Codex {event_name} commandWindows missing root resolver: {token}"
-                            )
-                    if CANONICAL_HOOK_ROOT not in command_windows.replace("\\", "/"):
-                        issues.append(
-                            f"Codex {event_name} commandWindows must use the canonical hook"
-                        )
-        session_groups = codex_hooks.get("hooks", {}).get("SessionStart", [])
-        session_matchers = {str(group.get("matcher", "")) for group in session_groups}
-        if CODEX_SESSION_SOURCES not in session_matchers:
-            issues.append(
-                "Codex SessionStart matcher must cover startup, resume, clear, and compact"
-            )
+            validate_hooks(root, surface)
+        except (OSError, ValueError) as exc:
+            issues.append(str(exc))
 
     config_path = root / ".codex" / "config.toml"
     try:

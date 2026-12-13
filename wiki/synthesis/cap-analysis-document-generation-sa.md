@@ -17,15 +17,15 @@ sources:
   - .agents/skills/codebase-wiki/references/system-design-workflow.md
   - .agents/skills/codebase-wiki/scripts/validate-frontmatter.py
   - tests/contracts/test_contracts.py
-source_digest: "sha256:24c2788bb009fd7b93af52565f110df50f5b06aa70ca57d7a16754a383da3822"
+source_digest: "sha256:f60ed0a0a9b83752be127ab811523cd02156eb5ba4ad960f7da8a90d0959c514"
 source_locators:
   - ".agents/skills/codebase-wiki/references/business-analysis-workflow.md:12"
   - ".agents/skills/codebase-wiki/references/system-analysis-workflow.md:13"
   - ".agents/skills/codebase-wiki/references/system-design-workflow.md:14"
-  - ".agents/skills/codebase-wiki/scripts/validate-frontmatter.py:113"
+  - ".agents/skills/codebase-wiki/scripts/validate-frontmatter.py:117"
   - "tests/contracts/test_contracts.py:1"
 derived_from: ["[[business-analysis-document]]", "[[system-analysis-document]]", "[[system-design-document]]", "[[cap-analysis-document-generation-ba]]"]
-last_updated: 2026-12-11
+last_updated: 2026-12-13
 tags: [synthesis, system-analysis, codebase-as-is, notebooklm]
 status: active
 ---
@@ -56,7 +56,7 @@ Codebase 未提供背景服務、資料庫、網路 API 或自動文件生成 ru
 - `.agents/skills/codebase-wiki/references/business-analysis-workflow.md:12`
 - `.agents/skills/codebase-wiki/references/system-analysis-workflow.md:13`
 - `.agents/skills/codebase-wiki/references/system-design-workflow.md:14`
-- `.agents/skills/codebase-wiki/scripts/validate-frontmatter.py:215`
+- `.agents/skills/codebase-wiki/scripts/validate-frontmatter.py:219`
 - `tests/contracts/test_contracts.py:1`
 
 ## 對應 BA

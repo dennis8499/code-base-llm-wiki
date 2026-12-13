@@ -2,7 +2,7 @@
 title: Wiki Index
 type: index
 sources: []
-last_updated: 2026-12-11
+last_updated: 2026-12-13
 tags: [index]
 status: active
 notebooklm_group: wiki-navigation
@@ -16,6 +16,8 @@ notebooklm_role: exclude
 > 標記外可保留人工導覽。
 
 ## 使用方式
+
+- 安裝或升級後先讀 [[installer-and-upgrade]]，使用 `doctor.py` 核對 Wiki 寫入核心、升級指紋和 [[platform-hooks-and-guards]] 的設定，再依 [[platform-adapters-and-release]] 區分工具檢查與主機驗收。
 
 - 查既有功能先讀相關 Wiki 頁。盤點目前完整功能或驗證一份既有需求文件時，依 [[platform-adapters-and-release]] 所述流程回到指定來源。
 
@@ -73,7 +75,7 @@ notebooklm_role: exclude
 | [[bounded-resource-operations]] | 以 bounded offline evidence、單輪快照及單一 writer/CAS 保護來源完整性、資源與人工 Wiki 內容 |
 | [[code-audit]] | 先用共用 scanner 盤點目前 Codebase 的功能與入口，再以完整呼叫路徑和定向 Git 歷史追查可證明缺陷，並保留逐功能、逐檔重跑狀態與覆蓋限制 |
 | [[development-specification]] | 保留歷史 Wiki 連結，記錄開發規格入口已移除及既有文件的保留方式 |
-| [[functional-exploration]] | ??????????????????????? |
+| [[functional-exploration]] | 依當前來源逐檔與逐入口盤點功能、流程、依賴及缺口 |
 | [[installer-and-upgrade]] | Installer v8 以 dry-run、套件完整性、受管區塊、指紋與原子寫入部署雙平台框架，包含 BA 驗證並保留既有 Wiki |
 | [[notebooklm-exporter]] | 以全專案 scanner、schema v6、discovery/readiness identity、BA／SA 配對、DLP 與原子輸出建立單一 Notebook source pack |
 | [[platform-adapters-and-release]] | Contract v8 以共用 Skill、Copilot adapters、Codex recipes、parity 與獨立套件提供雙平台框架和 BA 驗證 |

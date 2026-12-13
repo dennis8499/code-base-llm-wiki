@@ -291,6 +291,30 @@ def mismatched_function_entry_v2_report(head: str) -> str:
 
 
 class CodeAuditValidatorTests(unittest.TestCase):
+    def test_first_wiki_write(self) -> None:
+        from wiki_transaction import commit, snapshot
+        for fixture in (valid_v3_report, valid_v4_report):
+            with self.subTest(fixture=fixture.__name__), workspace_temp() as root:
+                (root / "src").mkdir()
+                (root / "wiki/synthesis").mkdir(parents=True)
+                (root / "src/service.py").write_text("def service():\n    return 1\n", encoding="utf-8")
+                head = self._init_git(root)
+                report = "wiki/synthesis/code-audit-all.md"
+                content = fixture(head, scanner_snapshot(root)).encode()
+                commit(root, {report: content, "wiki/index.md": b"[[code-audit-all]]\n"}, snapshot(root),
+                       log_append=b"## [2026-12-12] update | Save audit\n\n- Affected pages: [[index]], [[code-audit-all]]")
+                result = run_validator(root / report, root)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                (root / ".codebase-wiki-write.lock").unlink()
+                marker = b"## " + "入口覆蓋".encode()
+                row = b"| `.codebase-wiki-write.lock` | `binary_or_generated` | `excluded` | generated lock |\n\n"
+                self.assertIn(marker, content)
+                for extra, valid in ((row, True), (row.replace(b"excluded", b"included"), False),
+                                     (row.replace(b"write.lock", b"write.other"), False)):
+                    (root / report).write_bytes(content.replace(marker, extra + marker, 1))
+                    result = run_validator(root / report, root)
+                    self.assertEqual(result.returncode == 0, valid, result.stdout + result.stderr)
+
     def _init_git(self, root: Path) -> str:
         run_git(root, "init", "-q")
         run_git(root, "config", "user.name", "Code Audit Test")

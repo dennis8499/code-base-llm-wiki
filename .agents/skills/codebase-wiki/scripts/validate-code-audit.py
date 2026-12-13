@@ -706,7 +706,7 @@ def _scanner_bound_errors(
 ) -> list[str]:
     try:
         settings = load_scan_settings(repo_root, scan_profile)
-        scan = scan_project(repo_root, settings, ())
+        scan = scan_project(repo_root, settings)
     except (OSError, ScanError, UnicodeError) as exc:
         return [f"unable to rebuild scanner inventory: {exc}"]
 
@@ -735,6 +735,21 @@ def _scanner_bound_errors(
             "category": category,
             "kind": "excluded",
         }
+
+    # The first Wiki commit creates this persistent lock *after* the report
+    # was scanned. It is outside the snapshot. No other file is optional.
+    lock = ".codebase-wiki-write.lock"
+    expected_lock = expected_by_path.get(lock)
+    reported_lock = actual_by_path.get(lock)
+    if expected_lock is None or expected_lock == {"category": "binary_or_generated", "kind": "excluded"}:
+        if reported_lock is None or (
+            reported_lock["category"] == "binary_or_generated"
+            and reported_lock["disposition"] == "excluded"
+        ):
+            expected_by_path.pop(lock, None)
+            actual_by_path.pop(lock, None)
+        else:
+            errors.append(f"invalid generated lock disposition: {lock}")
 
     expected_paths = set(expected_by_path)
     actual_paths = set(actual_by_path)

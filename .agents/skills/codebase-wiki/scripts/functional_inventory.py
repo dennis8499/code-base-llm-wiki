@@ -27,7 +27,7 @@ def scan(root: Path, profile: str = 'target', exclude_paths: tuple[str, ...] = (
     settings = cli_settings(root, profile)
     if exclude_paths:
         settings = replace(settings, exclude_paths=settings.exclude_paths + exclude_paths)
-    inventory = scan_project(root, settings, ())
+    inventory = scan_project(root, settings)
     if exclude_paths:
         volatile = {'binary_or_generated', 'export_output', 'wiki_knowledge_layer'}
         def stable(rows):

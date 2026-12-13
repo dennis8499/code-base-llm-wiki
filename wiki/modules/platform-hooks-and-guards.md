@@ -10,9 +10,12 @@ sources:
   - .codex/hooks.json
   - .github/hooks/
   - tests/wiki/test_write_guard.py
-source_digest: sha256:113a9b0343f04437808e89fea4d968fffdf3edc5299b0c8e1314ac8cc17ebb41
+  - .agents/skills/codebase-wiki/scripts/adapter_checks.py
+  - .agents/skills/codebase-wiki/scripts/doctor.py
+  - tests/installer/test_doctor.py
+source_digest: sha256:885425223e2424d2be7f466d96eb8dfc8a73828baed2745d2b3d285c1b23dd3b
 derived_from: ["[[system-architecture]]"]
-last_updated: 2026-10-20
+last_updated: 2026-12-13
 tags: [module, hooks, guard, codex, copilot]
 status: active
 ---
@@ -26,6 +29,10 @@ status: active
 - PostToolUse 對 Wiki 變更產生 append-only log reminder audit。
 - 讓 Codex 與 Copilot 設定共同調用 `.agents/.../scripts/hooks/` 的唯一實作。
 
+## 註冊與診斷
+
+`adapter_checks.py` 核對工作階段開始、寫入前、寫入後三個事件，逐一檢查匹配條件、腳本與兩種系統命令。Doctor 和平台一致性檢查共用這些規則。兩者先確認目標具有完整的 Hook 檔案，再從工具所在目錄載入 `hooks/common.py` 的編輯工具清單與守衛設定解析函式。安裝版 Doctor 缺少共用檔案或無法匯入時，仍會在該平台的 JSON 檢查項目列出檔案及修復建議，退出碼為 2。檢查期間不執行專案提供的指令，主機是否信任工作區仍需另驗。
+
 ## Guard modes
 
 | Mode | 行為 |
@@ -34,8 +41,8 @@ status: active
 | `coexist` | 允許 Repo 內一般 coding edit，對非 Wiki path 回傳 audit context；不擴張任務授權 |
 | `framework` | 允許 Wiki、schema、adapters、docs、samples、tests、tools 與核准 root files |
 
-舊 `target` 設定會映射成 `wiki-only`。任何解析後位於 Repo 外的 path 在所有模式都
-被拒絕；Windows drive-qualified path 即使在非 Windows host 也會被拒絕。Codex
+守衛和 Doctor 共用完整 TOML 驗證。請在 `[wiki_guard]` 區段填入 `mode`。缺少值、重複鍵、無效格式及僅用點號宣告時採用 `wiki-only`，診斷會報錯。舊 `target` 設定會映射成 `wiki-only`。任何解析後位於 Repo 外的 path 在所有模式都
+被拒絕。Windows 可接受位於專案內的絕對路徑。Codex
 hook 以 session cwd 執行，所以 POSIX 與 Windows commands 都先用
 `git rev-parse --show-toplevel` 定位 Git root；若目標不是 Git Repo，只有從安裝
 root 啟動時才回退目前目錄。Windows wrapper 以 `Get-Location` 與 `Join-Path`

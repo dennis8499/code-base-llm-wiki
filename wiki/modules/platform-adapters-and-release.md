@@ -49,14 +49,23 @@ sources:
   - ".gitattributes"
   - ".agents/skills/codebase-wiki/vendor/archify-manifest.json"
   - ".agents/skills/codebase-wiki/bin/windows-x64/LICENSE.txt"
-source_digest: "sha256:9dbdb49b230e81887985444154f613a5d8198a95dfa2aeca2ef230ca5a9cccdb"
+  - .agents/skills/codebase-wiki/scripts/doctor.py
+source_digest: "sha256:99eddbf2730f8637ca4c84dda4ca46188ceeed92aafcad0e358d7bdcbf2752a0"
 derived_from: ["[[system-architecture]]"]
-last_updated: 2026-12-11
+last_updated: 2026-12-13
 tags: [module, adapters, validation, release, parity]
 status: active
 ---
 
 # 平台 Adapter 與 GitHub Release
+
+## 安裝診斷與交付證據
+
+發布測試需在隔離目錄解壓兩個平台的套件，再分別啟動安裝器。精簡測試副本也須包含 `install_state.py`，避免誤用框架工作區的升級指紋模組。
+
+`doctor.py` 在框架檢查雙平台，在目標專案依安裝狀態檢查單一入口、守衛、版本與 Wiki。退出碼 0、1、2 分別代表必要檢查正常、警告及錯誤。Node.js 與 tgrep 的確認範圍限於本機可用性或清單比對。
+
+兩個 ZIP 從根版本產生相同的 Skill 版號，詳見 [[release-and-update]]。Windows CI、跨平台暫存安裝驗證和主機實際對話的證據分開記錄，發布說明保留 `static-compatible / runtime-unverified`。
 
 ## 查詢、盤點與需求驗證
 

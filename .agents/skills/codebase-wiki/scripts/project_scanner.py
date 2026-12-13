@@ -26,6 +26,7 @@ from typing import Any, Iterable, Mapping, Sequence
 SCAN_SCHEMA_VERSION = 2
 SCAN_PROFILES = frozenset({"target", "framework"})
 DEFAULT_SCAN_PROFILE = "target"
+EXCLUDED_SUMMARY_ENTRY_LIMIT = 4096
 DEFAULT_OUTPUT_DIRECTORY = ".notebooklm"
 DEFAULT_SCAN_MAX_FILE_BYTES = 64 * 1024 * 1024
 DEFAULT_SCAN_MAX_TOTAL_BYTES = 256 * 1024 * 1024
@@ -96,6 +97,10 @@ DEFAULT_DEPENDENCY_PARTS = {
     ".yarn",
 }
 DEFAULT_TEST_PARTS = {"__tests__", "spec", "specs", "test", "tests"}
+TEST_CONFIG_NAMES = {
+    ".coveragerc", "jest.config.js", "jest.config.ts", "playwright.config.js",
+    "playwright.config.ts", "pytest.ini", "tox.ini",
+}
 DEFAULT_SENSITIVE_NAMES = {
     ".env",
     ".npmrc",
@@ -116,6 +121,11 @@ CI_FILENAMES = {
     "bitbucket-pipelines.yml",
     "jenkinsfile",
 }
+# The text-only inventory cannot parse these containers, even when every byte
+# happens to decode. Only apply this rule after the file boundary checks.
+UNSUPPORTED_DOCUMENT_SUFFIXES = frozenset({
+    ".pdf", ".doc", ".docx", ".docm", ".xls", ".xlsx", ".xlsm", ".xlsb",
+})
 DOCUMENTATION_EXTENSIONS = {".adoc", ".md", ".rst", ".txt"}
 DATA_EXTENSIONS = {".gql", ".graphql", ".prisma", ".proto", ".sql"}
 CONFIG_EXTENSIONS = {
@@ -230,7 +240,7 @@ def _is_test_file(relative: str) -> bool:
     name = path.name
     if set(path.parts) & DEFAULT_TEST_PARTS:
         return True
-    if name in {".coveragerc", "jest.config.js", "jest.config.ts", "playwright.config.js", "playwright.config.ts", "pytest.ini", "tox.ini"}:
+    if name in TEST_CONFIG_NAMES:
         return True
     stem = Path(name).stem
     return stem.startswith("test_") or stem.endswith("_test") or ".test." in name or ".spec." in name
@@ -399,6 +409,13 @@ def exclusion_reason(relative: str, settings: Any, *, business_override: bool = 
     return None
 
 
+def file_exclusion_reason(relative: str, settings: Any, *, business_override: bool = False) -> str | None:
+    reason = exclusion_reason(relative, settings, business_override=business_override)
+    if not reason and PurePosixPath(relative).suffix.lower() in UNSUPPORTED_DOCUMENT_SUFFIXES:
+        return "binary_or_unsupported_encoding"
+    return reason
+
+
 def classify_project_file(relative: str) -> str:
     path = PurePosixPath(relative.lower())
     if _is_test_file(relative):
@@ -424,7 +441,7 @@ def _bounded_excluded_root_summary(path: Path, relative: str, reason: str, *, bo
         "reason": reason,
         "kind": "directory",
         "pruned": True,
-        "entry_limit": 4096,
+        "entry_limit": EXCLUDED_SUMMARY_ENTRY_LIMIT,
         "observed_entries": 0,
         "observed_files": 0,
         "observed_directories": 0,
@@ -726,7 +743,7 @@ def read_source(path: Path, max_bytes: int, *, budget: SourceReadBudget | None =
     return "".join(chunks), digest.hexdigest(), size
 
 
-def scan_project(root: Path, settings: Any, pages: Sequence[Any] = (), *,
+def scan_project(root: Path, settings: Any, pages: Sequence[Any] | None = None, *,
                  source_texts: dict[str, str] | None = None) -> dict[str, Any]:
     root = Path(root).absolute()
     if not root.exists() or not root.is_dir():
@@ -757,7 +774,7 @@ def scan_project(root: Path, settings: Any, pages: Sequence[Any] = (), *,
             if business:
                 existing["category"] = "business_documentation"
             return
-        reason = exclusion_reason(relative, settings, business_override=business)
+        reason = file_exclusion_reason(relative, settings, business_override=business)
         if reason:
             excluded.append({"path": relative, "reason": reason})
             return
@@ -798,16 +815,6 @@ def scan_project(root: Path, settings: Any, pages: Sequence[Any] = (), *,
     ):
         add_file(path, relative)
 
-    for item in skipped:
-        if item.get("reason") == "unreadable" and not any(
-            issue.get("path") == item.get("path") for issue in read_issues
-        ):
-            read_issues.append({
-                "path": str(item.get("path", "")),
-                "reason": "unreadable",
-                "detail": "directory or source could not be read",
-            })
-
     business_sources = tuple(_settings_value(settings, "business_source_paths", ()))
     for source in business_sources:
         normalized_source = str(source).replace("\\", "/")
@@ -832,19 +839,43 @@ def scan_project(root: Path, settings: Any, pages: Sequence[Any] = (), *,
             add_file(path, relative, business=True)
         skipped.extend(business_skipped)
 
+    # Only an actual traversal failure is blocking. Metadata errors inside
+    # a pruned tree remain warnings unless a business override opens the tree.
+    failed_paths = {issue["path"] for issue in read_issues}
+    for item in skipped:
+        if item["reason"] == "unreadable" and item["path"] not in failed_paths:
+            failed_paths.add(item["path"])
+            read_issues.append({
+                "path": item["path"],
+                "reason": "unreadable",
+                "detail": "directory or source could not be read",
+            })
+
     included.sort(key=lambda item: item["path"])
     excluded.sort(key=lambda item: (item["path"], item["reason"]))
     excluded_roots.sort(key=lambda item: (item["path"], item["reason"]))
     skipped.sort(key=lambda item: (item["path"], item["reason"]))
     entrypoints.sort(key=lambda item: (item["path"], item["line"], item["kind"]))
 
-    rules, ledger_issues, coverage_schema_version = _coverage_rules(list(pages), root)
+    # The slug deliberately omits punctuation and extensions. Keep existing
+    # identifiers for singletons and disambiguate *all* members of each group.
+    counts = Counter(item["entrypoint_id"] for item in entrypoints)
+    for item in entrypoints:
+        key = item["entrypoint_id"]
+        if counts[key] > 1:
+            item["entrypoint_id"] = f"{key}-{sha256_bytes(item['path'].encode('utf-8'))}"
+
+    # None means inventory only. An explicit empty page set is a genuine
+    # attempt to evaluate coverage and must still report a missing ledger.
+    rules, ledger_issues, coverage_schema_version = (
+        _coverage_rules(pages, root) if pages is not None else ([], [], 0)
+    )
     exact_rules = {rule["path"]: rule for rule in reversed(rules) if not rule["prefix"]}
     prefix_rules = [rule for rule in rules if rule["prefix"]]
     dispositions: list[dict[str, Any]] = []
     uncovered: list[str] = []
     legacy_prefix_paths: list[str] = []
-    for item in included:
+    for item in (included if pages is not None else ()):
         rule = (exact_rules.get(item["path"]) or _coverage_match(item["path"], prefix_rules)
                 if coverage_schema_version >= 2 else _coverage_match(item["path"], rules))
         if rule is None:
@@ -949,7 +980,8 @@ def scan_project(root: Path, settings: Any, pages: Sequence[Any] = (), *,
         "coverage_dispositions": dispositions,
         "coverage_disposition_counts": dict(sorted(Counter(item["disposition"] for item in dispositions).items())),
         "coverage_ledger_issues": ledger_issues,
-        "coverage_schema_version": coverage_schema_version,
+        "coverage_evaluated": pages is not None,
+        "coverage_schema_version": coverage_schema_version if pages is not None else None,
         "legacy_prefix_paths": sorted(set(legacy_prefix_paths)),
         "analysis_gap_paths": [item["path"] for item in dispositions if item["disposition"] == "analysis-gap"],
         "uncovered_paths": sorted(set(uncovered)),
@@ -971,7 +1003,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--format", choices=("json", "text"), default="json")
     args = parser.parse_args(argv)
     try:
-        result = scan_project(args.root, cli_settings(args.root, args.profile), ())
+        result = scan_project(args.root, cli_settings(args.root, args.profile))
     except (OSError, ScanError, UnicodeError) as exc:
         payload = {"scan_schema_version": SCAN_SCHEMA_VERSION, "ok": False, "error": str(exc)}
         print(json.dumps(payload, ensure_ascii=False, indent=2))
@@ -980,6 +1012,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.format == "json":
         print(json.dumps(payload, ensure_ascii=False, indent=2))
     else:
+        print("coverage: not_evaluated")
         print(f"scan snapshot: {result['snapshot_id']}")
         print(f"included: {result['included_count']}; excluded: {result['excluded_count']}; entrypoints: {result['entrypoint_count']}")
     return 0

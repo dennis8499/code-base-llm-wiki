@@ -2,7 +2,7 @@
 title: Wiki Activity Log
 type: log
 sources: []
-last_updated: 2026-12-11
+last_updated: 2026-12-13
 tags: [log]
 status: active
 ---
@@ -1111,3 +1111,28 @@ Affected pages: [[codebase-functional-coverage]], [[index]]
 
 - 將發布規格限定在本庫，集中工作流斷言，並核對受影響來源的摘要。
 - Affected pages: [[cap-analysis-document-generation-sa]], [[codebase-functional-coverage]], [[index]], [[platform-adapters-and-release]], [[release-and-update]], [[system-analysis]]
+
+
+## [2026-12-13] update | 修正框架資料保護、掃描與交付驗證
+
+- 核對掃描入口、覆蓋狀態、未讀來源與第一次儲存稽核報告的規則。同步安裝復原、索引路徑、匯出模組、診斷及發行說明。
+- 複核逐檔需求歸屬、更新來源位置和摘要，保留使用者筆記與先前日誌。
+- Affected pages: [[archify-visualization]], [[ba-knowledge-precedes-traceability]], [[bounded-resource-operations]], [[cap-analysis-document-generation-sa]], [[cap-notebooklm-ba-functional-export-ba]], [[cap-notebooklm-ba-functional-export-sa]], [[code-audit]], [[codebase-functional-coverage]], [[development-specification]], [[framework-introduction]], [[functional-exploration]], [[index]], [[installer-and-upgrade]], [[notebooklm-ba-functional-export]], [[notebooklm-ba-knowledge-export]], [[notebooklm-export]], [[notebooklm-exporter]], [[overview]], [[platform-adapters-and-release]], [[readiness-preflight-required]], [[release-and-update]], [[system-analysis]], [[system-architecture]], [[system-design]], [[wiki-quality-and-provenance]]
+
+
+## [2026-12-13] update | 核對匯出排除規則、守衛及唯讀診斷
+
+- 更新 Hook 註冊、守衛有效模式、安裝基準、Wiki 欄位錯誤與專案根目錄的檢查說明。同步文件排除規則、來源摘要、需求歸屬與索引。
+- Affected pages: [[archify-visualization]], [[ba-knowledge-precedes-traceability]], [[bounded-resource-operations]], [[cap-analysis-document-generation-sa]], [[cap-notebooklm-ba-functional-export-ba]], [[cap-notebooklm-ba-functional-export-sa]], [[code-audit]], [[codebase-functional-coverage]], [[development-specification]], [[framework-introduction]], [[functional-exploration]], [[index]], [[installer-and-upgrade]], [[notebooklm-ba-functional-export]], [[notebooklm-ba-knowledge-export]], [[notebooklm-export]], [[notebooklm-exporter]], [[overview]], [[platform-adapters-and-release]], [[platform-hooks-and-guards]], [[readiness-preflight-required]], [[release-and-update]], [[system-architecture]], [[system-design]], [[wiki-quality-and-provenance]]
+
+
+## [2026-12-13] update | 補齊發布測試副本的安裝依賴
+
+- 精簡測試副本納入升級指紋模組，更新發布文件的來源摘要和驗收測試的逐檔追溯。
+- Affected pages: [[codebase-functional-coverage]], [[index]], [[platform-adapters-and-release]], [[release-and-update]]
+
+
+## [2026-12-13] update | 修正安裝依賴診斷與索引相對路徑
+
+- 缺少 Hook 共用模組時保留結構化診斷，補查 Wiki 交易核心與升級指紋。索引重建接受一般上層路徑，逐層拒絕連結。
+- Affected pages: [[bounded-resource-operations]], [[codebase-functional-coverage]], [[framework-introduction]], [[index]], [[installer-and-upgrade]], [[platform-adapters-and-release]], [[platform-hooks-and-guards]], [[release-and-update]], [[system-analysis]], [[wiki-quality-and-provenance]]

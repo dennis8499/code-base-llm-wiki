@@ -1,7 +1,7 @@
 ---
 title: Functional exploration
 type: module
-summary: ???????????????????????
+summary: 依當前來源逐檔與逐入口盤點功能、流程、依賴及缺口
 notebooklm_group: local-governance
 notebooklm_role: exclude
 sources:
@@ -9,8 +9,9 @@ sources:
   - .agents/skills/codebase-wiki/scripts/functional_inventory.py
   - .agents/skills/codebase-wiki/scripts/explore-functions.py
   - .agents/skills/codebase-wiki/capabilities.json
-source_digest: "sha256:bcac9d78d710bcee2156fb0cc0a9a470ca672b940a6bd14758f8801cc8e9e704"
-last_updated: 2026-11-01
+  - .agents/skills/codebase-wiki/scripts/project_scanner.py
+source_digest: "sha256:06ed9f081e4d7a8913ceb9fb14e75614c611493dae0bdee2d9946c4f2ebf54c8"
+last_updated: 2026-12-13
 tags: [functional-exploration, coverage]
 status: active
 ---
@@ -23,3 +24,5 @@ status: active
 
 預設不寫檔。明確要求保存才產生授權文件；一般 Query 維持 Wiki-first。
 與 [[code-audit]] 共用來源 scanner，功能探索負責現況能力盤點，audit 再追查缺陷。
+
+純盤點回傳 `coverage_evaluated=false`，無法推論有無 Wiki 覆蓋。匯出提供頁面清單後才核對 ledger。若標點、非拉丁字元或副檔名產生相同的入口 ID，該組全部加上含副檔名的相對路徑 SHA-256。其他入口保留原 ID。快照改變時要重新檢視功能報告、稽核、Ingest 和匯出確認範圍。

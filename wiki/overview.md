@@ -14,9 +14,9 @@ sources:
   - .agents/skills/codebase-wiki/scripts/validate-code-audit.py
   - tests/tgrep/test_tgrep_search.py
   - ".agents/skills/codebase-wiki/bin/windows-x64/LICENSE.txt"
-source_digest: "sha256:e6e20595a23e271bcc644308b50f84023b5b341fde86851b212c596d0fa233c8"
+source_digest: "sha256:cfdf69975d45f94973f4dd16e50eadb5fc7fd0b83ece074bb6408398fbb02135"
 derived_from: []
-last_updated: 2026-12-04
+last_updated: 2026-12-13
 tags: [framework, business-knowledge, wiki, notebooklm]
 status: active
 notebooklm_group: business-core

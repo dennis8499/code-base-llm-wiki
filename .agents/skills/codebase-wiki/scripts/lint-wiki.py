@@ -64,6 +64,7 @@ def lint_wiki(
     precomputed: dict[str, Any] | None = None,
     page_texts: dict[Path, str] | None = None,
     source_hashes: dict[Path, str] | None = None,
+    excluded_suffixes: frozenset[str] = frozenset(),
 ) -> dict[str, Any]:
     """Run Wiki checks, optionally disabling Git freshness/baseline checks."""
 
@@ -88,7 +89,8 @@ def lint_wiki(
 
     stale_results = (precomputed["stale"] if precomputed is not None
                      else stale.check_stale(wiki_dir, repo_root, use_git=use_git,
-                                            page_frontmatter=frontmatters, source_hashes=source_hashes))
+                                            page_frontmatter=frontmatters, source_hashes=source_hashes,
+                                            excluded_suffixes=excluded_suffixes))
     for item in stale_results["critical"]:
         page = str(item["page"])
         if "invalid_sources" in item:

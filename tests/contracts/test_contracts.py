@@ -784,16 +784,10 @@ class ContractTests(unittest.TestCase):
             with self.subTest(relative=relative):
                 self.assertFalse((REPO_ROOT / relative).exists())
 
-        exporter = (
-            REPO_ROOT
-            / ".agents"
-            / "skills"
-            / "codebase-wiki"
-            / "scripts"
-            / "notebooklm_exporter.py"
-        ).read_text(encoding="utf-8")
-        self.assertIn('if page_type == "guide":', exporter)
-        self.assertIn('return "project-guides"', exporter)
+        from tests.notebooklm.test_export_notebooklm import load_canonical_exporter
+        exporter = load_canonical_exporter()
+        guide = exporter.InputFile("wiki/guides/example.md", "---\ntype: guide\n---\n", "fixture")
+        self.assertEqual("project-guides", exporter.wiki_page_group(guide))
 
 
 if __name__ == "__main__":

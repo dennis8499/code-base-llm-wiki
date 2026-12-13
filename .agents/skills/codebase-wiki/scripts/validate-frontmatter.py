@@ -94,6 +94,10 @@ def is_valid_date(value: Any) -> bool:
     return parsed.isoformat() == value
 
 
+def valid_enum(value: Any, choices: set[str]) -> bool:
+    return isinstance(value, str) and value in choices
+
+
 def is_list(value: Any) -> bool:
     return isinstance(value, list)
 
@@ -128,7 +132,7 @@ def validate_page(path: pathlib.Path, wiki_dir: pathlib.Path, *, text: str | Non
         errors.append(f"{rel}: title must be a non-empty string")
 
     page_type = fm.get("type")
-    if page_type not in ALLOWED_TYPES:
+    if not valid_enum(page_type, ALLOWED_TYPES):
         errors.append(
             f"{rel}: type must be one of {', '.join(sorted(ALLOWED_TYPES))}; got {page_type!r}"
         )
@@ -160,7 +164,7 @@ def validate_page(path: pathlib.Path, wiki_dir: pathlib.Path, *, text: str | Non
         errors.append(f"{rel}: tags must be an array")
 
     status = fm.get("status")
-    if status not in ALLOWED_STATUS:
+    if not valid_enum(status, ALLOWED_STATUS):
         errors.append(
             f"{rel}: status must be one of {', '.join(sorted(ALLOWED_STATUS))}; got {status!r}"
         )
@@ -173,7 +177,7 @@ def validate_page(path: pathlib.Path, wiki_dir: pathlib.Path, *, text: str | Non
         errors.append(f"{rel}: notebooklm_group must be a non-empty kebab-case string")
 
     notebooklm_role = fm.get("notebooklm_role")
-    if notebooklm_role is not None and notebooklm_role not in ALLOWED_NOTEBOOKLM_ROLES:
+    if notebooklm_role is not None and not valid_enum(notebooklm_role, ALLOWED_NOTEBOOKLM_ROLES):
         errors.append(
             f"{rel}: notebooklm_role must be one of "
             f"{', '.join(sorted(ALLOWED_NOTEBOOKLM_ROLES))}; got {notebooklm_role!r}"
@@ -205,13 +209,13 @@ def validate_page(path: pathlib.Path, wiki_dir: pathlib.Path, *, text: str | Non
         )
 
     analysis_status = fm.get("analysis_status")
-    if analysis_status is not None and analysis_status not in ALLOWED_ANALYSIS_STATUSES:
+    if analysis_status is not None and not valid_enum(analysis_status, ALLOWED_ANALYSIS_STATUSES):
         errors.append(
             f"{rel}: analysis_status must be one of "
             f"{', '.join(sorted(ALLOWED_ANALYSIS_STATUSES))}; got {analysis_status!r}"
         )
     gap_classification = fm.get("gap_classification")
-    if gap_classification is not None and gap_classification not in ALLOWED_GAP_CLASSIFICATIONS:
+    if gap_classification is not None and not valid_enum(gap_classification, ALLOWED_GAP_CLASSIFICATIONS):
         errors.append(
             f"{rel}: gap_classification must be one of "
             f"{', '.join(sorted(ALLOWED_GAP_CLASSIFICATIONS))}; got {gap_classification!r}"
@@ -250,7 +254,7 @@ def validate_page(path: pathlib.Path, wiki_dir: pathlib.Path, *, text: str | Non
             "ba": ("codebase-business-analysis-v1", "business"),
             "sa": ("codebase-system-analysis-v1", "analysis"),
         }
-        if notebooklm_document not in expected:
+        if not isinstance(notebooklm_document, str) or notebooklm_document not in expected:
             errors.append(f"{rel}: notebooklm_document must be ba or sa")
         else:
             expected_profile, expected_role = expected[notebooklm_document]
@@ -287,7 +291,7 @@ def validate_page(path: pathlib.Path, wiki_dir: pathlib.Path, *, text: str | Non
         if not is_valid_date(fm.get("decision_date")):
             errors.append(f"{rel}: decision_date must be a valid YYYY-MM-DD date")
         decision_status = fm.get("decision_status")
-        if decision_status not in ALLOWED_DECISION_STATUS:
+        if not valid_enum(decision_status, ALLOWED_DECISION_STATUS):
             errors.append(
                 f"{rel}: decision_status must be one of "
                 f"{', '.join(sorted(ALLOWED_DECISION_STATUS))}; got {decision_status!r}"
@@ -350,7 +354,7 @@ def validate_page(path: pathlib.Path, wiki_dir: pathlib.Path, *, text: str | Non
                         f"{rel}: every applies_to entry must be a [[business-process]] wikilink"
                     )
         evidence_state = fm.get("evidence_state")
-        if evidence_state not in ALLOWED_EVIDENCE_STATES:
+        if not valid_enum(evidence_state, ALLOWED_EVIDENCE_STATES):
             errors.append(
                 f"{rel}: evidence_state must be one of "
                 f"{', '.join(sorted(ALLOWED_EVIDENCE_STATES))}; got {evidence_state!r}"
@@ -380,7 +384,7 @@ def validate_page(path: pathlib.Path, wiki_dir: pathlib.Path, *, text: str | Non
                         f"{rel}: every applies_to entry must be a [[business-process]] wikilink"
                     )
         evidence_state = fm.get("evidence_state")
-        if evidence_state not in ALLOWED_EVIDENCE_STATES:
+        if not valid_enum(evidence_state, ALLOWED_EVIDENCE_STATES):
             errors.append(
                 f"{rel}: evidence_state must be one of "
                 f"{', '.join(sorted(ALLOWED_EVIDENCE_STATES))}; got {evidence_state!r}"
