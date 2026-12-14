@@ -21,6 +21,7 @@ from frontmatter import (
     is_reparse_point as _is_reparse_point,
     parse_frontmatter_text,
 )
+from wiki_links import WIKILINK_PATTERN, WikiLinks, normalized_target
 
 
 def parse_frontmatter(filepath: pathlib.Path) -> dict:
@@ -60,6 +61,7 @@ TYPE_SECTIONS = {
     "synthesis": "Synthesis",
 }
 
+HISTORY_SECTION = "History"
 SKIP_FILES = {"index.md", "log.md"}
 MANAGED_START = "<!-- codebase-wiki:index:start -->"
 MANAGED_END = "<!-- codebase-wiki:index:end -->"
@@ -89,45 +91,66 @@ class IndexDifferences(TypedDict):
     duplicates: dict[str, list[str]]
 
 
-def expected_index_entries(wiki_dir: pathlib.Path) -> dict[str, str]:
+def index_section(fields: dict, path: pathlib.Path) -> str | None:
+    page_type = fields.get("type", "")
+    if not isinstance(page_type, str):
+        raise ValueError(f"{path}: type must be a string")
+    section = TYPE_SECTIONS.get(page_type)
+    if section and fields.get("status") == "retired":
+        return HISTORY_SECTION
+    return section
+
+
+def index_inventory(wiki_dir: pathlib.Path) -> tuple[dict[str, str], WikiLinks]:
     validate_wiki_tree(wiki_dir)
+    pages = sorted(wiki_dir.rglob("*.md"))
     expected: dict[str, str] = {}
-    for path in sorted(wiki_dir.rglob("*.md")):
+    for path in pages:
         if path.name in SKIP_FILES:
             continue
-        section = TYPE_SECTIONS.get(str(parse_frontmatter(path).get("type", "")))
+        section = index_section(parse_frontmatter(path), path.relative_to(wiki_dir))
         if section:
             expected[path.stem] = section
-    return expected
+    return expected, WikiLinks(wiki_dir, pages)
 
 
-def actual_index_entries(text: str) -> dict[str, list[str]]:
-    if MANAGED_START in text and MANAGED_END in text:
+def expected_index_entries(wiki_dir: pathlib.Path) -> dict[str, str]:
+    return index_inventory(wiki_dir)[0]
+
+
+def actual_index_entries(text: str, links: WikiLinks) -> dict[str, list[str]]:
+    managed = MANAGED_START in text and MANAGED_END in text
+    if managed:
         text = text.split(MANAGED_START, 1)[1].split(MANAGED_END, 1)[0]
     visible = re.sub(r"```.*?```", "", text, flags=re.DOTALL)
     visible = re.sub(r"`[^`\n]*`", "", visible)
     entries: dict[str, list[str]] = defaultdict(list)
     section = ""
-    valid_sections = set(TYPE_SECTIONS.values())
+    valid_sections = {*TYPE_SECTIONS.values(), HISTORY_SECTION}
     for line in visible.splitlines():
         if line.startswith("## "):
             section = line[3:].strip()
             continue
         if section not in valid_sections:
             continue
-        for raw in re.findall(r"\[\[([^\]]+)\]\]", line):
-            target = raw.split("|", 1)[0].split("#", 1)[0].strip().replace("\\", "/")
+        # In generated rows the first cell names the page. Summaries may cite other pages.
+        if managed and line.startswith("|"):
+            line = re.split(r"(?<=\]\])\s*\|", line, maxsplit=1)[0]
+        for raw in WIKILINK_PATTERN.findall(line):
+            target = normalized_target(raw)
             if target:
-                entries[pathlib.PurePosixPath(target).stem].append(section)
+                matches = links.matches(target)
+                # Keep unresolved paths intact so a namesake cannot satisfy the index.
+                key = matches[0].stem if len(matches) == 1 else target
+                entries[key].append(section)
     return dict(entries)
 
 
 def check_index(wiki_dir: pathlib.Path) -> IndexDifferences:
-    validate_wiki_tree(wiki_dir)
-    expected = expected_index_entries(wiki_dir)
+    expected, links = index_inventory(wiki_dir)
     index_path = wiki_dir / "index.md"
     actual = (
-        actual_index_entries(index_path.read_text(encoding="utf-8"))
+        actual_index_entries(index_path.read_text(encoding="utf-8"), links)
         if index_path.is_file()
         else {}
     )
@@ -160,25 +183,21 @@ def rebuild_index(wiki_dir: pathlib.Path, *, proposed: dict[pathlib.Path, str] |
         if fp.name in SKIP_FILES:
             continue
         fm = parse_frontmatter_text(proposed[fp]) if fp in proposed else parse_frontmatter(fp)
-        page_type = fm.get("type", "")
         status = fm.get("status", "active")
         page_name = fp.stem  # 用於 wikilink
 
         summary = fm.get("summary") or (extract_first_sentence(fp) if fp not in proposed else "") or f"({status})"
-        if not isinstance(page_type, str):
-            raise ValueError(f"{fp.relative_to(wiki_dir)}: type must be a string")
-        section_name = TYPE_SECTIONS.get(page_type)
+        section_name = index_section(fm, fp.relative_to(wiki_dir))
         if not section_name:
             continue
 
-        sections[section_name].append(f"| [[{page_name}]] | {summary} |")
+        sections.setdefault(section_name, []).append(f"| [[{page_name}]] | {summary} |")
 
     managed_lines = [MANAGED_START, ""]
 
-    for section_name in TYPE_SECTIONS.values():
+    for section_name, entries in sections.items():
         managed_lines.append(f"## {section_name}")
         managed_lines.append("")
-        entries = sections[section_name]
         if entries:
             managed_lines.append("| 頁面 | 摘要 |")
             managed_lines.append("|------|------|")

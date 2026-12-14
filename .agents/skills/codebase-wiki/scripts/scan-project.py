@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Standalone source-first inventory for Code Audit and NotebookLM workflows."""
+"""Standalone source-first inventory for Ingest, functional exploration and Codebase Audit."""
 
 from __future__ import annotations
 

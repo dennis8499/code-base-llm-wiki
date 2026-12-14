@@ -12,6 +12,11 @@ Divergent edits block the entire apply. Recovery checks the full before and afte
 including text outside managed markers, before undoing any active transaction. Preserve
 files, journal, stage and backups for manual review on conflicts or active v1 journals.
 
+Contract v9 retires only listed framework files whose bytes still match the
+recorded installation fingerprints. Local edits and unknown ownership block
+apply. Upgrade leaves target Wiki pages, project configuration and previously
+generated data untouched. The legacy scanner configuration remains readable.
+
 ## Verify an installed target
 
 Run `python -B .agents/skills/codebase-wiki/scripts/doctor.py --root . --format json` for read-only diagnostics. Exit 1 indicates warnings and 2 indicates errors. Verify host trust separately.
@@ -34,7 +39,6 @@ python .agents/skills/codebase-wiki/scripts/rebuild-index.py wiki --check
 
 On Windows x64, also run `python .agents/skills/codebase-wiki/scripts/tgrep-search.py --check`.
 The framework checkout uses `scripts/parity-check.py` to compare both adapters and the release configuration.
-For a NotebookLM pack, use the [export workflow](notebooklm-export-workflow.md).
 
 ## Completion criterion
 

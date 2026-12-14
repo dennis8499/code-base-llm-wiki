@@ -81,8 +81,8 @@ On success, `publish` stages the following in one Wiki transaction:
 - regenerated `wiki/index.md` and exactly one append-only `synthesis` log entry.
 
 The page has `sources` from the selected raw files (up to five core paths),
-`derived_from` links for selected Wiki pages, an aggregate `source_digest` when
-`sources` is non-empty, and `notebooklm_role: exclude`. Preserve all old UUID
+`derived_from` links for selected Wiki pages, and an aggregate `source_digest` when
+`sources` is non-empty. Preserve all old UUID
 runs; never overwrite or prune an artifact. Reconcile CAS conflicts from the
 new Wiki snapshot instead of replacing later user edits.
 

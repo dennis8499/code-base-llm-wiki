@@ -11,7 +11,7 @@ Query does not use tgrep to discover or rank source files.
 ## Steps
 
 1. Read `wiki/index.md`.
-2. Read the 1–5 pages most likely to answer the question.
+2. Read the 1–5 pages most likely to answer the question. Use History and `retired` pages only for historical questions.
 3. Inspect their listed sources only when the Wiki is missing, stale,
    contradictory, or too vague.
 4. Answer with `[[wiki-page]]` references, backticked source paths, and labeled

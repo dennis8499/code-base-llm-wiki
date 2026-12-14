@@ -2,8 +2,6 @@
 title: Wiki 品質與證據追溯
 type: module
 summary: 以安全來源解析、內容摘要、受管索引與 append-only log 建立可稽核的 Markdown 知識層
-notebooklm_group: function-wiki-quality
-notebooklm_role: exclude
 sources:
   - .agents/skills/codebase-wiki/scripts/validate-frontmatter.py
   - .agents/skills/codebase-wiki/scripts/check-stale.py
@@ -18,9 +16,12 @@ sources:
   - .agents/skills/codebase-wiki/scripts/rebuild-index.py
   - tests/installer/test_doctor.py
   - .agents/skills/codebase-wiki/scripts/frontmatter.py
-source_digest: "sha256:444a972114bf23f93dc32305f90d2cd0c36780837b5b0699d502368689158fd5"
+  - ".agents/skills/codebase-wiki/references/frontmatter-spec.md"
+  - ".agents/skills/codebase-wiki/references/lint-checklist.md"
+  - ".agents/skills/codebase-wiki/scripts/wiki_links.py"
+source_digest: "sha256:b53f314d044a511519d9a93f76b52b8ab7559a63dd138479302c144a56e6e869"
 derived_from: ["[[system-architecture]]"]
-last_updated: 2026-12-13
+last_updated: 2026-12-14
 tags: [module, lint, provenance, frontmatter, freshness]
 status: active
 ---
@@ -31,15 +32,21 @@ status: active
 
 頁面類型、狀態和證據狀態等列舉欄位必須是單一有效字串。若欄位為空或誤填陣列，Doctor 會在 `frontmatter` 的 `detail.issues` 回報頁面、欄位及原因，退出碼為 2。請修正欄位後重新檢查。
 
-Wiki、發行與 NotebookLM 的四組回歸測試共用目錄符號連結與 Windows Junction 測試資料的建立函式。
+Wiki 和發行測試共用符號連結與 Windows Junction 的測試資料建立函式。
 
 - 驗證頁面 type、路徑、日期、status 與型別特定 frontmatter；`business-requirement` 驗證
   `requirement_id`、`capability_id`、`applies_to`、evidence state、`## 驗收條件` 與 stable
   `AC-*`，`business-process` 驗證 process/actors/coverage，`business-rule` 驗證 rule/applies_to。
-- 驗證 NotebookLM `business|traceability|exclude` roles、穩定 group，並要求 business pages
-  提供非空 `notebooklm_terms`。
-- `synthesis` 可選用 `standards_profile` 與 `coverage_status: covered|partial|gap`；新
-  BA／SA／SD workflow 強制填寫，但未重跑的 legacy SA 缺少欄位仍保持 validator 相容。
+- `wiki_links.py` 統一解析正文、規則與需求的適用流程、索引和日誌的受影響頁面。
+  短名稱必須唯一，完整路徑由 `wiki/` 起算。只有結尾的 `.md` 可以省略。
+  `processes/orders.v1` 對應 `wiki/processes/orders.v1.md`，錯誤目錄不能借用其他目錄的同名頁。
+  受管索引檢查第一欄的每個連結。同一頁出現兩次會回報重複，摘要中的連結只作引用。
+- 共用 lint 逐項檢查未退役規則與需求的 `applies_to`。連到其他類型或退役流程時，
+  `invalid_process_link` 會指出來源頁面與錯誤連結。找不到頁面時仍回報 `broken_wikilink`。
+  其中一項不合格就會阻擋發版。一般正文與退役說明可保留指向既有歷史頁面的連結。
+- 建立業務頁面無須填寫任何匯出欄位。舊欄位可保留，`standards_profile` 和 `coverage_status` 仍檢查各自的格式。
+- 退役頁保留原路徑、類型、共用欄位與筆記，以 `status: retired` 列入 History。新索引只在有退役頁時建立該區。
+  首頁、索引和日誌不能退役。
 - 分離 raw `sources` 與 Wiki `derived_from`，並以 `source_digest` 偵測內容變更。
 - 檢查 missing/stale sources、broken/ambiguous wikilinks、真正 orphan 與 index completeness。
 - 檢查 `sources` 的實際解析路徑仍位於 repo root 內，拒絕 drive-qualified path 或逃逸到
@@ -48,8 +55,7 @@ Wiki、發行與 NotebookLM 的四組回歸測試共用目錄符號連結與 Win
   Repo 的 symlink/reparse source 必須拒絕。這不同於 installer 對 framework source
   symlink/reparse 的全面拒絕。
 - 維護 index 的 managed region，保留 marker 外的人工內容。
-- 驗證 log operation、日期、affected pages、Git baseline 與 append-only 契約；lint API
-  可在 NotebookLM preflight 使用 filesystem-only 模式，略過 Git baseline。
+- 驗證 log 的操作、日期、受影響頁面與追加規則。在無 Git 資料的發版封存檔中以檔案系統為準。
 
 ## 狀態契約
 
@@ -61,6 +67,8 @@ Wiki、發行與 NotebookLM 的四組回歸測試共用目錄符號連結與 Win
 Orphan inbound 不計 `index.md`、`log.md` 或自我連結。`source_digest` 相符時，
 其內容證據優先於 Git commit date 與 dirty-path heuristic；摘要不符則同日變更也會
 報 stale。
+缺少摘要的舊頁面依 Git 變更和日期判定。`./VERSION` 和 `VERSION` 指向相同檔案，
+`.` 和 `./` 都涵蓋根目錄。目錄內已刪除的來源仍計入變更，Wiki 自身的修改不計入根目錄來源。
 `overview.md` 只免除 orphan warning，仍必須出現在 index；orphan 與 index
 completeness 是兩個獨立判定。持久化 archaeology page 還必須由相關內容頁建立
 語意 inbound wikilink，index/log 不算內容關係。
@@ -71,8 +79,7 @@ completeness 是兩個獨立判定。持久化 archaeology page 還必須由相�
   frontmatter／stale／log 的結果直接提供同次 lint，避免重複檢查。
 - `check-stale.py` 只在單次操作內重用來源的 Git 日期、目錄清單及 resolved-file SHA；
   不跨次保存快取，下一次檢查重新讀取新增或改變的來源，source containment 與語意審查規則維持原契約。
-- `validate-frontmatter.py` 驗證 `summary`、`derived_from`、digest、BA page types 與
-  NotebookLM role/term 契約，以及 standards profile/coverage 的合法值。
+- `validate-frontmatter.py` 驗證摘要、來源、衍生關聯、摘要雜湊、頁面類型與對應欄位。
 - `check-stale.py` 對排序後 path/file hash records 建立 aggregate SHA-256。
 - `check-stale.py` 在 existence/digest 判定前驗證 source symlink containment。
 - Filesystem fallback 在做 repo-relative 比較前，同時 resolve root 與 candidate，避免
@@ -119,8 +126,7 @@ completeness 是兩個獨立判定。持久化 archaeology page 還必須由相�
 
 ## 相關頁面
 
-- [[system-analysis]]
-- [[notebooklm-exporter]]
+- [[query-follow-ups-and-ingest]]
 - [[framework-introduction]]
 
 ## 0.6.3 品質與速度

@@ -1,0 +1,4 @@
+[scanner]
+scan_profile = "framework"
+analysis_include_tests = true
+exclude_paths = []

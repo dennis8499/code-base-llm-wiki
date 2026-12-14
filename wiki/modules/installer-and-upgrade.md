@@ -1,10 +1,9 @@
 ---
 title: Installer 與 Upgrade
 type: module
-summary: Installer v8 以 dry-run、套件完整性、受管區塊、指紋與原子寫入部署雙平台框架，包含 BA 驗證並保留既有 Wiki
-notebooklm_group: function-install-upgrade
-notebooklm_role: traceability
+summary: Installer v9 以預覽、安裝清單、檔案指紋與原子交易部署雙平台框架，升級時保留使用者的 Wiki。
 sources:
+  - tests/installer/test_analysis_removal.py
   - ".agents/skills/codebase-wiki/scripts/install-framework.py"
   - ".github/workflows/release.yml"
   - ".agents/skills/codebase-wiki/references/install-workflow.md"
@@ -28,9 +27,10 @@ sources:
   - tests/installer/test_doctor.py
   - .agents/skills/codebase-wiki/scripts/wiki_transaction.py
   - .agents/skills/codebase-wiki/scripts/wiki-write.py
-source_digest: "sha256:471f2e61d37882de86bab44aa110e63ee599784604ec8628724c7ce34cabcaba"
+  - "tests/installer/test_development_spec_removal.py"
+source_digest: "sha256:a19888cf9c5fc7a9fe3cff6724a03098024fc0145b0f7e6395bf5e7c707deb61"
 derived_from: ["[[system-architecture]]"]
-last_updated: 2026-12-13
+last_updated: 2026-12-14
 tags: [module, installer, upgrade, atomicity]
 status: active
 ---
@@ -48,6 +48,7 @@ status: active
 - Windows stage 以安全隨機 sibling directory 繼承 target parent ACL，避免 Python
   3.13+ `mkdtemp()` 的 owner-only DACL 隨 staged files 移入安裝目標。
 - 以 sibling transaction lock 序列化同一 target 的 apply；已有寫入者時後來的程序 fail closed。
+  退役測試在暫存目錄內另建安裝目標，測試結束時一併清理目標及旁邊的交易鎖定檔。
 - crash recovery 的 journal、lock、stage/backup 與 temporary sibling artifacts 不會進 Git 或
   release archive。
 - 套用前拒絕會沿 target symlink/reparse point 解析到選定 target root 外的路徑，避免把框架檔案寫入外部目錄。
@@ -60,12 +61,8 @@ status: active
 - Release package README marker 啟用額外完整性 gate：在任何 target 寫入前確認共用
   Skill、Wiki starter、VERSION、target `AGENTS.md` template 與所選 Codex／Copilot
   adapter 都存在；選錯平台包會 fail closed。
-- 共用 Skill 包含三份 standards-aligned templates/workflows 與兩份 NotebookLM
-  current-state BA／SA templates，Copilot surface 另取得
-  BA／SA／SD／Codebase audit 薄 prompt adapters；共用 Codebase audit workflow、報告模板與
-  `validate-code-audit.py`
-  亦隨兩個 surface 安裝。Audit adapter 每次先從目前 Codebase 入口建立 inventory，
-  再按呼叫路徑追查；upgrade 保留目標 `wiki/`。
+- 兩平台安裝共用 Skill、業務流程、規則與需求模板、掃描器、健檢報告模板和 `validate-code-audit.py`。
+  Copilot 額外安裝平台提示詞。升級保留目標 `wiki/`。
 - 安裝後使用目標端的 frontmatter、stale、log、lint 及索引檢查。雙平台 parity 由框架 Repo 執行。
 
 ## 對外介面
@@ -79,13 +76,13 @@ install-framework.py install|upgrade
   [--format json|text]
 ```
 
-JSON contract version 為 8，包含 `managed`、`changes`、`preserved`、
+JSON contract version 為 9，包含 `managed`、`changes`、`preserved`、
 `conflicts` 與 `obsolete_paths`。沒有 `--apply` 時不修改目標 Repo；存在 conflict
 時即使指定 apply 也不套用。
 
 ## 升級判斷與中斷復原
 
-已有安裝基準時，兩側若改到相同內容，只推進 `install-state.json`，包含指令區塊外的空白都保留。若結果相異，整批停止。套用時用完整檔案的 SHA-256 檢查漂移。內部交易日誌 v2 與安裝契約 v8 分開編號。
+已有安裝基準時，兩側若改到相同內容，只推進 `install-state.json`，包含指令區塊外的空白都保留。若結果相異，整批停止。套用時用完整檔案的 SHA-256 檢查漂移。內部交易日誌 v2 與安裝契約 v9 分開編號。
 
 中斷後再次套用時先核對全部目標、備份與暫存檔。復原只讀取一般檔案，替換或移除前再比對一次，若有新編輯就停止。已被編輯的檔案或毀損的備份會阻止復原，現場和日誌保留供比對。舊 v1 的 active 交易缺乏指紋，需人工處理。committed 交易只清理暫存資料。`doctor.py --root .` 可唯讀檢查安裝版本、選定入口和 Wiki。
 
@@ -152,14 +149,12 @@ Both platform bundles include the pinned Archify package, its MIT license and fi
 - [[framework-introduction]]
 - [[platform-hooks-and-guards]]
 - [[platform-adapters-and-release]]
-- [[business-analysis]]
-- [[system-analysis]]
-- [[system-design]]
 
 ## 已移除功能的升級
 
-開發規格的五個受管理檔案在升級時依 install-state 的原 SHA-256 驗證後刪除。
-`changes` 與 `obsolete_paths` 記錄過時項目。JSON contract version 為 8，支援從既有安裝狀態升級。
+升級清單包含先前退役的開發規格檔案，另以 `install_state.py` 明列本次退役的 32 個共享檔案與 5 個 Copilot 提示詞。
+僅移除舊安裝清單列為受管、且 SHA-256 仍與原安裝相同的檔案。預覽列出 `changes` 和 `obsolete_paths`。
+使用者的舊設定、產物與專案 Wiki 均會保留。
 本機修改或無安裝歸屬時列為 conflicts，停止全部套用。刪除與其他更新共用 before-image
 交易、失敗回復與程序中斷復原；使用者的 Wiki 與規格文件保留。
 
@@ -167,4 +162,4 @@ Both platform bundles include the pinned Archify package, its MIT license and fi
 
 ## 0.6.3 工具交付
 
-新增離線 Git、bounded process、Wiki writer／CAS 及其 CLI 均隨原生 Skill scripts 封裝，維持標準函式庫、唯讀 raw-source 與既有 installer 交易契約。持久 Wiki 的檔案交易與 installer／NotebookLM output locks 各自保護所屬表面，操作見 [[bounded-resource-operations]]。
+新增離線 Git、bounded process、Wiki writer／CAS 及其 CLI 均隨原生 Skill scripts 封裝，維持標準函式庫、唯讀 raw-source 與既有 installer 交易契約。安裝與 Wiki 寫入各自使用獨立的交易鎖。操作見 [[bounded-resource-operations]]。

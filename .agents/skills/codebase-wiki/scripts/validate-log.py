@@ -17,6 +17,7 @@ from frontmatter import (
     parse_frontmatter_text,
     validate_regular_tree,
 )
+from wiki_links import WIKILINK_PATTERN, WikiLinks, normalized_target
 
 
 ALLOWED_OPERATIONS = {
@@ -35,7 +36,6 @@ ENTRY_PATTERN = re.compile(
     r"^## \[(\d{4}-\d{2}-\d{2})\] ([a-z-]+) \| (\S.*)$", re.MULTILINE
 )
 HEADING_PATTERN = re.compile(r"^## (.+)$", re.MULTILINE)
-WIKILINK_PATTERN = re.compile(r"\[\[([^\]]+)\]\]")
 
 
 def _body(text: str) -> str:
@@ -86,7 +86,8 @@ def validate_log(
     headings = list(HEADING_PATTERN.finditer(body))
     dates: list[dt.date] = []
     entry_count = 0
-    page_stems = {path.stem for path in (repo_root / "wiki").rglob("*.md")}
+    wiki = repo_root / "wiki"
+    pages = WikiLinks(wiki, wiki.rglob("*.md"))
 
     for index, heading in enumerate(headings):
         value = heading.group(0)
@@ -121,8 +122,11 @@ def validate_log(
             if not links:
                 errors.append(f"log entry lacks an affected-pages wikilink: {value}")
             for raw_target in links:
-                target = raw_target.split("|", 1)[0].split("#", 1)[0].strip()
-                if Path(target).stem not in page_stems:
+                target = normalized_target(raw_target)
+                matches = pages.matches(target)
+                if len(matches) > 1:
+                    errors.append(f"log entry references an ambiguous Wiki page: [[{target}]]")
+                elif not matches:
                     errors.append(f"log entry references a missing Wiki page: [[{target}]]")
 
     for previous, current in zip(dates, dates[1:]):

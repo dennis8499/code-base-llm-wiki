@@ -43,9 +43,18 @@
 
 **檢查方式：** 掃描所有 `[[wikilink]]`，確認目標頁面存在。
 
+正文、`applies_to`、索引和日誌的受影響頁面使用相同的連結規則。短名稱必須唯一，
+含目錄的路徑從 `wiki/` 起算，目錄寫錯時即使別處有同名頁面也會回報錯誤。
+只可省略最後的 `.md`。例如 `[[processes/orders.v1#Steps|訂單流程]]` 指向
+`wiki/processes/orders.v1.md`。章節、顯示名稱和路徑分隔符號不影響頁面識別。
+
 | 嚴重度     | 狀況                             | 處理方式                              |
 | ---------- | -------------------------------- | ------------------------------------- |
 | 🔴 Critical | `[[page-name]]` 指向不存在的頁面 | 建立缺失頁面（placeholder）或修正連結 |
+| 🔴 Critical | 規則或需求的 `applies_to` 指向其他類型或已退役的流程 | 依 `invalid_process_link` 列出的頁面與連結，改指向適用的未退役業務流程 |
+
+未退役規則與需求的每個 `applies_to` 項目都要檢查。退役頁面與一般正文仍可保留歷史連結，
+這些連結的目標也必須存在。
 
 ---
 
@@ -71,9 +80,11 @@
 | `sources`      | 必填，陣列（可為空陣列 `[]`，但不可省略）                                                                  |
 | `last_updated` | 必填，YYYY-MM-DD 格式                                                                                      |
 | `tags`         | 必填，陣列                                                                                                 |
-| `status`       | 必填，值為 active / stale / placeholder                                                                    |
+| `status`       | 必填，值為 active / stale / placeholder / retired                                                                    |
 
 ---
+
+退役說明放在 History，仍須檢查路徑與連結。比對現況時區分歷史資料與現行規則。
 
 ### 6. Contradictions（矛盾偵測）
 

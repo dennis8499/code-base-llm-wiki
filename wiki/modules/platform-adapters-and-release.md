@@ -1,9 +1,7 @@
 ---
 title: 平台 Adapter 與 GitHub Release
 type: module
-summary: Contract v8 以共用 Skill、Copilot adapters、Codex recipes、parity 與獨立套件提供雙平台框架和 BA 驗證
-notebooklm_group: function-platform-release
-notebooklm_role: traceability
+summary: 共用 Skill 以 v9 契約對齊十項操作、雙平台入口、安裝包及發布檢查。
 sources:
   - ".agents/skills/codebase-wiki/SKILL.md"
   - ".agents/skills/codebase-wiki/references/intent-routing.md"
@@ -50,9 +48,13 @@ sources:
   - ".agents/skills/codebase-wiki/vendor/archify-manifest.json"
   - ".agents/skills/codebase-wiki/bin/windows-x64/LICENSE.txt"
   - .agents/skills/codebase-wiki/scripts/doctor.py
-source_digest: "sha256:99eddbf2730f8637ca4c84dda4ca46188ceeed92aafcad0e358d7bdcbf2752a0"
+  - ".agents/skills/codebase-wiki/scripts/check-stale.py"
+  - "tests/contracts/test_project_scanner.py"
+  - "tests/samples/test_sample_contract.py"
+  - "tests/contracts/test_functional_exploration.py"
+source_digest: "sha256:775bf50152e327d31880ec186dd3a45e5459d15baa4b1fdb848049f623eeb1ae"
 derived_from: ["[[system-architecture]]"]
-last_updated: 2026-12-13
+last_updated: 2026-12-14
 tags: [module, adapters, validation, release, parity]
 status: active
 ---
@@ -67,15 +69,15 @@ status: active
 
 兩個 ZIP 從根版本產生相同的 Skill 版號，詳見 [[release-and-update]]。Windows CI、跨平台暫存安裝驗證和主機實際對話的證據分開記錄，發布說明保留 `static-compatible / runtime-unverified`。
 
-## 查詢、盤點與需求驗證
+## 查詢與功能盤點
 
-Codex 的框架與安裝入口、Copilot 的共用指引都以意圖路由選擇流程。查詢先開 Wiki 索引，完整功能盤點則從指定 Repo 的目前原始碼開始。驗證既有需求文件時，以文件定位對照程式證據，預設在聊天交付。
+兩個入口按意圖選擇流程。查詢先讀 Wiki 索引，完整功能盤點則從指定專案的目前原始碼開始。
 
 ## Skill 分流與完成條件
 
 Skill 入口保留共用邊界、輸出及完成條件；各意圖的 workflow 統一由
 `references/intent-routing.md` 維護，只載入目前分支的參考文件。Query 先查 Wiki；
-功能探索、Codebase audit 與 NotebookLM 依各自 source-first 流程讀取目前來源。
+功能探索與 Codebase audit 先讀目前來源。
 明確的合併／上版分支審查保持其原流程，不轉成 Wiki 健檢。
 
 查詢後的具體預覽只需一次範圍授權；完整 Ingest／探索／audit 保留逐檔及入口覆蓋、
@@ -99,7 +101,7 @@ Concise 規則，涵蓋進度、問答及新增或更新文件。首句直接給
 
 - 維持 Copilot prompts/hooks 與 Codex recipes/hooks 的共同 intent、
   authorization 與 completion contract。
-- 以 `capabilities.json` 定義 15 項意圖的名稱與授權。兩平台共用 BA／SA／SD、需求驗證及其餘工作流。
+- `capabilities.json` 定義十項意圖與授權。Copilot 有十個工作流提示詞，另提供 `/update-index` 維護索引。
 - 將 Copilot `.github/prompts/` 限定為 VS Code 本機 Agent 入口；其他 Copilot
   hosts 直接使用 `.agents/skills/codebase-wiki/`。
 - 所有保留的 Copilot prompts 使用 built-in `agent` metadata；框架不發佈
@@ -131,13 +133,12 @@ The `visualize` intent is shared by both hosts and runs only after an explicit d
 
 - 查詢具體預覽的一次授權及全量 Ingest 逐檔完成性見 [[query-follow-ups-and-ingest]]；
   Codex 與 Copilot 共用相同 reference。
-- `parity-check.py` 驗證 contract 7、十四個 operation mapping、Codebase audit 的四類檢查／Git history／
+- `parity-check.py` 驗證 contract 9、十個 operation mapping、Codebase audit 的四類檢查／Git history／
   validator contract、靜態邊界、prompt coupling、built-in
   prompt metadata、已移除資源保持不存在、即時資料庫能力保持移除、Codex
   root-resolved hooks，並驗證唯一 release workflow 的 trigger、權限、版本驗證、資產
   清單與 publish 命令；installer parity 同時保證它不流入 target。
-- Copilot prompts（含新增 BA／SD 與保留 SA 入口）是連結 authoritative workflow 的薄
-  adapter，不複製完整規則；
+- Copilot 提示詞連到對應工作流，避免複製整份規則。
   Interactive/Batch authorization 與 Query/Lint/Archaeology completion coupling
   都由 `tests/contracts/test_contracts.py` 固定。
 - `tests/tgrep/test_tgrep_search.py` 固定 bundled tgrep 的版本／digest、allowlisted
@@ -157,14 +158,18 @@ The `visualize` intent is shared by both hosts and runs only after an explicit d
 - `scripts/release_ci.py` 驗證固定提交及附件 SHA，重試時保留相同附件、補缺漏，
   拒絕同名不同內容，完成後重新下載正式資產核對；PR 驗證不能作為可信發布證據。
 - 發版檢查與套件建置使用乾淨 Git checkout 的 canonical LF bytes；來源摘要與
-  coverage discovery identity 必須對應相同來源。完整 deterministic gates 通過後
+  掃描快照須對應相同來源。完整 deterministic gates 通過後
   可發佈標示 `runtime-unverified` 的版本，host runtime 保證另須取得 active UAT 3/3。
 - `tools/release.py` 在 validate/build 時呼叫 readiness gate，驗證版本、tag、框架 root `LICENSE`、
   bundled tgrep MIT 授權檔、repository name、surface package allowlist、資產邊界與 checksum。
-- `tools/prepare_release.py` 只對已完整分析且 preflight ready 的固定 HEAD 候選提交更新 release
-  metadata 證據。VERSION／README 以外的來源變更、人工 Wiki 改動及新增檔案會阻擋；原有
-  disposition 不增加，生成內容綁定候選提交及目標版本，部分完成或跨日重試仍須精確一致。
-- Release builder 排除 cache、hook/NotebookLM state、transaction artifacts 與敏感
+- 掃描整合測試解析暫存目錄的實際路徑。掃描、功能盤點與雙平台範例的測試子程序明確使用
+  `-X utf8`，讓含中文路徑的 JSON 可以在 Windows CP950 環境中正確讀回。
+- `tools/prepare_release.py` 核對基準提交的來源和 Wiki，再檢查版本變更與來源快照。
+  VERSION／README 以外的來源變更、人工 Wiki 改動及新增檔案都會阻擋寫入。
+  `./README.md`、`./VERSION` 和 `./` 都經由 `check-stale.py` 的檔案清單解析。
+  只有來源包含本次版本變更的頁面才更新摘要和日期，舊頁面缺少的摘要會補在頁首。
+  完成後再次確認快照和 Wiki 品質，檢查失敗時還原寫入前的頁面及日誌。重跑時核對既有結果。
+- Release builder 排除 cache、hook state、舊版產物、transaction artifacts 與敏感
   paths，並拒絕非排除路徑的 symlink/reparse source 或不安全 output entry；它只從
   明確的共用 Skill、root `LICENSE`、VERSION、target AGENTS template 與選定 adapter 收集檔案，
   驗證 `bundled_tools` 中 tgrep 1.0.5 的固定 path、platform 與 SHA-256；同時驗證
@@ -172,8 +177,7 @@ The `visualize` intent is shared by both hosts and runs only after an explicit d
 - 兩個精簡 ZIP 與兩種安裝目標都包含 tgrep binary 旁的獨立 `LICENSE.txt`；root `LICENSE`
   仍代表框架授權。`update-manifest.json` schema v2 及 `bundled_tools` 欄位維持不變，仍以
   每個 asset 的 `surface` 描述兩個 ZIP，並記錄 bundled binary metadata；installer contract
-  version 與目前實作一致為 8。Codex recipe 與 Copilot `/verify-ba` 共用
-  [[ba-verification]] 的模型、驗證器與交付規則。
+  version 為 9。
 
 發行工具以本庫的矩陣及附件清單驗證 CI 證據。發布工作流斷言集中在 `scripts/test_release_ci.py`，從重新命名的 checkout 也會執行。
 
@@ -227,9 +231,7 @@ The `visualize` intent is shared by both hosts and runs only after an explicit d
 - [[release-and-update]]
 - [[platform-hooks-and-guards]]
 - [[wiki-quality-and-provenance]]
-- [[business-analysis]]
-- [[system-analysis]]
-- [[system-design]]
+- [[project-function-catalog]]
 
 ## 0.6.3 跨入口一致性
 

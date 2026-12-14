@@ -20,13 +20,11 @@ sources:
   - tests/contracts/test_code_audit_validator.py
   - tests/fixtures/code-audit/history/README.md
   - tests/fixtures/code-audit/history/expected-findings.md
-source_digest: "sha256:0392492ce2de8c61102ce0b95495ffa93a77dfb063e851a93f167f47696a528c"
+source_digest: "sha256:b576595cb72b201b70cf7f58f05342f70c99efa29dd3230aec32c06f9f46f9b4"
 derived_from: ["[[system-architecture]]", "[[platform-adapters-and-release]]"]
-last_updated: 2026-12-13
+last_updated: 2026-12-14
 tags: [module, code-audit, static-analysis, business-logic, git-history]
 status: active
-notebooklm_group: local-governance
-notebooklm_role: exclude
 ---
 
 # Codebase 靜態健檢
@@ -56,7 +54,7 @@ Audit 報告以穩定的 `FUNC-*` 功能／使用情境呈現結果，以入口�
 `sensitive`、`binary_or_generated`、`binary_or_unsupported_encoding`、`framework_adapter`、
 `wiki_knowledge_layer`、`export_output`、`configured_exclude`、`scan_scope_tests`、`link_boundary`
 或 `unreadable`。`sensitive_filename` 只作為 exclusion reason。Scanner 不追蹤 linked file
-target，且會拒絕 linked/reparse 的 `notebooklm.toml`。
+target，且會拒絕 linked/reparse 的 `codebase-wiki.toml` 或舊設定檔。
 
 v3 和 v4 都需要 `scan_profile`。首次 Wiki 寫入前後，僅根目錄 `.codebase-wiki-write.lock` 允許缺列或多列，若報告列出該檔案則分類必須是 `binary_or_generated` 且處置為 `excluded`。其餘列仍須完全相符。若遇到 [[functional-exploration]] 記錄的入口識別碼碰撞，應重新掃描並複核受影響的報告。
 

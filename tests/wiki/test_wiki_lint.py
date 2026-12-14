@@ -148,9 +148,6 @@ status: active
 process_id: bp-order-cancellation
 actors: [customer]
 coverage_status: partial
-notebooklm_group: business-orders
-notebooklm_role: business
-notebooklm_terms: [order cancellation, customer]
 ---
 
 # Order Cancellation
@@ -169,9 +166,6 @@ status: active
 rule_id: br-order-cancellation-window
 applies_to: ["[[order-cancellation]]"]
 evidence_state: business-confirmed
-notebooklm_group: business-orders
-notebooklm_role: business
-notebooklm_terms: [cancellation window]
 ---
 
 # Cancellation Window
@@ -191,9 +185,6 @@ requirement_id: fr-order-cancellation
 capability_id: cap-order-cancellation
 applies_to: ["[[order-cancellation]]"]
 evidence_state: implementation-observed
-notebooklm_group: business-orders
-notebooklm_role: business
-notebooklm_terms: [cancel order, acceptance]
 ---
 
 # Cancel Order
@@ -217,6 +208,13 @@ notebooklm_terms: [cancel order, acceptance]
                 },
             )
 
+            for path in (process, rule, requirement):
+                legacy = path.read_text(encoding="utf-8").replace(
+                    "status: active", "status: active\nnotebooklm_role: business\nnotebooklm_group: orders"
+                )
+                path.write_text(legacy, encoding="utf-8")
+                self.assertEqual(VALIDATE.validate_page(path, wiki), [])
+
             rule.write_text(
                 rule.read_text(encoding="utf-8").replace(
                     "evidence_state: business-confirmed",
@@ -230,6 +228,95 @@ notebooklm_terms: [cancel order, acceptance]
                     for error in VALIDATE.validate_page(rule, wiki)
                 )
             )
+
+    def test_applies_to_requires_each_target_to_be_a_non_retired_process(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            wiki = root / "wiki"
+            for folder in ("processes", "rules", "requirements"):
+                (wiki / folder).mkdir(parents=True)
+            (wiki / "log.md").write_text(page("Log", "log"), encoding="utf-8")
+            (wiki / "overview.md").write_text(
+                page("Overview", "overview", "Order changes.\n\n[[orders]] [[orders.v1]] [[window]] [[cancel]]"), encoding="utf-8"
+            )
+            process = page("Orders", "business-process").replace(
+                "status: active", "status: active\nprocess_id: bp-orders\nactors: [buyer]\ncoverage_status: partial"
+            )
+            (wiki / "processes/orders.md").write_text(process, encoding="utf-8")
+            (wiki / "processes/orders.v1.md").write_text(
+                page("Legacy", "business-process").replace("status: active", "status: retired"), encoding="utf-8"
+            )
+            rule = wiki / "rules/window.md"
+            requirement = wiki / "requirements/cancel.md"
+            for path, kind, fields in (
+                (rule, "business-rule", "rule_id: br-window"),
+                (requirement, "business-requirement", "requirement_id: fr-cancel\ncapability_id: cap-cancel"),
+            ):
+                text = page(path.stem, kind, "## 驗收條件\n\n- AC-1: Cancel an order.").replace(
+                    "status: active", f"status: active\n{fields}\nevidence_state: business-confirmed\n"
+                    'applies_to: ["[[processes/orders.md#Steps|Orders]]"]'
+                )
+                path.write_text(text, encoding="utf-8")
+            (wiki / "index.md").write_text(REBUILD.rebuild_index(wiki), encoding="utf-8")
+            self.assertFalse(any(REBUILD.check_index(wiki).values()))
+            self.assertTrue(LINT.lint_wiki(wiki, root, use_git=False)["ok"])
+            for path in (rule, requirement):
+                original = path.read_text(encoding="utf-8")
+                for targets, bad in (
+                    (["[[overview]]"], "[[overview]]"),
+                    (["[[orders.v1]]"], "[[orders.v1]]"),
+                    (["[[orders]]", "[[orders.v1#Notes|Old]]"], "[[orders.v1#Notes|Old]]"),
+                    (["[[processes/orders.v1]]"], "[[processes/orders.v1]]"),
+                    (["[[orders.v1.md]]"], "[[orders.v1.md]]"),
+                    (["[[overview]]", "[[orders]]"], "[[overview]]"),
+                ):
+                    with self.subTest(page=path.name, targets=targets):
+                        changed = original.replace('["[[processes/orders.md#Steps|Orders]]"]', json.dumps(targets))
+                        result = LINT.lint_wiki(wiki, root, use_git=False, page_texts={path: changed})
+                        self.assertEqual("critical", result["deterministic_status"])
+                        issues = [f for f in result["findings"] if f["code"] == "invalid_process_link"]
+                        self.assertEqual(1, len(issues))
+                        self.assertEqual(path.relative_to(wiki).as_posix(), issues[0]["page"])
+                        self.assertEqual(bad, issues[0]["details"]["link"])
+                for target in ("missing", "modules/orders.md", "orders.missing"):
+                    with self.subTest(page=path.name, missing=target):
+                        missing = original.replace("processes/orders.md#Steps|Orders", target)
+                        result = LINT.lint_wiki(wiki, root, use_git=False, page_texts={path: missing})
+                        self.assertIn("broken_wikilink", {item["code"] for item in result["findings"]})
+                retired = original.replace("status: active", "status: retired").replace(
+                    "processes/orders.md#Steps|Orders", "orders.v1"
+                )
+                self.assertTrue(LINT.lint_wiki(wiki, root, use_git=False, page_texts={path: retired})["ok"])
+
+    def test_index_and_lint_resolve_dotted_names_and_check_the_directory(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            wiki = root / "wiki"
+            (wiki / "modules").mkdir(parents=True)
+            (wiki / "log.md").write_text(page("Log", "log"), encoding="utf-8")
+            (wiki / "overview.md").write_text(
+                page("Overview", "overview", "Order history.\n\n[[modules\\orders.v1.md#Steps|Orders]]"), encoding="utf-8"
+            )
+            (wiki / "modules/orders.v1.md").write_text(
+                page("Orders", "module", "See [[overview]]."), encoding="utf-8"
+            )
+            index = wiki / "index.md"
+            built = REBUILD.rebuild_index(wiki)
+            self.assertIn("| [[orders.v1]] | See [[overview]] |", built)
+            for target in ("orders.v1", "orders.v1.md", "modules/orders.v1", "modules/orders.v1.md#Steps|Orders"):
+                with self.subTest(target=target):
+                    index.write_text(built.replace("[[orders.v1]]", f"[[{target}]]"), encoding="utf-8")
+                    self.assertFalse(any(REBUILD.check_index(wiki).values()))
+                    self.assertTrue(LINT.lint_wiki(wiki, root, use_git=False)["ok"])
+            duplicate = built.replace("[[orders.v1]]", "[[orders.v1|Orders]] [[modules/orders.v1.md]]")
+            index.write_text(duplicate, encoding="utf-8")
+            self.assertEqual({"orders.v1": ["Modules", "Modules"]}, REBUILD.check_index(wiki)["duplicates"])
+            index.write_text(built.replace("[[orders.v1]]", "[[processes/orders.v1.md]]"), encoding="utf-8")
+            diff = REBUILD.check_index(wiki)
+            self.assertEqual({"orders.v1"}, diff["missing"])
+            self.assertTrue(diff["unknown"])
+            codes = {item["code"] for item in LINT.lint_wiki(wiki, root, use_git=False)["findings"]}
+            self.assertTrue({"broken_wikilink", "index_missing"} <= codes)
 
     def test_validate_frontmatter_cli_reports_success_failures_and_tree_errors(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -363,30 +450,29 @@ notebooklm_terms: [cancel order, acceptance]
             self.assertEqual(result.returncode, 2)
             self.assertIn("symlink or reparse point", result.stdout)
 
-    def test_notebooklm_group_requires_kebab_case(self) -> None:
+    def test_retirement_preserves_common_checks_and_moves_only_retired_pages_to_history(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             wiki = Path(directory) / "wiki"
-            (wiki / "modules").mkdir(parents=True)
-            valid = wiki / "modules/valid.md"
-            invalid = wiki / "modules/invalid.md"
-            valid.write_text(
-                page("Valid", "module").replace(
-                    "sources: []", "notebooklm_group: function-orders\nsources: []"
-                ),
-                encoding="utf-8",
-            )
-            invalid.write_text(
-                page("Invalid", "module").replace(
-                    "sources: []", "notebooklm_group: Function Orders\nsources: []"
-                ),
-                encoding="utf-8",
-            )
-
-            self.assertEqual(VALIDATE.validate_page(valid, wiki), [])
-            self.assertIn(
-                "notebooklm_group must be a non-empty kebab-case string",
-                "\n".join(VALIDATE.validate_page(invalid, wiki)),
-            )
+            (wiki / "requirements").mkdir(parents=True)
+            index = wiki / "index.md"
+            index.write_text(page("Index", "index"), encoding="utf-8")
+            self.assertNotIn("## History", REBUILD.rebuild_index(wiki))
+            request = wiki / "requirements/old.md"
+            active = page("Old", "business-requirement")
+            request.write_text(active, encoding="utf-8")
+            self.assertTrue(VALIDATE.validate_page(request, wiki))
+            retired = active.replace("status: active", "status: retired")
+            rendered = REBUILD.rebuild_index(wiki, proposed={request: retired})
+            self.assertIn("[[old]]", rendered.split("## History")[1])
+            request.write_text(retired, encoding="utf-8")
+            self.assertEqual(VALIDATE.validate_page(request, wiki), [])
+            index.write_text(rendered, encoding="utf-8")
+            self.assertFalse(any(REBUILD.check_index(wiki).values()))
+            request.write_text(retired.replace("last_updated:", "invalid:"), encoding="utf-8")
+            self.assertTrue(VALIDATE.validate_page(request, wiki))
+            overview = wiki / "overview.md"
+            overview.write_text(page("Overview", "overview").replace("active", "retired"), encoding="utf-8")
+            self.assertTrue(VALIDATE.validate_page(overview, wiki))
 
     def test_analysis_document_optional_frontmatter_is_validated_without_breaking_legacy_sa(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

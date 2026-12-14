@@ -59,11 +59,6 @@ Interactive／Batch 流程；「Ingest 全部／全量」預設目前專案，�
    - 建立初步的模組清單
    - 分析 import/export 關係，建立依賴圖；Windows x64 可用 tgrep wrapper
      加速候選定位，仍須直接讀取目前檔案
-   - 若由 NotebookLM preparation 觸發，先讀 `business_source_paths` 與現有業務文件，
-     再依 safe-scope contract 掃描 runtime/config/schema/docs；以角色、觸發、前置條件、
-     業務結果、例外、規則與狀態轉換建立端到端業務流程。沿入口追蹤實際呼叫鏈，
-     每一步保留條件、資料讀寫、狀態前後值、成功結果、失敗去向、重試／回復與來源定位；
-     不以標題、四步摘要或規則連結代替流程正文
 2. **排序階段**：
    - 按依賴關係排序：先處理被依賴最多的底層模組
    - 若無明確依賴關係，按目錄結構由外而內
@@ -77,18 +72,21 @@ Interactive／Batch 流程；「Ingest 全部／全量」預設目前專案，�
    - 追加 `wiki/log.md` 條目
    - 輸出最終摘要報告
 
-### NotebookLM 全專案模式
+### 獨立建立與維護業務頁面
 
-NotebookLM export 的 Batch Ingest 不以目錄為最終文件邊界。先完成唯讀 discovery
-preflight 與使用者確認，再建立 BA overview、business process/rule catalogs、
-business glossary、business knowledge gaps，以及每個流程／規則頁。BA pages 使用
-`notebooklm_role: business`；選定的 module/entity/architecture pages 使用
-`traceability`，只作技術追溯。每項敘述標示 `business-confirmed`、
-`implementation-observed`、`inference` 或 `gap`。文件完成後必須再跑 readiness
-preflight，apply 使用第二次 ID。流程缺口另外標成 `analysis-gap`（尚未追查完成）、
-`evidence-gap`（已查來源但沒有證據）或 `business-confirmation`（已知實作行為但政策／
-責任待確認）；前者阻擋匯出，後兩者保留已知行為。一次確認後的整批更新只追加一筆
-`ingest` log。
+指定一項業務知識時，選用 [對應模板](page-types.md)，沿用單一路徑的預覽與確認。
+已明確要求批次處理的範圍依 Batch 授權執行。從既有頁面或指定來源確認範圍及證據。
+
+- 業務流程使用 `wiki/processes/`。記錄流程 ID、角色、觸發、條件、資料讀寫、結果及例外。
+- 業務規則使用 `wiki/rules/`。記錄規則 ID、適用流程、條件與決策結果。
+- 業務需求使用 `wiki/requirements/`。記錄需求和能力 ID、適用流程、可觀察行為與穩定的 `AC-*` 驗收條件。
+
+規則與需求要連到真實流程。`applies_to` 的每一項都必須指向未退役的 `business-process` 頁面。
+依[連結規則](lint-checklist.md)核對目錄與完整頁名，
+例如 `[[processes/orders.v1]]` 指向 `wiki/processes/orders.v1.md`。
+缺少流程時，將有證據的流程頁一起列入預覽或說明缺口。
+保留證據狀態、追查狀態、缺口分類、人工補充與既有 ID。更新對應流程的反向連結，
+將頁面、索引與一筆 `ingest` 日誌一併提交。日常維護略過 `retired` 頁面。
 
 ### 全量完成性契約
 
@@ -96,8 +94,7 @@ preflight，apply 使用第二次 ID。流程缺口另外標成 `analysis-gap`�
    --root .`，以共用 scanner 建立安全來源快照。涵蓋程式、設定、schema、文件、測試、
    CI／部署與工具，包含未追蹤、被 Git ignore 及巢狀 Repo 的安全來源。排除理由由
    scanner 決定；`exports/` 依一般來源規則處理。
-   全量 Ingest 固定納入測試，不受 NotebookLM 的 `analysis_include_tests = false`
-   限縮。
+   全量 Ingest 固定納入測試，不受一般掃描的測試篩選設定限縮。
 2. 在獲授權的 Batch 寫入階段保存 `wiki/ingest-coverage.json`。逐檔保留 path、sha256、
    category、status、pages 與 reason；已讀且完成處理才標 `processed`，指向實際 Wiki
    頁面或說明不需成頁的理由。無法讀取／尚未分析標 `blocked`，不得自行改成排除。
@@ -113,6 +110,11 @@ GitlabWorkSpace Group profile 使用 `--scope group`，預設所有合法直屬�
 不以 GitLab mapping 限縮；使用者明確指定清單時逐一使用 `--repo <name>`，inventory
 與 validate 必須傳相同選擇。Group 來源用 `Repo/path`，清單與 Wiki 放 Group root。
 原生單專案模式不得向父 Group 擴張。框架自身維護才使用 `--profile framework`。
+
+省略 `--profile` 時，inventory 和 validate 會各自從選定專案讀取 `scan_profile`，
+未設定則採用 `target`。v1 清單只記錄一種實際模式。Group 會先檢查所有選定的 Repo，
+模式不一致時列出 Repo 和模式並停止。可對兩個命令指定相同的 `--profile`，或以 `--repo`
+按模式分批盤點和驗證，各批分別保存清單。統一模式時仍套用各 Repo 的排除路徑與讀取上限。
 
 ---
 

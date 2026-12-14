@@ -43,7 +43,7 @@ read/search。tgrep 的 `0`、`1`、`2` 分別保留為命中、無命中、錯�
 
 ## Dry-run 優先
 
-所有安裝與升級都先執行 dry-run。Contract v8 JSON 回應包含 `managed`、
+所有安裝與升級都先執行 dry-run。Contract v9 JSON 回應包含 `managed`、
 `changes`、`preserved`、`conflicts`、`obsolete_paths` 與 `applied`；只有
 `--apply` 且 `conflicts` 為空時才以 staged atomic write 套用。Installer 會留下
 active/committed transaction journal；若程序在替換窗口終止，下一次 apply 會先恢復
@@ -154,39 +154,29 @@ metadata；框架不安裝 Repo-local Wiki agent profiles。
 3. 在 `/hooks` 或產品對應介面信任 project-local hooks。
 4. 需要完整 recipes 時閱讀根目錄 `Codex.md`。
 
-## NotebookLM Enterprise source pack
+## 掃描設定與舊版升級
 
-NotebookLM export 是服務 BA 與 SA 的離線產出流程，不需要 API credentials，也不會由
-installer 自動啟用或上傳檔案。從 Repo root 先執行唯讀 discovery preflight：
+一般專案可以直接採用預設值。需要調整時，在專案根目錄建立 `codebase-wiki.toml`。
 
-```powershell
-python .agents\skills\codebase-wiki\scripts\export-notebooklm.py `
-  --root . --preflight --format json
+```toml
+[scanner]
+scan_profile = "target"
+analysis_include_tests = true
+exclude_paths = ["local-output"]
+business_source_paths = ["docs/policies"]
 ```
 
-Agent 掃描完整安全 UTF-8 repo text（包含 behavioral tests、README、規格與註解），盤點
-FR/AC、actor、流程、規則、詞彙、證據狀態與 gaps。預覽必須列出 inventory、每功能 BA／SA
-coverage、待分析內容、容量與未驗證事項；即使沒有警告也要等待一次確認。確認後補齊
-catalogs、完整 file disposition ledger 與每個 `cap-*` 的 BA／SA 配對，記錄 analyzed discovery
-ID，再自動執行 readiness `--preflight` 與 apply：
+請將範例路徑換成實際目錄。`scan_max_file_bytes` 和 `scan_max_total_bytes` 可設定單檔及總讀取位元組上限。
+`scan-project.py`、全量 Ingest 與功能盤點都優先採用明確指定的 `--profile`，省略時讀取
+`[scanner].scan_profile`，沒有設定則採用 `target`。`framework` 供框架自身使用。完整 Ingest
+一律納入測試。Group 先核對每個選定專案的模式，若模式不同，請指定統一的 `--profile`
+或用 `--repo` 按模式分批執行。驗證時沿用盤點時的選擇。
 
-```powershell
-python .agents\skills\codebase-wiki\scripts\export-notebooklm.py `
-  --root . --apply --discovery-id <confirmed-discovery-id> `
-  --preflight-id <readiness-id> --output .notebooklm --format json
-```
-
-Exporter 產生完整 `.notebooklm/documents/{cap}-ba.md`／`-sa.md`、只供上傳的
-`.notebooklm/sources/*.md`（包含 `query-index.md`、`project-map.md` 與
-`shared-business-context.md`）、schema v6 `.notebooklm/manifest.json`、
-`.notebooklm/upload-plan.md`、`.notebooklm/README.md` 與 local-only
-`.notebooklm/governance.md`。Raw source/config 不會直接進入 pack；documents 與 sources
-的 DLP finding 先遮罩，residual 有命中才阻擋。
-只把 `.notebooklm/sources/*.md` 手動加入企業版 Notebook；再次執行時仍會全量重掃專案與增量
-更新 Wiki，再依 upload plan 處理新增、變更與刪除，`unchanged` 不需重新上傳。
-`.notebooklm/` 預設被 Git 忽略；若需調整 Workspace tier 或 analysis scope，可將
-`.agents/skills/codebase-wiki/assets/notebooklm.toml` 複製為 Repo root 的
-`notebooklm.toml` 後修改。
+只有新檔不存在時才讀取舊 `notebooklm.toml` 的掃描設定。兩份設定不會合併。
+遷移時請將所有掃描欄位放在新檔的 `[scanner]` 下。若留在最外層、`[notebooklm]` 或其他區段，
+掃描會停止並列出檔名和錯置的欄位。請把自訂產物目錄加到 `exclude_paths`。舊的 `.notebooklm/` 仍會排除。
+v9 升級只清除舊安裝清單中指紋相符的退役檔案。若有衝突，先檢查 dry-run 列出的路徑。
+專案的 Wiki、舊設定及既有產物維持原樣。
 
 ## 常見問題
 

@@ -35,6 +35,7 @@ FRAMEWORK_ROOT_FILES = {
     ".gitignore",
     "agents.md",
     "changelog.md",
+    "codebase-wiki.toml",
     "codex.md",
     "license",
     "license.md",

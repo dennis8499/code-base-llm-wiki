@@ -16,7 +16,7 @@ def main() -> int:
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--scope", choices=("repository", "group"), default="repository")
     parser.add_argument("--repo", action="append", dest="selected")
-    parser.add_argument("--profile", choices=("target", "framework"), default="target")
+    parser.add_argument("--profile", choices=("target", "framework"))
     parser.add_argument("--ledger", type=Path)
     args = parser.parse_args()
     try:

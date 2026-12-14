@@ -88,7 +88,6 @@ class SampleContractTests(unittest.TestCase):
                     log_text = (target / "wiki/log.md").read_text(encoding="utf-8")
                     self.assertIn("Wiki skeleton installed", log_text)
                     self.assertNotIn("Repo 產品化", log_text)
-                    self.assertTrue((target / "docs/ba-create-task.md").is_file())
                     self.assertFalse((target / "docs/product").exists())
                     self.assertFalse((target / "samples").exists())
 
@@ -123,60 +122,16 @@ class SampleContractTests(unittest.TestCase):
                             f"{surface} {script}:\n{result.stdout}{result.stderr}",
                         )
 
-                    exporter = (
-                        target
-                        / ".agents"
-                        / "skills"
-                        / "codebase-wiki"
-                        / "scripts"
-                        / "export-notebooklm.py"
+                    scanner = target / ".agents/skills/codebase-wiki/scripts/scan-project.py"
+                    result = subprocess.run(
+                        [sys.executable, "-X", "utf8", "-B", str(scanner), "--root", ".", "--format", "json"],
+                        cwd=target, capture_output=True, text=True, encoding="utf-8",
                     )
-                    preflight_result = subprocess.run(
-                        [
-                            sys.executable,
-                            str(exporter),
-                            "--root",
-                            ".",
-                            "--preflight",
-                            "--format",
-                            "json",
-                        ],
-                        cwd=target,
-                        check=False,
-                        capture_output=True,
-                        text=True,
-                        encoding="utf-8",
-                        errors="replace",
-                    )
-                    self.assertEqual(
-                        preflight_result.returncode,
-                        0,
-                        preflight_result.stdout + preflight_result.stderr,
-                    )
-                    preflight_payload = json.loads(preflight_result.stdout)
-                    self.assertFalse(preflight_payload["ready_to_export"])
-                    self.assertFalse((target / ".notebooklm").exists())
-
-                    direct_result = subprocess.run(
-                        [
-                            sys.executable,
-                            str(exporter),
-                            "--root",
-                            ".",
-                            "--output",
-                            ".notebooklm",
-                            "--format",
-                            "json",
-                        ],
-                        cwd=target,
-                        check=False,
-                        capture_output=True,
-                        text=True,
-                        encoding="utf-8",
-                        errors="replace",
-                    )
-                    self.assertEqual(direct_result.returncode, 2)
-                    self.assertIn("direct export is disabled", direct_result.stdout)
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                    scan = json.loads(result.stdout)
+                    self.assertEqual(str(target), scan["root"])
+                    self.assertIn("src/task_tracker/service.py", {r["path"] for r in scan["included"]})
+                    self.assertEqual([], scan["read_issues"])
 
                     if surface == "codex":
                         self.assertTrue((target / ".codex/hooks.json").is_file())

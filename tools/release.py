@@ -22,7 +22,7 @@ from typing import Iterable, Sequence
 
 
 PRODUCT_ID = "codebase-llm-wiki"
-INSTALLER_CONTRACT_VERSION = 8
+INSTALLER_CONTRACT_VERSION = 9
 VERSION_FILE = "VERSION"
 VERSION_PATTERN = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
 SURFACES = ("codex", "copilot")

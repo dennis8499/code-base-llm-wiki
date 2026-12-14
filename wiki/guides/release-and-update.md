@@ -30,13 +30,11 @@ sources:
   - ".agents/skills/codebase-wiki/scripts/wiki-visualize.py"
   - ".agents/skills/codebase-wiki/vendor/archify-manifest.json"
   - ".agents/skills/codebase-wiki/bin/windows-x64/LICENSE.txt"
-source_digest: "sha256:8dc3a47ef1d270cd264e816103dbdedb0fa2dc5f80dd464a44d53ffdb81da734"
+source_digest: "sha256:22d2e6232cfdb66ced891173c0e2ee64c39167128071442150ed3cb23d26795f"
 derived_from: ["[[overview]]", "[[platform-adapters-and-release]]"]
-last_updated: 2026-12-13
+last_updated: 2026-12-14
 tags: [guide, release, version, extension]
 status: active
-notebooklm_group: project-guides
-notebooklm_role: traceability
 ---
 
 # Codebase LLM Wiki — 版本、發佈與更新
@@ -64,16 +62,16 @@ v0.7.1 已於 2026-10-30 發布，tag 指向 `7df56c9148293751f3f097e00e3dcf69ac
 
 v0.7.0 將 Archify v3.2.0 納入 Codex 與 Copilot 套件，並將 installer/capability contract 升為 v7。release manifest 記錄 Archify 來源 commit、官方 ZIP SHA-256、逐檔 manifest、MIT 授權與 Node.js 需求；套件不在安裝時下載更新。十類互動圖表只在使用者明確要求時產生，必須通過四項原生驗證，並以 Wiki CAS 同步提交 UUID 產物、伴隨頁、索引及一筆日誌。Windows browser fixtures 已完成；兩個 host 的 runtime UAT 與其他作業系統仍未實測。詳細設計見 [[archify-visualization]]。
 
-## 0.8.0 BA 驗證
+## v9 安裝與發版契約
 
-0.8.0 候選版將 installer/capability contract 升為 v8，為 Codex 與 Copilot 加入
-[[ba-verification]]。兩種套件附相同的標準庫驗證器與模型參考。
+兩平台共用十個意圖和同一套掃描器。發版準備先驗證基準提交，再核對版本變更、來源快照與 Wiki 品質。
+成功結果包含 `wiki_ready` 與 `snapshot_id`。升級時退役舊檔的條件見 [[installer-and-upgrade]]。
 
 ## 版本規則
 
 - `VERSION` 是唯一產品版號來源，格式為穩定 `X.Y.Z`。
 - Git tag 必須是 `vX.Y.Z`，且必須與 `VERSION` 完全一致。
-- `contract_version: 8` 是 installer/capability contract。產品版號由 `VERSION` 管理。
+- `contract_version: 9` 是 installer/capability contract。產品版號由 `VERSION` 管理。
 - Installer 將版號保存至 `.agents/skills/codebase-wiki/VERSION`。
 - `.github/workflows/release.yml` 是 framework-only 的驗證與發版入口；PR、main、手動及 reusable
   呼叫先完整驗證，只有版本 tag push 可發布。Installer 不會把它安裝到 target repository。
@@ -87,22 +85,26 @@ v0.7.0 將 Archify v3.2.0 納入 Codex 與 Copilot 套件，並將 installer/cap
   leaves a policy gap.
 - Shared source-discovery changes must also keep the pinned tgrep manifest, wrapper and
   `bundled_tools` release metadata aligned; the integration is limited to Ingest／Archaeology
-  and remains independent from other user-facing operations. `code_audit` is an additive v6
-  capability; it does not change the installer contract version or product version.
+  and remains independent from other user-facing operations.
 
 `tools/release.py` 直接從根目錄 `VERSION` 產生兩個 ZIP 內的 Skill 版本檔。驗收時核對封包根目錄、Skill、manifest 和安裝後的版號。來源庫不再保留第二個手動版號。
 
 ## 發佈流程
 
-1. 更新 `VERSION` 與 `ChangeLog.md`，並確認 `LICENSE` readiness。
-   Release manager 的版本準備則從已完整分析、Wiki ready 的候選提交出發，只變更
-   VERSION／README 現行 metadata，再呼叫 `tools/prepare_release.py --baseline <candidate-SHA>
-   --version X.Y.Z --format json`。Helper 刷新既有 coverage／摘要／log，不建立新分析；其他來源
-   或人工 Wiki 改動會阻擋，重試只接受精確預期結果。
+1. 在候選提交完成 `ChangeLog.md`、`LICENSE` 核對、來源分析與 Wiki 檢查。Release manager
+   固定目前 HEAD 的完整 SHA，僅調整 `VERSION` 與 README 現行版本資訊，再執行
+   `tools/prepare_release.py --baseline <candidate-SHA> --version X.Y.Z --format json`。
+   基準與完成後的 `wiki/` 都須包含類型正確的 `index.md`、`overview.md` 和 `log.md`。
+   檢查索引分區和業務流程連結。基準檢查失敗時，頁面和日誌保持原樣。
+   v9 核對來源清單、分類與雜湊。來源涵蓋本次版本變更的頁面會更新 `source_digest` 和日期，
+   舊頁面若缺少摘要就補在頁首。只改 `VERSION` 時，單獨引用 README 的頁面保持原樣。
+   發版助手保留正文與人工筆記，並追加一筆日誌。其他來源變更或人工 Wiki 改動會阻擋寫入。
+   確認寫入前後的來源快照相同，核對 `wiki_ready` 為 true，記錄 `snapshot_id` 並檢視
+   `updated_paths`。相同輸入重跑時 `idempotent` 應為 true，且更新清單為空。
 2. 在乾淨隔離 worktree，以 Python 3.11 與 3.14 執行 unit 與
    `python tools/validate_release.py --format json`，涵蓋 compile、parity、frontmatter、stale、
    log、stats、lint、index 及 scan，並完成人工 semantic review。
-   source digest 與 coverage ledger 使用此乾淨 checkout 的 canonical LF bytes。
+   來源摘要與快照以這份乾淨 checkout 的 LF 檔案內容為準。
    完整自動檢查通過後可發佈；尚未重跑的 Codex／Copilot host runtime 在文件與
    Release 說明保留 `runtime-unverified`。只有五項 active Codex 情境各取得完整
    3/3 後，才宣告相應 host/runtime 的 `runtime-verified`。
@@ -133,12 +135,11 @@ Workflow 不以 `dist/*` 取代四個明列 assets；只有版本 tag push 可�
 同名不同 SHA 即停止；完成後重新下載正式附件核對摘要並保存 publication 證據。
 
 Release builder 會排除 `.git`、`logs`、`.codex-hook-logs`、`.github-hook-logs`、
-`cache`、`.venv`、`__pycache__`、`.mypy_cache`、`.ruff_cache`、`.notebooklm` 與 `dist` 等產生物，也會排除
+`cache`、`.venv`、`__pycache__`、`.mypy_cache`、`.ruff_cache`、舊版產物與 `dist` 等目錄，也會排除
 `.env`、credentials/secrets、private-key path 等敏感檔案。若 `--output` 位於 repo
-內，該 output tree 也不會被封裝；installer/NotebookLM transaction journal、lock、
+內，該 output tree 也不會被封裝。安裝器的 transaction journal、lock、
 stage、backup 與 temporary sibling files 也不會被封裝；非排除路徑若含 symlink 會 fail closed，避免把
-release root 外的內容讀入資產。NotebookLM source pack 是每個使用者本機產生的交付物，
-不會混入 framework release。每個 ZIP 只包含一個 adapter；解壓後使用相同 surface
+release root 外的內容讀入資產。每個 ZIP 只包含一個 adapter，解壓後使用相同 surface
 安裝器命令預覽與套用，若 package surface 與 `--surface` 不一致，installer 會在
 寫入前報錯。
 
@@ -175,7 +176,7 @@ UI 或更新套用邏輯。
 - [[overview]] — 框架架構、產品結構與版本邊界
 - [[framework-introduction]] — 安裝、升級與驗收
 - [[platform-adapters-and-release]] — 平台 parity、本機驗證與 release readiness 實作
-- [[system-analysis]] — 系統級風險與待確認事項
+- [[wiki-quality-and-provenance]] — 摘要、索引和日誌檢查
 
 ## 0.6.3 維護驗證
 

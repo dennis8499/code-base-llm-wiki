@@ -37,9 +37,8 @@ ALLOWED_TYPES = {
     "index",
     "log",
 }
-ALLOWED_STATUS = {"active", "stale", "placeholder"}
+ALLOWED_STATUS = {"active", "stale", "placeholder", "retired"}
 ALLOWED_DECISION_STATUS = {"proposed", "accepted", "deprecated", "superseded"}
-ALLOWED_NOTEBOOKLM_ROLES = {"business", "analysis", "traceability", "exclude"}
 ALLOWED_COVERAGE_STATUS = {"covered", "partial", "gap"}
 ALLOWED_EVIDENCE_STATES = {
     "business-confirmed",
@@ -60,8 +59,7 @@ ALLOWED_GAP_CLASSIFICATIONS = {
     "evidence-gap",
     "business-confirmation",
 }
-NOTEBOOKLM_GROUP_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
-STANDARDS_PROFILE_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+IDENTIFIER_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 SOURCE_DIGEST_PATTERN = re.compile(r"^sha256:[0-9a-f]{64}$")
 DERIVED_FROM_PATTERN = re.compile(r"^\[\[[^\[\]]+\]\]$")
 
@@ -169,32 +167,10 @@ def validate_page(path: pathlib.Path, wiki_dir: pathlib.Path, *, text: str | Non
             f"{rel}: status must be one of {', '.join(sorted(ALLOWED_STATUS))}; got {status!r}"
         )
 
-    notebooklm_group = fm.get("notebooklm_group")
-    if notebooklm_group is not None and (
-        not isinstance(notebooklm_group, str)
-        or not NOTEBOOKLM_GROUP_PATTERN.fullmatch(notebooklm_group)
-    ):
-        errors.append(f"{rel}: notebooklm_group must be a non-empty kebab-case string")
-
-    notebooklm_role = fm.get("notebooklm_role")
-    if notebooklm_role is not None and not valid_enum(notebooklm_role, ALLOWED_NOTEBOOKLM_ROLES):
-        errors.append(
-            f"{rel}: notebooklm_role must be one of "
-            f"{', '.join(sorted(ALLOWED_NOTEBOOKLM_ROLES))}; got {notebooklm_role!r}"
-        )
-    if notebooklm_role is not None and notebooklm_group is None:
-        errors.append(f"{rel}: notebooklm_role requires notebooklm_group")
-
-    notebooklm_terms = fm.get("notebooklm_terms")
-    if notebooklm_terms is not None and not is_non_empty_string_list(notebooklm_terms):
-        errors.append(f"{rel}: notebooklm_terms must be a non-empty array of strings")
-    if notebooklm_role == "business" and notebooklm_terms is None:
-        errors.append(f"{rel}: business NotebookLM pages require notebooklm_terms")
-
     standards_profile = fm.get("standards_profile")
     if standards_profile is not None and (
         not isinstance(standards_profile, str)
-        or not STANDARDS_PROFILE_PATTERN.fullmatch(standards_profile)
+        or not IDENTIFIER_PATTERN.fullmatch(standards_profile)
     ):
         errors.append(f"{rel}: standards_profile must be a non-empty kebab-case string")
 
@@ -247,45 +223,22 @@ def validate_page(path: pathlib.Path, wiki_dir: pathlib.Path, *, text: str | Non
                         f"{rel}: every derived_from entry must be a [[wiki-page]] wikilink"
                     )
 
-    notebooklm_document = fm.get("notebooklm_document")
-    source_locators = fm.get("source_locators")
-    if notebooklm_document is not None:
-        expected = {
-            "ba": ("codebase-business-analysis-v1", "business"),
-            "sa": ("codebase-system-analysis-v1", "analysis"),
-        }
-        if not isinstance(notebooklm_document, str) or notebooklm_document not in expected:
-            errors.append(f"{rel}: notebooklm_document must be ba or sa")
-        else:
-            expected_profile, expected_role = expected[notebooklm_document]
-            capability_id = fm.get("capability_id")
-            if (
-                page_type != "synthesis"
-                or not isinstance(capability_id, str)
-                or not capability_id.startswith("cap-")
-                or not NOTEBOOKLM_GROUP_PATTERN.fullmatch(capability_id)
-            ):
-                errors.append(
-                    f"{rel}: BA/SA export documents require type synthesis and a cap-* capability_id"
-                )
-            elif rel != pathlib.PurePosixPath(
-                f"synthesis/{capability_id}-{notebooklm_document}.md"
-            ):
-                errors.append(f"{rel}: BA/SA export document path does not match capability_id")
-            if standards_profile != expected_profile:
-                errors.append(
-                    f"{rel}: {notebooklm_document.upper()} export document requires standards_profile: {expected_profile}"
-                )
-            if notebooklm_role != expected_role:
-                errors.append(
-                    f"{rel}: {notebooklm_document.upper()} export document requires notebooklm_role: {expected_role}"
-                )
-            if coverage_status is None:
-                errors.append(f"{rel}: BA/SA export documents require coverage_status")
-            if not isinstance(source_locators, list) or not all(
-                is_non_empty_string(item) for item in source_locators
-            ):
-                errors.append(f"{rel}: BA/SA export documents require a source_locators array")
+    expected_dir = TYPE_PATHS.get(str(page_type))
+    if expected_dir and rel.parent != expected_dir:
+        errors.append(f"{rel}: type {page_type!r} must live under wiki/{expected_dir}/")
+    elif page_type == "overview" and rel != pathlib.PurePosixPath("overview.md"):
+        errors.append(f"{rel}: type 'overview' must be wiki/overview.md")
+    elif page_type == "index" and rel != pathlib.PurePosixPath("index.md"):
+        errors.append(f"{rel}: type 'index' must be wiki/index.md")
+    elif page_type == "log" and rel != pathlib.PurePosixPath("log.md"):
+        errors.append(f"{rel}: type 'log' must be wiki/log.md")
+
+    # Historical records keep their original location, links and provenance.
+    # Their current body is a retirement notice, not a live business contract.
+    if status == "retired":
+        if page_type in ("index", "log", "overview"):
+            errors.append(f"{rel}: {page_type} cannot be retired")
+        return errors
 
     if page_type == "decision":
         if not is_valid_date(fm.get("decision_date")):
@@ -305,14 +258,10 @@ def validate_page(path: pathlib.Path, wiki_dir: pathlib.Path, *, text: str | Non
 
     if page_type == "business-process":
         process_id = fm.get("process_id")
-        if not isinstance(process_id, str) or not NOTEBOOKLM_GROUP_PATTERN.fullmatch(
+        if not isinstance(process_id, str) or not IDENTIFIER_PATTERN.fullmatch(
             process_id
         ):
             errors.append(f"{rel}: business-process pages require kebab-case process_id")
-        if notebooklm_role != "business":
-            errors.append(f"{rel}: business-process pages require notebooklm_role: business")
-        if notebooklm_group is None:
-            errors.append(f"{rel}: business-process pages require notebooklm_group")
         actors = fm.get("actors")
         if not is_non_empty_string_list(actors, allow_empty=True):
             errors.append(f"{rel}: business-process pages require an actors array")
@@ -323,25 +272,19 @@ def validate_page(path: pathlib.Path, wiki_dir: pathlib.Path, *, text: str | Non
 
     if page_type == "business-requirement":
         requirement_id = fm.get("requirement_id")
-        if not isinstance(requirement_id, str) or not NOTEBOOKLM_GROUP_PATTERN.fullmatch(
+        if not isinstance(requirement_id, str) or not IDENTIFIER_PATTERN.fullmatch(
             requirement_id
         ):
             errors.append(
                 f"{rel}: business-requirement pages require kebab-case requirement_id"
             )
         capability_id = fm.get("capability_id")
-        if not isinstance(capability_id, str) or not NOTEBOOKLM_GROUP_PATTERN.fullmatch(
+        if not isinstance(capability_id, str) or not IDENTIFIER_PATTERN.fullmatch(
             capability_id
         ):
             errors.append(
                 f"{rel}: business-requirement pages require kebab-case capability_id"
             )
-        if notebooklm_role != "business":
-            errors.append(
-                f"{rel}: business-requirement pages require notebooklm_role: business"
-            )
-        if notebooklm_group is None:
-            errors.append(f"{rel}: business-requirement pages require notebooklm_group")
         applies_to = fm.get("applies_to")
         if not isinstance(applies_to, list) or not applies_to:
             errors.append(
@@ -368,12 +311,8 @@ def validate_page(path: pathlib.Path, wiki_dir: pathlib.Path, *, text: str | Non
 
     if page_type == "business-rule":
         rule_id = fm.get("rule_id")
-        if not isinstance(rule_id, str) or not NOTEBOOKLM_GROUP_PATTERN.fullmatch(rule_id):
+        if not isinstance(rule_id, str) or not IDENTIFIER_PATTERN.fullmatch(rule_id):
             errors.append(f"{rel}: business-rule pages require kebab-case rule_id")
-        if notebooklm_role != "business":
-            errors.append(f"{rel}: business-rule pages require notebooklm_role: business")
-        if notebooklm_group is None:
-            errors.append(f"{rel}: business-rule pages require notebooklm_group")
         applies_to = fm.get("applies_to")
         if not isinstance(applies_to, list) or not applies_to:
             errors.append(f"{rel}: business-rule pages require a non-empty applies_to array")
@@ -389,16 +328,6 @@ def validate_page(path: pathlib.Path, wiki_dir: pathlib.Path, *, text: str | Non
                 f"{rel}: evidence_state must be one of "
                 f"{', '.join(sorted(ALLOWED_EVIDENCE_STATES))}; got {evidence_state!r}"
             )
-
-    expected_dir = TYPE_PATHS.get(str(page_type))
-    if expected_dir and rel.parent != expected_dir:
-        errors.append(f"{rel}: type {page_type!r} must live under wiki/{expected_dir}/")
-    elif page_type == "overview" and rel != pathlib.PurePosixPath("overview.md"):
-        errors.append(f"{rel}: type 'overview' must be wiki/overview.md")
-    elif page_type == "index" and rel != pathlib.PurePosixPath("index.md"):
-        errors.append(f"{rel}: type 'index' must be wiki/index.md")
-    elif page_type == "log" and rel != pathlib.PurePosixPath("log.md"):
-        errors.append(f"{rel}: type 'log' must be wiki/log.md")
 
     return errors
 

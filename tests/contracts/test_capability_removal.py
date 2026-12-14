@@ -33,19 +33,14 @@ REMOVED_PATHS = {
 
 ACTIVE_PROMPTS = {
     "functional-exploration.prompt.md",
-    "business-analysis-doc.prompt.md",
     "code-archaeology.prompt.md",
     "code-audit.prompt.md",
-    "export-notebooklm.prompt.md",
     "ingest-batch.prompt.md",
     "ingest-module.prompt.md",
     "lint-wiki.prompt.md",
     "new-adr.prompt.md",
     "query-wiki.prompt.md",
     "save-synthesis.prompt.md",
-    "system-analysis-doc.prompt.md",
-    "system-design-doc.prompt.md",
-    "verify-ba.prompt.md",
     "visualize-wiki.prompt.md",
 }
 
@@ -64,9 +59,9 @@ class CapabilityRemovalBehaviorTests(unittest.TestCase):
     def test_active_contract_and_platform_adapters_drop_removed_capabilities(self) -> None:
         manifest = json.loads((SKILL_ROOT / "capabilities.json").read_text(encoding="utf-8"))
 
-        self.assertEqual(manifest["contract_version"], 8)
-        self.assertEqual(len(manifest["intents"]), 15)
-        self.assertEqual(len(manifest["intent_groups"]), 15)
+        self.assertEqual(manifest["contract_version"], 9)
+        self.assertEqual(len(manifest["intents"]), 10)
+        self.assertEqual(len(manifest["intent_groups"]), 10)
         self.assertTrue({"guide", "delegation"}.isdisjoint(manifest["intents"]))
         self.assertTrue({"guide", "delegation"}.isdisjoint(manifest["intent_groups"]))
         self.assertTrue(
@@ -111,7 +106,7 @@ class CapabilityRemovalBehaviorTests(unittest.TestCase):
                         / "install-state.json"
                     ).read_text(encoding="utf-8")
                 )
-                self.assertEqual(installed_state["contract_version"], 8)
+                self.assertEqual(installed_state["contract_version"], 9)
                 for relative in REMOVED_PATHS:
                     with self.subTest(surface=surface, fresh_path=relative):
                         self.assertFalse((target / relative).exists())
@@ -256,16 +251,23 @@ status: active
                 validate_log.stdout + validate_log.stderr,
             )
 
-        exporter = load_module(
-            "capability_removal_notebooklm_exporter",
-            SKILL_ROOT / "scripts" / "notebooklm_exporter.py",
-        )
-        page = exporter.InputFile(
-            path="wiki/guides/legacy-guide.md",
-            text=guide_text,
-            digest="0" * 64,
-        )
-        self.assertEqual(exporter.wiki_page_group(page), "project-guides")
+    def test_framework_history_links_keep_their_original_targets(self) -> None:
+        wiki = REPO_ROOT / "wiki"
+        index = (wiki / "index.md").read_text(encoding="utf-8")
+        current, history = index.split("## History", 1)
+        for filename in (
+            "guides/notebooklm-export", "modules/ba-verification", "modules/notebooklm-exporter",
+            "processes/generate-analysis-document", "processes/notebooklm-ba-knowledge-export",
+            "synthesis/business-analysis", "synthesis/system-analysis", "synthesis/system-design",
+            "synthesis/codebase-functional-coverage",
+        ):
+            with self.subTest(filename=filename):
+                text = (wiki / f"{filename}.md").read_text(encoding="utf-8")
+                self.assertIn("\nstatus: retired\n", text)
+                link = f"[[{Path(filename).name}]]"
+                self.assertNotIn(link, current)
+                self.assertEqual(1, history.count(link))
+        self.assertIn("[[project-function-catalog]]", current)
 
     def test_active_docs_and_framework_knowledge_match_removed_surface(self) -> None:
         active_docs = (
@@ -279,10 +281,23 @@ status: active
             "samples/README.md",
             "wiki/overview.md",
             "wiki/guides/framework-introduction.md",
+            "wiki/modules/archify-visualization.md",
+            "wiki/modules/bounded-resource-operations.md",
+            "wiki/modules/installer-and-upgrade.md",
             "wiki/modules/platform-hooks-and-guards.md",
             "wiki/modules/platform-adapters-and-release.md",
         )
         forbidden = (
+            "/business-analysis-doc",
+            "/system-analysis-doc",
+            "/system-design-doc",
+            "/verify-ba",
+            "/export-notebooklm",
+            "scripts/export-notebooklm.py",
+            "notebooklm_role:",
+            "notebooklm output locks",
+            "安裝和匯出共用",
+            "scripts/verify-ba.py",
             "/save-guide",
             "/onboarding-guide",
             "references/guide-workflow.md",
@@ -296,38 +311,6 @@ status: active
             for token in forbidden:
                 with self.subTest(path=relative, token=token):
                     self.assertNotIn(token.lower(), text)
-
-        coverage = (REPO_ROOT / "wiki/synthesis/codebase-functional-coverage.md").read_text(
-            encoding="utf-8"
-        )
-        self.assertIn(
-            "| `.agents/skills/codebase-wiki/SKILL.md` | `sha256:",
-            coverage,
-        )
-        self.assertNotIn("| `.agents/skills/` |", coverage)
-        preflight = subprocess.run(
-            [
-                sys.executable,
-                "-X",
-                "utf8",
-                "-B",
-                str(SKILL_ROOT / "scripts/export-notebooklm.py"),
-                "--root",
-                ".",
-                "--preflight",
-                "--format",
-                "json",
-            ],
-            cwd=REPO_ROOT,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            check=False,
-        )
-        self.assertEqual(preflight.returncode, 0, preflight.stderr)
-        payload = json.loads(preflight.stdout)
-        self.assertTrue(payload["ready_to_export"], payload["warnings"])
-        self.assertEqual(payload["coverage"]["uncovered_count"], 0)
 
         log = (REPO_ROOT / "wiki/log.md").read_text(encoding="utf-8")
         self.assertEqual(

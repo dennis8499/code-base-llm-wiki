@@ -21,14 +21,14 @@ sys.dont_write_bytecode = True
 if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 from frontmatter import is_reparse_point as _is_reparse_point
-from install_state import MANAGED_BLOCK_PATHS, has_fingerprint_map
+from install_state import MANAGED_BLOCK_PATHS, RETIRED_ANALYSIS_PATHS, has_fingerprint_map
 from transaction_io import (
     FileLock as _TransactionLock, sha256_bytes as _sha256, sha256_file,
     write_journal as _write_transaction,
 )
 
 
-CONTRACT_VERSION = 8
+CONTRACT_VERSION = 9
 REPO_ROOT = Path(__file__).resolve().parents[4]
 COMMON_SURFACE_PATHS = ("AGENTS.md", ".agents/skills/codebase-wiki")
 SURFACE_PATHS = {
@@ -78,6 +78,7 @@ RETIRED_DEVELOPMENT_SPEC_PATHS = {
     ".agents/skills/codebase-wiki/scripts/validate-development-spec.py",
     ".github/prompts/development-spec.prompt.md",
 }
+RETIRED_MANAGED_PATHS = RETIRED_DEVELOPMENT_SPEC_PATHS | RETIRED_ANALYSIS_PATHS
 
 
 def _validate_framework_source_path(root: Path, path: Path) -> None:
@@ -106,6 +107,7 @@ def _files(root: Path, relative_root: str) -> list[tuple[Path, str]]:
             and path.suffix != ".pyc"
             and relative != INSTALL_STATE_PATH
             and relative not in FRAMEWORK_ONLY_PATHS
+            and relative not in RETIRED_MANAGED_PATHS
         ):
             files.append((path, relative))
     return files
@@ -417,7 +419,7 @@ def _validate_rollback(
         if (any(v is not None and (not isinstance(v, str) or not re.fullmatch(r"[0-9a-f]{64}", v))
                 for v in (old, new))
                 or (old is not None) != (relative in originals)
-                or (new is None and relative not in RETIRED_DEVELOPMENT_SPEC_PATHS)):
+                or (new is None and relative not in RETIRED_MANAGED_PATHS)):
             raise OSError(f"invalid installer transaction fingerprint: {relative}")
         current = _fingerprint(target / relative)
         saved = _fingerprint(backup / relative)
@@ -654,7 +656,7 @@ def _prepare_plan(
             "sha256": expected_fingerprint,
         }
 
-    for relative in sorted(RETIRED_DEVELOPMENT_SPEC_PATHS):
+    for relative in sorted(RETIRED_MANAGED_PATHS):
         if relative.startswith(".github/") and surface != "copilot" and relative not in state_files:
             continue
         if not _target_path_is_safe(target_root, relative):
@@ -759,7 +761,7 @@ def _atomic_write_unlocked(
         if writes[relative] is None:
             baseline = (state or {}).get("files", {}).get(relative, {})
             target = target_root / relative
-            if (relative not in RETIRED_DEVELOPMENT_SPEC_PATHS or baseline.get("kind") != "file"
+            if (relative not in RETIRED_MANAGED_PATHS or baseline.get("kind") != "file"
                     or not target.is_file() or _sha256(target.read_bytes()) != baseline.get("sha256")):
                 raise OSError(f"retired managed file changed before apply: {relative}")
             removal_hashes[relative] = baseline["sha256"]

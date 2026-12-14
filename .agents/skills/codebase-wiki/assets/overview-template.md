@@ -2,9 +2,6 @@
 title: {Codebase Name}
 type: overview
 summary: "{系統目的與主要能力的一句話摘要}"
-notebooklm_group: business-core
-notebooklm_role: business
-notebooklm_terms: ["{business-capability}", "{business-actor}"]
 sources: []
 derived_from: []
 last_updated: YYYY-MM-DD
@@ -30,7 +27,7 @@ status: placeholder
 <!-- codebase-wiki:managed:end -->
 
 <!-- codebase-wiki:user-notes:start -->
-## BA 補充註記
+## 人工補充
 
 <!-- 保留人工維護內容；重新萃取時不得覆寫。 -->
 <!-- codebase-wiki:user-notes:end -->

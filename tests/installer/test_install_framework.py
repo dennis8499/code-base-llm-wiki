@@ -66,7 +66,7 @@ class FrameworkInstallerTests(unittest.TestCase):
             )
 
             self.assertEqual(exit_code, 0)
-            self.assertEqual(payload["contract_version"], 8)
+            self.assertEqual(payload["contract_version"], 9)
             self.assertEqual(payload["framework_version"], (REPO_ROOT / "VERSION").read_text(encoding="utf-8").strip())
             self.assertEqual(payload["action"], "install")
             self.assertEqual(payload["surface"], "codex")
@@ -210,39 +210,10 @@ class FrameworkInstallerTests(unittest.TestCase):
             self.assertTrue(
                 (target / ".agents/skills/codebase-wiki/vendor/archify-manifest.json").is_file()
             )
-            self.assertTrue(
-                (
-                    target
-                    / ".agents"
-                    / "skills"
-                    / "codebase-wiki"
-                    / "scripts"
-                    / "export-notebooklm.py"
-                ).exists()
-            )
-            self.assertTrue(
-                (
-                    target
-                    / ".agents"
-                    / "skills"
-                    / "codebase-wiki"
-                    / "scripts"
-                    / "notebooklm_exporter.py"
-                ).exists()
-            )
             for template in (
-                "business-analysis-template.md",
                 "business-process-template.md",
                 "business-requirement-template.md",
                 "business-rule-template.md",
-                "functional-requirement-catalog-template.md",
-                "business-process-catalog-template.md",
-                "business-rule-catalog-template.md",
-                "business-glossary-template.md",
-                "business-knowledge-gaps-template.md",
-                "codebase-functional-coverage-template.md",
-                "system-analysis-template.md",
-                "system-design-template.md",
                 "code-audit-template.md",
             ):
                 self.assertTrue(
@@ -255,21 +226,8 @@ class FrameworkInstallerTests(unittest.TestCase):
                         / template
                     ).exists()
                 )
-            self.assertTrue(
-                (
-                    target
-                    / ".agents"
-                    / "skills"
-                    / "codebase-wiki"
-                    / "references"
-                    / "notebooklm-export-workflow.md"
-                ).exists()
-            )
             for reference in (
-                "analysis-document-standards.md",
-                "business-analysis-workflow.md",
-                "system-analysis-workflow.md",
-                "system-design-workflow.md",
+                "ingest-workflow.md",
                 "code-audit-workflow.md",
             ):
                 self.assertTrue(
@@ -426,9 +384,6 @@ class FrameworkInstallerTests(unittest.TestCase):
                 ).is_file()
             )
             for prompt in (
-                "business-analysis-doc.prompt.md",
-                "system-analysis-doc.prompt.md",
-                "system-design-doc.prompt.md",
                 "code-audit.prompt.md",
             ):
                 self.assertTrue((target / ".github" / "prompts" / prompt).exists())

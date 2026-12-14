@@ -2,13 +2,12 @@
 """Refresh proven release metadata without claiming new source analysis.
 
 Run after the release manager updates VERSION and the current README version.
-The baseline must be HEAD and must already pass the complete Wiki preflight.
+The baseline must be HEAD and must already pass the scanner and Wiki checks.
 """
 from __future__ import annotations
 
 import argparse
 import datetime as dt
-import importlib.util
 import io
 import json
 from pathlib import Path, PurePosixPath
@@ -20,7 +19,11 @@ import tarfile
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPTS = ".agents/skills/codebase-wiki/scripts"
+sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / ".agents/skills/codebase-wiki/scripts"))
+from validate_release import wiki_checks
+from adapter_checks import load_tool
+from project_scanner import load_scan_settings, scan_project
 
 
 class PreparationError(ValueError):
@@ -49,19 +52,39 @@ def read_file(root, relative):
     return path.read_bytes()
 
 
+def inventory(root):
+    scan = scan_project(root, load_scan_settings(root, "framework"))
+    require(not scan["read_issues"], f"Incomplete source inventory: {scan['read_issues'][:3]}")
+    return scan
+
+
 def preflight(root):
-    process = subprocess.run([sys.executable, "-X", "utf8", "-B", str(root / SCRIPTS / "export-notebooklm.py"),
-                              "--root", str(root), "--preflight", "--format", "json"],
-                             cwd=root, capture_output=True, text=True, encoding="utf-8")
-    require(process.returncode == 0, "Wiki preflight failed: " + process.stderr[-2000:])
-    return json.loads(process.stdout)
+    """Check the archived baseline or prepared tree, independent of any parent repo."""
+    scan = inventory(root)
+    wiki = root / "wiki"
+    # An empty index diff cannot distinguish a missing index from an empty Wiki.
+    # The frontmatter check below enforces the page type at each canonical path.
+    missing = [name for name in ("index.md", "overview.md", "log.md") if not (wiki / name).is_file()]
+    require(not missing, f"Wiki checks failed: missing {', '.join(missing)}")
+    checks = wiki_checks(wiki, root, use_git=(root / ".git").exists())
+    failures = [row["check"] for row in checks if row["exit_code"]]
+    if not failures and any(load_tool("rebuild-index.py").check_index(wiki).values()):
+        failures.append("index")
+    require(not failures, f"Wiki checks failed: {', '.join(failures)}")
+    return {"wiki_ready": True, "inventory": scan, "snapshot_id": scan["snapshot_id"]}
 
 
-def replace_field(data, name, value):
-    pattern = rb"(?m)^" + name.encode() + rb": [^\r\n]*"
-    changed, count = re.subn(pattern, name.encode() + b": " + value.encode(), data, count=1)
-    require(count == 1, f"Missing metadata field: {name}")
-    return changed
+def replace_field(data, name, value, *, insert=False):
+    """Limit edits to frontmatter and preserve the original line endings and body."""
+    header = re.match(rb"^---[ \t]*(\r?\n).*?(?=^---[ \t]*\r?$)", data, re.MULTILINE | re.DOTALL)
+    require(header is not None, "Missing metadata header")
+    field = name.encode() + b": " + value.encode()
+    pattern = rb"(?m)^" + name.encode() + rb":[^\r\n]*"
+    changed, count = re.subn(pattern, lambda _: field, header[0], count=1)
+    if not count:
+        require(insert, f"Missing metadata field: {name}")
+        changed += field + header[1]
+    return changed + data[header.end():]
 
 
 def bumped_readme(original, previous, version):
@@ -126,46 +149,42 @@ def prepare(root, baseline, version):
             elif not path.startswith("wiki/"):
                 require(data == originals[path], f"Unanalyzed source change: {path}")
         prior = preflight(archived)
-        require(prior["ready_to_export"], "Baseline Wiki analysis must already be ready; complete framework maintenance first")
-        now = preflight(root)
+        # Version changes may legitimately make a Wiki digest stale until refreshed.
+        now = inventory(root)
         old_inventory = {item["path"]: item for item in prior["inventory"]["included"]}
-        inventory = {item["path"]: item for item in now["inventory"]["included"]}
-        require(set(inventory) == set(old_inventory), "Release metadata changed the analyzed source inventory")
-        for path, row in inventory.items():
+        current_inventory = {item["path"]: item for item in now["included"]}
+        require(set(current_inventory) == set(old_inventory), "Release metadata changed the analyzed source inventory")
+        for path, row in current_inventory.items():
             require(row["category"] == old_inventory[path]["category"], f"Source classification changed: {path}")
             require(path in expected_metadata or row["sha256"] == old_inventory[path]["sha256"], f"Unanalyzed source digest: {path}")
-        sys.path.insert(0, str(root / SCRIPTS))
-        spec = importlib.util.spec_from_file_location("release_metadata_stale", root / SCRIPTS / "check-stale.py")
-        stale = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(stale)
+        stale = load_tool("check-stale.py")
         log = "wiki/log.md"
         original_log = originals[log]
         date = max(dt.date.fromisoformat(git(root, "show", "-s", "--format=%cs", baseline).decode().strip()),
                    dt.date.fromisoformat(str(stale.parse_frontmatter(archived / log)["last_updated"]))).isoformat()
         expected = {}
-        ledger = "wiki/synthesis/codebase-functional-coverage.md"
-        def update_hash(match):
-            path = match[2].decode()
-            require(path in inventory, f"Baseline ledger has an unknown path: {path}")
-            return match[1] + b"sha256:" + inventory[path]["sha256"].encode() + match[3]
-        expected[ledger] = re.sub(rb"(?m)^(\| `([^`]+)` \| `)sha256:[0-9a-f]{64}(` \|)",
-                                 update_hash, originals[ledger])
-        expected[ledger] = re.sub(rb"(?m)^Analyzed discovery ID: [^\r\n]*",
-            b"Analyzed discovery ID: `" + now["discovery_id"].encode() + b"`", expected[ledger])
-        expected[ledger] = replace_field(expected[ledger], "last_updated", date)
+        changed_metadata = {name for name, data in expected_metadata.items() if data != originals[name]}
         cache = stale.SourceCache(root, True)
         for path, data in originals.items():
-            if not path.startswith("wiki/") or not path.endswith(".md") or path in (log, ledger):
+            if not path.startswith("wiki/") or not path.endswith(".md") or path == log:
                 continue
             fields = stale.parse_frontmatter(archived / path)
-            if fields.get("sources") and fields.get("source_digest"):
-                fingerprint = stale.compute_source_digest(root, fields["sources"], cache=cache)
-                if fingerprint != fields["source_digest"]:
-                    expected[path] = replace_field(replace_field(data, "source_digest", '"' + fingerprint + '"'), "last_updated", date)
-        links = sorted({Path(path).stem for path in expected})
+            sources = fields.get("sources")
+            if not sources:
+                continue
+            declared = fields.get("source_digest")
+            affected = any(name in changed_metadata for name, _ in cache.source_members(sources))
+            if not declared and not affected:
+                continue
+            fingerprint = stale.compute_source_digest(root, sources, cache=cache)
+            if fingerprint != declared:
+                require(affected, f"Unexpected source digest change: {path}")
+                updated = replace_field(data, "source_digest", f'"{fingerprint}"', insert=True)
+                expected[path] = replace_field(updated, "last_updated", date)
+        links = sorted({Path(path).stem for path in expected}) or ["log"]
         expected[log] = replace_field(original_log, "last_updated", date) + (
             f"\n\n## [{date}] update | Prepare release v{version} metadata\n\n"
-            f"- Reuse the complete analysis at `{baseline}`; update only VERSION/README fingerprints and the existing coverage identity. No source reanalysis or new dispositions.\n"
+            f"- Checked `{baseline}` and refreshed only VERSION/README fingerprints.\n"
             "- Affected pages: " + ", ".join("[[" + name + "]]" for name in links) + "\n").encode()
         for path, data in current.items():
             if path.startswith("wiki/"):
@@ -176,14 +195,14 @@ def prepare(root, baseline, version):
             for path, data in changes.items():
                 atomic_write(root / path, data)
             final = preflight(root)
-            require(final["ready_to_export"], "Prepared metadata did not pass Wiki readiness")
+            require(final["snapshot_id"] == now["snapshot_id"], "Source changed during release preparation")
         except BaseException:
             for path in changes:
                 atomic_write(root / path, current[path])
             raise
-    return {"ok": True, "baseline": baseline, "version": version, "ready_to_export": True,
-            "analysis_reused": True, "updated_paths": sorted(changes), "idempotent": not changes,
-            "discovery_id": final["discovery_id"], "metadata_date": date}
+    return {"ok": True, "baseline": baseline, "version": version, "wiki_ready": final["wiki_ready"],
+            "updated_paths": sorted(changes), "idempotent": not changes,
+            "snapshot_id": final["snapshot_id"], "metadata_date": date}
 
 
 def main(argv=None):

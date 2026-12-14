@@ -12,6 +12,7 @@ import tomllib
 from typing import cast
 
 from adapter_checks import validate_hooks
+from install_state import RETIRED_ANALYSIS_PATHS
 
 
 SKILL_ROOT = ".agents/skills/codebase-wiki"
@@ -25,11 +26,6 @@ WORKFLOW_REFERENCES = {
     "archaeology": "code-archaeology-workflow.md",
     "adr": "adr-workflow.md",
     "synthesis": "synthesis-workflow.md",
-    "business_analysis": "business-analysis-workflow.md",
-    "ba_verification": "ba-verification-workflow.md",
-    "system_analysis": "system-analysis-workflow.md",
-    "system_design": "system-design-workflow.md",
-    "notebooklm_export": "notebooklm-export-workflow.md",
     "visualize": "visualization-workflow.md",
 }
 EXPECTED_OPERATIONS = set(WORKFLOW_REFERENCES)
@@ -43,11 +39,6 @@ EXPECTED_INTENT_CONTRACT = {
     "archaeology": (False, True, "explicit_persist"),
     "adr": (True, False, "explicit_request"),
     "synthesis": (True, False, "explicit_request"),
-    "business_analysis": (True, False, "explicit_request"),
-    "ba_verification": (False, False, "explicit_persist"),
-    "system_analysis": (True, False, "explicit_request"),
-    "system_design": (True, False, "explicit_request"),
-    "notebooklm_export": (False, True, "preview_then_confirm"),
     "visualize": (True, False, "explicit_request"),
 }
 CODE_AUDIT_CHECKS = [
@@ -96,11 +87,6 @@ EXPECTED_GROUPS = {
     "visualize": ["visualize"],
     "adr": ["adr"],
     "synthesis": ["synthesis"],
-    "business_analysis": ["business_analysis"],
-    "ba_verification": ["ba_verification"],
-    "system_analysis": ["system_analysis"],
-    "system_design": ["system_design"],
-    "notebooklm_export": ["notebooklm_export"],
     "archaeology": ["archaeology"],
 }
 REMOVED_ACTIVE_PATHS = (
@@ -131,13 +117,7 @@ LIVE_DATABASE_CONTRACT_PATHS = (
     ".agents/skills/codebase-wiki/references/intent-routing.md",
     ".agents/skills/codebase-wiki/references/query-workflow.md",
     ".agents/skills/codebase-wiki/references/synthesis-workflow.md",
-    ".agents/skills/codebase-wiki/references/business-analysis-workflow.md",
-    ".agents/skills/codebase-wiki/references/system-analysis-workflow.md",
-    ".agents/skills/codebase-wiki/references/system-design-workflow.md",
     ".github/prompts/query-wiki.prompt.md",
-    ".github/prompts/business-analysis-doc.prompt.md",
-    ".github/prompts/system-analysis-doc.prompt.md",
-    ".github/prompts/system-design-doc.prompt.md",
 )
 LIVE_DATABASE_ENABLEMENT_TOKENS = (
     "mssql",
@@ -253,7 +233,7 @@ def main() -> int:
     else:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
 
-    for relative in REMOVED_ACTIVE_PATHS:
+    for relative in (*REMOVED_ACTIVE_PATHS, *sorted(RETIRED_ANALYSIS_PATHS)):
         if (root / relative).exists():
             issues.append(f"removed active capability path is still present: {relative}")
 
@@ -303,6 +283,8 @@ def main() -> int:
     if not isinstance(project_scanner, dict) or project_scanner.get("version") != "2":
         issues.append("project_scanner integration metadata is missing or stale")
     else:
+        if project_scanner.get("operations") != ["code_audit", "functional_exploration", "ingest"]:
+            issues.append("project scanner operation mismatch")
         for relative in (project_scanner.get("wrapper"), project_scanner.get("module")):
             if not relative or not (root / relative).is_file():
                 issues.append(f"missing project scanner surface: {relative}")
@@ -350,8 +332,8 @@ def main() -> int:
     for surface in ("copilot", "codex"):
         if surface not in manifest.get("surfaces", []):
             issues.append(f"manifest missing surface: {surface}")
-    if manifest.get("contract_version") != 8:
-        issues.append("manifest contract_version must be 8")
+    if manifest.get("contract_version") != 9:
+        issues.append("manifest contract_version must be 9")
     guard_modes = manifest.get("guard_modes", {})
     if guard_modes.get("default") != "wiki-only" or guard_modes.get("installed") != [
         "wiki-only",
@@ -361,7 +343,7 @@ def main() -> int:
 
     intents = manifest.get("intents", {})
     if not isinstance(intents, dict) or set(intents) != EXPECTED_OPERATIONS:
-        issues.append("manifest intents must define the fifteen canonical operations")
+        issues.append("manifest intents must define the ten canonical operations")
         intents = {}
     for operation, expected in EXPECTED_INTENT_CONTRACT.items():
         contract = intents.get(operation, {})
@@ -387,7 +369,7 @@ def main() -> int:
 
     groups = manifest.get("intent_groups", {})
     if groups != EXPECTED_GROUPS:
-        issues.append("manifest must define the exact fifteen user-facing intent groups")
+        issues.append("manifest must define the exact ten user-facing intent groups")
         groups = {}
     grouped = [operation for values in groups.values() if isinstance(values, list) for operation in values]
     if len(grouped) != len(set(grouped)) or set(grouped) != EXPECTED_OPERATIONS:

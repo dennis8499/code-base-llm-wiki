@@ -72,8 +72,6 @@ def valid_report(head: str) -> str:
         "last_updated: 2026-09-17",
         "tags: [synthesis, code-audit]",
         "status: active",
-        "notebooklm_group: local-governance",
-        "notebooklm_role: exclude",
         "---",
         "# Codebase 健檢：all",
         "<!-- codebase-wiki:managed:start -->",
@@ -186,7 +184,7 @@ def scanner_snapshot(root: Path) -> str:
         business_source_paths=(),
         exclude_paths=(),
     )
-    return scan_project(root, settings, ())['snapshot_id']
+    return scan_project(root, settings)['snapshot_id']
 
 
 def valid_v3_report(head: str, snapshot_id: str) -> str:

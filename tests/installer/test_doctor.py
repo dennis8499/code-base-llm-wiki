@@ -265,8 +265,8 @@ class DoctorRegressionTests(unittest.TestCase):
         root = self.parent / "codex"
         page = root / "wiki/overview.md"
         text = page.read_text(encoding="utf-8")
-        for key in ("type", "status", "notebooklm_role", "analysis_status", "gap_classification",
-                    "decision_status", "evidence_state", "notebooklm_document"):
+        for key in ("type", "status", "analysis_status", "gap_classification",
+                    "decision_status", "evidence_state"):
             kind = {"decision_status": "decision", "evidence_state": "business-rule"}.get(key, "overview")
             damaged = text.replace("type: overview", "type: " + kind)
             if key in ("type", "status"):

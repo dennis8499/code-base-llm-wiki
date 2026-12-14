@@ -20,8 +20,7 @@ a code-derived operation/input, expected result, and actual or conditional resul
   and a readable kebab-case scope slug for a scoped report.
 - If the user says “只回報” or otherwise requests no persistence, respond in
   chat and make no Wiki, index, or log changes.
-- Audit reports are local Wiki governance material and use
-  `notebooklm_role: exclude`; do not route them to NotebookLM upload sources.
+- Audit reports are local Wiki governance material.
 - Keep all application source, configuration, tests, and existing documentation
   read-only. Do not run the target application, its tests, migrations, build,
   package scripts, external services, or automatic fixes.
@@ -48,7 +47,7 @@ remain visible history gaps; the helper never performs lazy fetches.
    scripts, tools, and bin content. An empty, stale, incomplete, or
    missing Wiki must not reduce this discovery scope. Symlink/reparse files
    are recorded as `link_boundary` without reading their targets; a linked
-   `notebooklm.toml` is rejected before configuration is read.
+   scanner config (`codebase-wiki.toml` or its legacy fallback) is rejected before configuration is read.
 2. Inventory every in-scope entrypoint and its source path. Reconcile scanner
    candidates with direct source reads, then look for routes and
    handlers, UI actions, CLI commands, public interfaces, scheduled jobs,

@@ -27,13 +27,17 @@ _No pages yet. Run Ingest when source evidence is available._
 
 _No pages yet. Run Ingest when source evidence is available._
 
+## Business Requirements
+
+_No pages yet. Use Ingest for a requirement and its acceptance criteria._
+
 ## Business Processes
 
-_No BA process pages yet. Run NotebookLM discovery and confirmed business Ingest first._
+_No pages yet. Use Ingest for a business process._
 
 ## Business Rules
 
-_No BA rule pages yet. Run NotebookLM discovery and confirmed business Ingest first._
+_No pages yet. Use Ingest for a business rule._
 
 ## Entities
 

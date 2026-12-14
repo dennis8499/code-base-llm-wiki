@@ -7,16 +7,13 @@ actors: ["{primary-actor}"]
 coverage_status: partial
 analysis_status: untraced
 gap_classification: analysis-gap
-notebooklm_group: "business-{capability-slug}"
-notebooklm_role: business
-notebooklm_terms: ["{流程名稱}", "{角色}", "{觸發事件}"]
 sources:
   - "{path/to/business-or-implementation-evidence}"
 source_locators: ["{path/to/evidence:line}"]
 derived_from: ["[[overview]]"]
 source_digest: "sha256:{64-lowercase-hex}"
 last_updated: YYYY-MM-DD
-tags: [business-process, notebooklm]
+tags: [business-process]
 status: active
 ---
 
@@ -79,20 +76,11 @@ SLA 需要業務確認。保留已知 implementation-observed 行為。
 
 ## 相關頁面
 
-- [[functional-requirement-catalog]]
-- [[business-process-catalog]]
-- [[business-rule-catalog]]
-- [[business-glossary]]
+- [[overview]]
 <!-- codebase-wiki:managed:end -->
 
 <!-- codebase-wiki:user-notes:start -->
-## BA 補充註記
+## 人工補充
 
 <!-- 保留人工維護內容；重新萃取時不得覆寫。 -->
 <!-- codebase-wiki:user-notes:end -->
-
-<!-- notebooklm:local-only:start -->
-## 本機追溯關聯
-
-- [[{traceability-page}]]（技術內容不進入 NotebookLM source pack）
-<!-- notebooklm:local-only:end -->

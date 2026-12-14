@@ -16,7 +16,7 @@ Wiki-first Query workflow.
    a substitute for reading the current file.
 
 Query must continue to use only the Wiki and its listed source paths. Do not
-invoke this wrapper for Query, Lint, BA, SA, SD, or NotebookLM export routing.
+invoke this wrapper for Query, Lint or other workflows.
 
 ## Invocation
 

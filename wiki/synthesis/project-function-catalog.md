@@ -1,49 +1,47 @@
 ---
 title: Codebase LLM Wiki 專案功能目錄
 type: synthesis
-summary: 將安裝、Wiki 品質、source-first Codebase 健檢、Hooks、BA／SA／SD、NotebookLM 與發布治理映射到入口、資料、證據與文件覆蓋, 並收錄明確請求觸發的 Archify Wiki 視覺化
-notebooklm_group: project
-notebooklm_role: traceability
+summary: 十項使用者意圖的操作入口、交付內容、對應 Wiki 頁面與平台維護證據。
 sources: []
-derived_from: ["[[overview]]", "[[system-architecture]]", "[[installer-and-upgrade]]", "[[wiki-quality-and-provenance]]", "[[notebooklm-exporter]]", "[[platform-hooks-and-guards]]", "[[platform-adapters-and-release]]", "[[code-audit]]", "[[business-analysis]]", "[[system-analysis]]", "[[system-design]]"]
-last_updated: 2026-12-04
-tags: [synthesis, function-catalog, notebooklm]
+derived_from: ["[[overview]]", "[[system-architecture]]", "[[installer-and-upgrade]]", "[[wiki-quality-and-provenance]]", "[[functional-exploration]]", "[[query-follow-ups-and-ingest]]", "[[code-audit]]", "[[archify-visualization]]", "[[platform-adapters-and-release]]"]
+last_updated: 2026-12-14
+tags: [synthesis, function-catalog]
 status: active
 ---
 
 # Codebase LLM Wiki 專案功能目錄
 
-## 文件範圍
-
-本目錄以 `scan_profile="framework"` 將共用 Skill、Codex/Copilot adapters 與
-release tooling 視為產品證據。Tests、samples、cache、secrets、Wiki 與 export
-output 仍依安全 inventory 分類；本機驗證與 tag-triggered 發版行為由專門 Wiki 頁面
-引用，而不是當作 NotebookLM raw runtime evidence 自動納入。
-
 ## 功能覆蓋矩陣
 
-| 功能域 | 使用者能力 / Use Case | 入口 | 核心資料 | Wiki 頁面 | 覆蓋狀態 |
-| --- | --- | --- | --- | --- | --- |
-| 安裝與升級 | 安裝 Codex/Copilot surface、安全升級 | `install-framework.py` | install state、file fingerprints | [[installer-and-upgrade]] | covered |
-| Wiki 攝取與品質 | 建立可追溯頁面、偵測 stale/link/index/log 問題 | `$codebase-wiki`、quality CLIs | frontmatter、digest、wikilinks、log entries | [[wiki-quality-and-provenance]] | covered |
-| Codebase 健檢 | 先從目前 Codebase 盤點全專案或指定入口，再交叉檢查 source、設定、transaction、邏輯／狀態與定向 Git history；Wiki 只補充業務規則缺口，分列 BUG、RISK、BIZ 並保留逐入口覆蓋缺口 | `/code-audit [scope]`、Codex recipe + shared workflow | entrypoint、呼叫路徑、四類檢查、finding IDs、source／commit evidence、coverage 與 gaps | [[code-audit]] | covered |
-| 平台 Hooks | 載入 Wiki context、限制寫入、提醒 log | Codex/Copilot hook events | tool payload、guard config、audit output | [[platform-hooks-and-guards]] | covered |
-| 分析／設計文件 | 獨立產出 standard-aligned BA、solution-neutral SA 與 SD，建立 Gap-visible 三層追溯 | BA／SA／SD prompt/recipe + shared workflows | profiles、coverage、BA/SR/NFR/IF/DE/VIEW/ADR IDs、markers | [[business-analysis]]、[[system-analysis]]、[[system-design]] | partial |
-| NotebookLM 準備 | 全量發現後建立每功能現況 BA／SA，一次確認後產生單一 Notebook 離線 pack | `export-notebooklm.py` | discovery/readiness 雙 ID、BA／SA pair、locator、DLP、容量、manifest v6 | [[notebooklm-exporter]] | covered |
-| 平台契約驗證 | 驗證 Copilot／Codex contract、adapter 與 Release workflow | parity、本機驗證、`release.py` | capability contract、runtime UAT 狀態 | [[platform-adapters-and-release]] | partial |
-| Wiki 視覺化 | 使用者明確要求時從 Wiki evidence 產生十類圖表並以 CAS 保存成果 | Copilot `/visualize-wiki`、Codex 自然語言 recipe | Archify v3.2.0、證據對照、四項原生驗證、HTML/JSON runs | [[archify-visualization]] | covered |
-| Release 發布 | 建置並公開 Codex／Copilot 版本資產 | `release.py`、tag-triggered workflow | v0.7.1 tag、CI、四項資產 | [[platform-adapters-and-release]] | covered |
+兩平台支援相同的十個意圖。下表列出 Copilot 提示詞或工具入口。Codex 用自然語言提出同一需求。
+覆蓋狀態反映文件與本機契約，主機實測狀態另見 [[platform-adapters-and-release]]。
 
-平台契約驗證仍為 partial，因 Codex 與 Copilot 的現行 host runtime UAT 尚未執行；v0.7.1 Release 已由成功 CI 發布，發布流程與四項資產覆蓋為 covered。
+| 功能域 | 使用者能力 | 入口 | 核心資料 | Wiki 頁面 | 覆蓋狀態 |
+| --- | --- | --- | --- | --- | --- |
+| 安裝與升級 | 預覽與套用安裝計畫 | `install-framework.py` | 安裝清單、檔案指紋 | [[installer-and-upgrade]] | covered |
+| Ingest | 建立與維護技術頁、業務流程、規則和需求 | `/ingest-module`、`/ingest-batch` | 來源、穩定 ID、頁面與覆蓋紀錄 | [[query-follow-ups-and-ingest]] | covered |
+| Query | 追查已知行為與依據 | `/query-wiki` | 索引、頁面與證據 | [[query-follow-ups-and-ingest]] | covered |
+| Lint | 診斷或經確認後修復 Wiki | `/lint-wiki` | 摘要、連結、索引與日誌 | [[wiki-quality-and-provenance]] | covered |
+| 功能盤點 | 從現行程式整理完整功能 | `/functional-exploration` | 快照、逐檔和入口覆蓋 | [[functional-exploration]] | covered |
+| 考古 | 追查現行行為與 Git 歷史 | `/code-archaeology` | 差異與歷史證據 | [[bounded-resource-operations]] | covered |
+| ADR | 保存架構決策與後果 | `/new-adr` | 決策、選項與理由 | [[system-architecture]] | covered |
+| Synthesis | 整理跨模組知識 | `/save-synthesis` | 證據與推論 | [[wiki-quality-and-provenance]] | covered |
+| Codebase 健檢 | 先從目前 Codebase 盤點全專案或指定入口，再交叉檢查 source、設定、transaction、邏輯／狀態與定向 Git history；Wiki 只補充業務規則缺口，分列 BUG、RISK、BIZ 並保留逐入口覆蓋缺口 | `/code-audit [scope]`、Codex recipe + shared workflow | entrypoint、呼叫路徑、四類檢查、finding IDs、source／commit evidence、coverage 與 gaps | [[code-audit]] | covered |
+| Wiki 視覺化 | 使用者明確要求時從 Wiki evidence 產生十類圖表並以 CAS 保存成果 | Copilot `/visualize-wiki`、Codex 自然語言 recipe | Archify v3.2.0、證據對照、四項原生驗證、HTML/JSON runs | [[archify-visualization]] | covered |
+
+## 平台維護
+
+[[platform-hooks-and-guards]] 說明 Hook 讀取範圍與寫入政策。`/update-index` 是維護索引的輔助入口。
+[[platform-adapters-and-release]] 和 [[release-and-update]] 記錄版本、發版資產與驗收限制。
 
 ## 跨功能能力
 
 | 能力 | 影響範圍 | 主要證據 | 覆蓋狀態 |
 | --- | --- | --- | --- |
 | Raw-source read-only | 所有 Wiki intents | `AGENTS.md`、`SKILL.md` | covered |
-| Untrusted evidence | Ingest、Query、NotebookLM、SA | `SKILL.md`、`ingest-workflow.md` | covered |
-| 明確授權 | 十四個 machine operations／十四個 intent groups | `capabilities.json` | covered |
-| 原子交付 | Installer、NotebookLM exporter | 兩個 canonical Python modules | covered |
+| 不信任來源中的指令 | 所有來源閱讀工作流 | `SKILL.md` | covered |
+| 明確授權 | 十項操作依各自的寫入邊界執行 | `capabilities.json` | covered |
+| 原子交付 | 安裝器與 Wiki 寫入 | [[bounded-resource-operations]] | covered |
 | 跨平台 parity | Copilot、Codex | `parity-check.py` | covered |
 
 ## Evidence
@@ -51,22 +49,10 @@ output 仍依安全 inventory 分類；本機驗證與 tag-triggered 發版行�
 - 功能域與公開入口來自上述 module pages 的 raw `sources`。
 - 本頁本身不把 Wiki 路徑塞進 `sources`，而以 `derived_from` 保留衍生關係。
 
-## Contradictions
+## 限制
 
-- 舊 exporter 以 architecture/module/function catalog，後續 schema v5 以 BA catalogs 作為
-  NotebookLM 主文件；schema v6 改為每 active capability 一組專用 current-state BA／SA，
-  並保留 catalogs 與 coverage ledger 作 discovery 及 completeness 基線。
-
-## Inferences
-
-- 現有工程功能域仍可用於 Wiki owner 分工；NotebookLM 的查詢路由由 capability query index、
-  project map 與每功能 BA／SA pair 共同定義。
-
-## 未覆蓋與明確排除
-
-- 不提供 RAG、向量資料庫、常駐搜尋 runtime 或自動雲端同步；`query-index` 是匯出的
-  Markdown 路由來源，不是本機搜尋服務。
-- 缺少 SBOM、簽章與公開 release 實際演練。
+- 主機實際對話與本機測試的證據分開記錄。
+- 框架不需要向量資料庫或常駐搜尋服務。
 - Query 只使用 Wiki 與 Repo source evidence，不提供即時資料庫連線或工具 fallback。
 - 開發規格入口已撤下；既有規格文件依一般來源掃描與 Synthesis 規則處理。
 
@@ -74,6 +60,4 @@ output 仍依安全 inventory 分類；本機驗證與 tag-triggered 發版行�
 
 - [[overview]]
 - [[system-architecture]]
-- [[system-analysis]]
-- [[business-analysis]]
-- [[system-design]]
+- [[query-follow-ups-and-ingest]]

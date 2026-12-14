@@ -32,21 +32,15 @@ flowchart TB
     Tgrep --> Sources
     Sources --> Result
     Result -->|持久化工作流| Wiki[更新頁面 / index / append-only log]
-    BA[BA: objectives / cap / fr / bp / br / AC] --> SA[SA: SR / NFR / IF]
-    SA --> SD[SD: DE / VIEW / ADR]
-    Wiki --> BA
-    Wiki --> SA
-    Wiki --> SD
-    Project[Full safe project scan] -->|NotebookLM export| Docs[Per-capability current-state BA + SA]
-    Docs --> Wiki
-    Docs --> Pack[.notebooklm single-notebook source pack]
+    Sources -->|Ingest| Business[業務流程 / 規則 / 需求]
+    Business --> Wiki
 ```
 
 ## 雙入口與共用契約
 
 `.agents/skills/codebase-wiki/capabilities.json` 宣告 contract version 7、使用者意圖群組、machine operations、guard modes 與 authorization policy。Copilot 和 Codex 各自使用平台原生設定，但共用以下內容：
 
-- intent routing、frontmatter、log operations 與工作流 references；NotebookLM export 另有離線 source-pack reference；
+- intent routing、frontmatter、log operations 與工作流 references
 - Wiki page templates；
 - installer、parity、frontmatter、stale-source、唯讀 lint 與統計 scripts；
 - Windows x64 tgrep source-discovery wrapper 與 pinned binary manifest；
@@ -73,13 +67,11 @@ Raw evidence 使用 `sources`，Wiki 衍生關係使用 `derived_from`，新增�
 evidence page 以 `source_digest` 保存內容摘要。頁面之間使用 Obsidian-compatible
 `[[wikilink]]`。
 
-新 BA／SA／SD synthesis 另有 `standards_profile` 與
-`coverage_status: covered|partial|gap`；欄位在 validator 中保持選填，以相容未重跑的
-legacy SA。三層使用穩定 ID 形成 `cap/fr/bp/br/AC → SR/NFR/IF → DE/VIEW/ADR`
-追溯。一般 standalone BA／SA／SD 維持各自用途；NotebookLM export 另以專用 current-state
-profiles 為每個 capability 產生 BA／SA pair，只有規整後的 pair sources 會列為上傳候選。
+Ingest 可分別維護 `business-process`、`business-rule`、`business-requirement` 三種頁面。
+每頁保留穩定 ID、適用關係、證據狀態及來源，需求頁另列驗收條件。證據不足時記錄缺口。
+標記 `status: retired` 的歷史頁只在索引的 History 分區出現，原有路徑、舊日誌連結和人工筆記保持可讀。
 
-`wiki/index.md` 是導覽入口，`wiki/log.md` 是 append-only 時序紀錄。新增、刪除、改名或重大更新頁面時必須同步 index；Ingest、Lint、ADR、Synthesis、BA／SA／SD 與重大框架更新必須追加 log。既有 `type: guide` 與歷史 `guide` log 保持可讀，但不再提供建立流程。
+`wiki/index.md` 是導覽入口，`wiki/log.md` 是 append-only 時序紀錄。新增、刪除、改名或重大更新頁面時必須同步 index；Ingest、Lint、ADR、Synthesis 與重大框架更新必須追加 log。既有 `type: guide` 與歷史 `guide` log 保持可讀，但不再提供建立流程。
 
 ## Hooks 與安全邊界
 
@@ -127,20 +119,14 @@ owner-only DACL 跟著 staged files 移入目標，造成 Codex sandbox account 
 - 不建立向量資料庫、SQLite source index 或 Tree-sitter cache。
 - 不由框架建立或管理 tgrep index/server；`.tgrep/` 是使用者管理的 generated state。
 - Query 不因讀取而自動持久化結果。
-- BA／SA／SD 只宣稱 standard-aligned；不宣稱 conformance、認證或稽核通過，也不複製付費標準原文。
-- SA 保持 solution-neutral；technology/component/deployment design 只進 SD 或 ADR。
 - 三份文件皆可在上游缺失時產出，但必須以具體 Gap 降級，不產生虛構 Mermaid。
 - Query 不使用 tgrep、不連線即時資料庫，也不呼叫資料庫工具或 fallback；需要目前資料庫狀態的問題標示為未驗證 gap。
 - Repo 內的 `.sql`、migration 與 schema 可維持一般唯讀 source evidence。
 - 不建立 project-level Codex slash prompts；Codex 使用自然語言 recipes。
-- NotebookLM export 每次唯讀全量掃描安全 UTF-8 repo text；既有 Wiki 是增量知識基線，不是掃描邊界，非文字業務證據列為 gap。Discovery ID 與 Wiki readiness ID 分離。
-- Agent 先以 discovery preflight 顯示完整來源、capability、缺口與 BA／SA 文件計畫；使用者一次確認後更新 Wiki，自動取得 readiness ID，再以雙 ID 原子替換本機 `.notebooklm/`。
-- Export 不呼叫 NotebookLM API，也不自動上傳；敏感、generated/dependency、CI/IaC、Wiki/output 等安全排除不能被設定繞過。只有專用 current-state profiles 的每功能 BA／SA 進入 schema-v6 pack；standalone BA／SA、SD 與其他 traceability 不會上傳。
 
-## 來源掃描與匯出邊界
+## 來源掃描與覆蓋
 
-`project_scanner.py` 統一來源範圍、分類、UTF-8 讀取與預算。純盤點回傳 `coverage_evaluated=false`，不推論 Wiki 缺漏。傳入頁面清單才驗證 ledger，即使清單為空也會回報缺頁。若舊版入口 ID 發生碰撞，整組改用含相對路徑 SHA-256 的 ID。其餘 ID 維持原值。需以新快照重建受影響的功能報告、稽核處置、Ingest 證據及匯出分析，重新核對 discovery。
-
-`export-notebooklm.py` 呼叫 `notebooklm_exporter.py` 的相容入口。`notebooklm_models` 定義資料契約，`notebooklm_settings` 檢查設定，`notebooklm_inventory` 接收共同掃描結果，`notebooklm_identity` 綁定原始範圍與預檢。`notebooklm_analysis` 驗證需求和流程，`notebooklm_documents` 產生文件與核對來源，`notebooklm_dlp` 遮罩敏感值，`notebooklm_pack` 處理容量和對應表。`notebooklm_output` 維護清單、復原與提交。安裝器和匯出器共用 `transaction_io.py` 的鎖、雜湊及日誌寫入，保留各自的復原規則。
-
-`--preflight` 的文字及 JSON 都提供 Discovery ID 與 Preflight ID。前者確認原始範圍，後者確認最新 Wiki 與輸出計畫。`read_issues` 非空時，覆蓋狀態為 `partial`，無法套用。修正編碼、讀取權限或檔案預算後重新掃描。排除目錄的摘要截斷只會警告。
+`project_scanner.py` 統一來源範圍、分類、UTF-8 讀取與預算。盤點提供 `snapshot_id`、
+檔案雜湊和入口候選。發生入口 ID 碰撞時，整組加入相對路徑的 SHA-256，其餘 ID 維持原值。
+`coverage_evaluated=false` 表示僅完成盤點。Ingest、功能盤點與健檢分別驗證各自的覆蓋紀錄。
+`read_issues` 非空時須列出缺口，發版準備會停止，待修復編碼、讀取權限或預算後再重試。

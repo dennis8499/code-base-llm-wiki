@@ -102,7 +102,7 @@ class CodeAuditContractTests(unittest.TestCase):
         )
         self.assertEqual(
             manifest["integrations"]["project_scanner"]["operations"],
-            ["code_audit", "notebooklm_export", "functional_exploration", "ingest"],
+            ["code_audit", "functional_exploration", "ingest"],
         )
 
         workflow = (SKILL_ROOT / "references" / "code-audit-workflow.md").read_text(
@@ -190,7 +190,6 @@ class CodeAuditContractTests(unittest.TestCase):
             "歷史索引限制",
             "<!-- codebase-wiki:managed:start -->",
             "<!-- codebase-wiki:user-notes:start -->",
-            "notebooklm_role: exclude",
             "BUG-001",
             "RISK-001",
             "BIZ-001",

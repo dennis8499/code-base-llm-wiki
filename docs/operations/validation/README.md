@@ -25,8 +25,12 @@ Copilot runtime 不可用時，狀態固定停在 `static-compatible / runtime-u
 在 Windows 以外的 Linux 或 macOS 工作副本也可執行下列命令。記錄作業系統、Python 版本、來源版本和結果，與 Windows CI 分開存放。
 
 ```sh
-python3 -X utf8 -B -m unittest -v tests.installer.test_doctor tests.notebooklm.test_project_scanner.ProjectScannerTests.test_colliding_ids tests.notebooklm.test_export_notebooklm.NotebookLMExporterTests.test_unreadable_source_blocks_even_if_discovery_matches tests.notebooklm.test_export_notebooklm.NotebookLMExporterTests.test_unreadable_source_under_linked_temp_parent tests.installer.test_install_framework.FrameworkInstallerTests.test_atomic_install_recovers_after_process_kill tests.wiki.test_wiki_lint.WikiLintTests.test_custom_index_is_read_only tests.wiki.test_wiki_lint.WikiLintTests.test_rebuild_canonical_index_from_relative_paths tests.wiki.test_wiki_lint.WikiLintTests.test_index_checks_first_component_before_parent_navigation tests.wiki.test_wiki_lint.WikiLintTests.test_index_rejects_traversed_link_even_before_parent
+python3 -X utf8 -B -m unittest -v tests.installer.test_doctor tests.contracts.test_project_scanner tests.installer.test_analysis_removal
 ```
+
+掃描整合測試先解析暫存目錄的實際路徑，保留 Ingest 對連結邊界的限制。測試子程序各自以
+`-X utf8` 啟動。Windows 可用 CP950 和包含中文的暫存路徑驗證 JSON 中的專案根目錄，
+並確認錯置設定時收到包含欄位名稱的錯誤訊息。
 
 兩個 adapter 各自在暫存的 Task Tracker 驗證預覽、套用、升級、唯讀診斷和設定漂移。另驗證入口識別碼、未讀來源、復原及自訂索引路徑。以符號連結模擬暫存目錄上層的別名時，記錄為等效路徑測試，與 macOS 原生執行分開列示。Linux 的 Codex Hook 測試需要 shell 能找到 `python`，可使用暫存虛擬環境。這些測試不會啟動 Agent host。五項互動驗收的證據格式見 [樣例](../../../samples/README.md)。
 
@@ -74,6 +78,10 @@ UAT 首輪暴露並修復三項缺口；受影響情境修正後均重新取得�
 python -m unittest discover -s tests -v
 python tools/validate_release.py --format json
 ```
+
+預設單元測試會模擬 Node.js 的查找與 Archify 執行。可在 PATH 中沒有 Node.js 時執行完整測試。
+若要驗收實際圖表，請先備妥 Node.js 18 以上版本和瀏覽器，再設定 `CODEBASE_WIKI_ARCHIFY_ACCEPTANCE=1`
+並執行 `python -m unittest -v tests.visualization.test_archify_acceptance`。驗收後清除該環境變數。
 
 聚合入口執行 compile、parity、frontmatter、stale、log、stats、lint、index 與 framework scan，
 每個 gate 保留結果、診斷、耗時與原有退出碼。Frontmatter／stale／log 的結果在同次 lint 中重用，
@@ -124,34 +132,16 @@ deterministic tool checks，不增加五項 active agent runtime 情境。
 - Repo 內 raw-source symlink 可追蹤 resolved target digest，逃逸 Repo 的
   symlink/reparse source 會被拒絕；installer 則拒絕所有 framework-source symlink/reparse。
 
-## BA／SA／SD 文件契約驗收
+## v9 契約與歷史相容性
 
-Contract tests 另固定驗證：
-
-- capability manifest 為 v8、15 operations／15 intent groups；`code_audit` 採
-  explicit-request report authorization，BA／SA／SD 同樣採 `explicit_request`；
-- capability manifest 的 tgrep source-discovery metadata 只包含 Ingest／Archaeology，
-  `query_enabled`、auto index 與 auto serve 都是 false；wrapper、manifest 與 binary 的
-  固定版本和 SHA-256 必須一致；
-- 共用 standards reference 鎖定 29148:2018、15288:2023、25010:2023、
-  42010:2022 與 IIBA v2.0，IEEE 1016-2009 僅是 informative 歷史參考；
-- 三份模板具有正確 `standards_profile`、`coverage_status`、必要章節、穩定 ID、
-  coverage/traceability/Gap、Mermaid 槽位及 managed/user-notes/local-only markers；
-- SA 是 solution-neutral，首次重跑 legacy SA 的完整原正文保存在 user-notes；
-- frontmatter 接受新欄位的合法值、拒絕非法值，同時允許缺少兩欄的 legacy SA；
-- NotebookLM schema v6 以 `codebase-ba-sa-v1` 驗證每 capability 的 current-state BA／SA
-  pair、雙向連結與 locator，並只把規整後的 `sources/*.md` 列為 upload candidates；
-- Codex 與 Copilot installer 都取得共用 references/templates，Copilot 取得薄
-  prompt adapters，兩個 surface 都取得相同 tgrep wrapper/manifest/binary，upgrade 不改寫
-  目標 Wiki。
-
-人工語意驗收另逐項確認 `cap/fr/bp/br/AC → SR/NFR/IF → DE/VIEW/ADR` 追溯、
-設計內容已由 SA 移到 SD、上游缺失會建立具體 Gap 而不是中止或臆造，以及人工
-notes 在重產後保留。
+- 比對十個意圖、兩種 Ingest 模式與額外的 `/update-index`。兩個平台安裝包都要保留三種業務頁模板。
+- 新頁面不需要舊匯出欄位，既有頁面可保留。各別驗證流程、規則與需求的 ID、證據狀態、關聯及驗收條件。
+- 確認 `retired` 頁面在 History 分區，既有日誌連結與筆記完整，舊流程入口和腳本都未被打包。
+- `tests/release/test_prepare_release.py` 驗證來源快照、Wiki 品質、未授權漂移和重跑一致性。
 
 ## 功能複核
 
-下表涵蓋能力清單的 15 項意圖。測試定位由 `tests/` 起算。對話意圖與內容品質另由實跑紀錄驗證。
+下表涵蓋能力清單的 10 項意圖。測試定位由 `tests/` 起算。對話意圖與內容品質另由實跑紀錄驗證。
 
 | 功能 | 情境與預期 | 本機證據 |
 | --- | --- | --- |
@@ -164,11 +154,6 @@ notes 在重產後保留。
 | ADR | 記錄既定的儲存介面決策，保存證據、索引與一次日誌。 | 模板契約與 `wiki/test_wiki_transaction.py` |
 | Synthesis | 更新任務狀態分析，保留人工註記，附索引與一次日誌。 | 模板契約與 `wiki/test_wiki_transaction.py` |
 | 視覺化 | 畫建立任務的互動流程圖，來源或瀏覽器檢查失敗時保留原成果。 | `visualization/test_wiki_visualize.py`、`visualization/test_archify_acceptance.py` |
-| 需求驗證 | 對照 `docs/ba-create-task.md` 與現在的程式，在聊天交付差異、有限驗證與缺口。 | `contracts/test_ba_verification.py` |
-| BA | 先查 Wiki，建立業務流程、規則與驗收條件。 | `contracts/test_contracts.py` 的文件與追溯契約 |
-| SA | 從 Wiki 與 BA 建立 solution-neutral 的可驗證需求，保留 legacy SA。 | `contracts/test_contracts.py`、`wiki/test_wiki_lint.py` |
-| SD | 從 Wiki 與 SA 建立 concerns、views 與設計決策。 | `contracts/test_contracts.py` 的文件與追溯契約 |
-| NotebookLM | 全量掃描後一次確認，產生互連 BA／SA 與本機來源包。核對遮罩與 drift。 | `notebooklm/test_notebooklm_acceptance.py`、`notebooklm/test_preflight_snapshot.py` |
 | Git 考古 | 定位 `complete_task` 的現行行為與相關歷史，預設聊天交付。 | `wiki/test_resource_bounds.py` 的本機 Git 與缺物件案例 |
 
 重建索引由 `wiki/test_wiki_lint.py` 檢查段落保留，Hooks 由 `wiki/test_write_guard.py` 驗證平台輸入與權限。
@@ -179,7 +164,7 @@ Wiki 交易測試注入快照後漂移、受保護路徑別名與清理中斷，
 
 使用三份獨立的 Task Tracker 副本，保持來源、Wiki、工具與權限相同。
 三組為停用 Skill 與入口指引、安裝基準 Skill、安裝候選 Skill。同一模型使用相同自然語言請求。
-以表中 15 項情境為基礎，另測單一路徑與批次的授權差異、已選定的 Query／Lint 預覽、含舊指南與 SQL 用語的需求驗證，以及保存時容易遺漏的索引、日誌和人工註記。
+以表中 10 項情境為基礎，另測單一路徑與批次的授權差異、已選定的 Query／Lint 預覽、含舊指南與 SQL 用語的查詢，以及保存時容易遺漏的索引、日誌和人工註記。
 逐項判定路由、首份證據、授權及產物，保留模型與主機版本、工具讀取紀錄和前後檔案驗證。
 有工作流讀取證據後，計算各模型的 Skill 開關差值和候選對基準差值。授權、證據順序及資料保留列為關鍵行為。
 
@@ -252,7 +237,7 @@ session；Batch 與 Query 使用明確單次授權。測試證據只放隔離暫
 - [ ] `.github/workflows/release.yml` 是唯一 workflow，且只在版本 tag push 時觸發。
 - [ ] `wiki/index.md` 已同步，`wiki/log.md` 只追加一筆本次 framework update。
 - [ ] ChangeLog 已記錄 durable behavior change。
-- [ ] BA／SA／SD contract、frontmatter、NotebookLM、installer 與語意驗收均通過。
+- [ ] v9 平台契約、業務頁、舊版升級保護與 Wiki 語意驗收均通過。
 - [ ] `VERSION` 是穩定 `X.Y.Z`，發版 tag 嚴格對應 `vX.Y.Z`。
 - [x] 本次 `0.2.1` 已加入 MIT `LICENSE`；缺少時 release readiness gate 必須阻擋。
 - [ ] Release builder 僅先用 fixture 驗證，正式資產通過 manifest 與 SHA-256 檢查。
@@ -272,4 +257,4 @@ session；Batch 與 Query 使用明確單次授權。測試證據只放隔離暫
 
 ## 已撤下功能的升級驗證
 
-`tests/installer/test_development_spec_removal.py` 驗證雙平台升級只刪除可核對舊安裝紀錄且未修改的開發規格受管理檔案；本機修改或歸屬不明會阻擋寫入。測試亦涵蓋失敗回復、程序中斷復原、重複升級與既有規格文件保留。
+`tests/installer/test_development_spec_removal.py` 與 `tests/installer/test_analysis_removal.py` 驗證雙平台只刪除安裝紀錄中指紋相符的退役檔案。本機修改或歸屬不明會阻擋寫入。測試涵蓋失敗回復、程序中斷復原、重複升級與既有文件保留。

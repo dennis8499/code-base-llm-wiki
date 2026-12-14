@@ -16,7 +16,7 @@ technical debt, risk review, architecture summary, or query findings under
 
 - Path: `wiki/synthesis/{kebab-topic}.md`.
 - Frontmatter type: `synthesis`.
-- Log operation: `synthesis` for durable analysis and SA documents.
+- Log operation: `synthesis` for durable analysis.
 
 ## Writing Rules
 

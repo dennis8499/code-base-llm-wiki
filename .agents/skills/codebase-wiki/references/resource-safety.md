@@ -20,8 +20,8 @@ narrow the path/range instead of fetching automatically.
 The shared scanner still enumerates ignored, untracked and nested sources.
 It hashes and UTF-8 decodes one bounded stream per safe file. Configure
 `scan_max_file_bytes` (default 64 MiB) and `scan_max_total_bytes` (default 256 MiB)
-in `notebooklm.toml`; both must be positive integers. A source beyond either
-budget is recorded as unreadable/blocked, so full Ingest and export remain
+in `[scanner]` in `codebase-wiki.toml`. Both must be positive integers. A source beyond either
+budget is recorded as unreadable/blocked, so full Ingest remains
 partial. Increase the explicit budget or resolve the source; an exclusion is
 not an equivalent completion result. The total allowance charges actual bytes
 read, including binary, invalid UTF-8 and oversized-file failures. Once it is
@@ -32,11 +32,18 @@ boundaries require a current regular-file EOF observation; otherwise the file
 remains blocked. Excluded-directory summaries consume at
 most 4096 entries plus one lookahead, without reading excluded contents.
 
-Preflight shares captured source text/SHA and Wiki text/frontmatter with DLP and
-lint. Caches live only within that operation. Apply rebuilds the discovery and
-Wiki byte identities under the output lock; changed source, scope, config or
-Wiki bytes preserve the previous pack. Matching inputs reuse the already
-validated deterministic plan and DLP results.
+Standalone scans, full Ingest and functional exploration use the explicit
+`--profile` when supplied. Otherwise they read `scan_profile` from the selected
+repository, defaulting to `target`. Record the effective profile in inventory
+snapshots and resolve it again when validating. Full Ingest always includes tests.
+
+Keep `scan_profile`, `exclude_paths`, `analysis_include_tests`, `business_source_paths`,
+`scan_max_file_bytes`, `scan_max_total_bytes` and the legacy `output_directory`
+setting directly under `[scanner]` in `codebase-wiki.toml`. A recognized key at
+the root or in another table is an error, even with an explicit profile.
+Read legacy flat or `[notebooklm]` settings from `notebooklm.toml` only when
+the new file is absent. Migrate custom output locations to `exclude_paths`.
+Never follow linked configuration files or silently ignore invalid settings.
 
 ## Wiki transaction
 

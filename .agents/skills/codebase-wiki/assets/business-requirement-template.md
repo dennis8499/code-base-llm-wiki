@@ -6,9 +6,6 @@ requirement_id: "fr-{domain}-{capability}"
 capability_id: "cap-{domain}-{capability}"
 applies_to: ["[[{business-process-page}]]"]
 evidence_state: implementation-observed
-notebooklm_group: "business-{capability-slug}"
-notebooklm_role: business
-notebooklm_terms: ["{功能名稱}", "{角色}", "{業務結果}"]
 analysis_status: untraced
 gap_classification: analysis-gap
 sources:
@@ -16,7 +13,7 @@ sources:
 derived_from: ["[[overview]]", "[[{business-process-page}]]"]
 source_digest: "sha256:{64-lowercase-hex}"
 last_updated: YYYY-MM-DD
-tags: [business-requirement, notebooklm]
+tags: [business-requirement]
 status: active
 ---
 
@@ -72,13 +69,7 @@ status: active
 <!-- codebase-wiki:managed:end -->
 
 <!-- codebase-wiki:user-notes:start -->
-## BA 補充註記
+## 人工補充
 
 <!-- 保留人工維護內容；重新萃取時不得覆寫。 -->
 <!-- codebase-wiki:user-notes:end -->
-
-<!-- notebooklm:local-only:start -->
-## 本機追溯
-
-- 原始證據：`{path/to/implementation-evidence}`
-<!-- notebooklm:local-only:end -->

@@ -2,7 +2,7 @@
 title: Wiki Activity Log
 type: log
 sources: []
-last_updated: 2026-12-13
+last_updated: 2026-12-14
 tags: [log]
 status: active
 ---
@@ -1136,3 +1136,44 @@ Affected pages: [[codebase-functional-coverage]], [[index]]
 
 - 缺少 Hook 共用模組時保留結構化診斷，補查 Wiki 交易核心與升級指紋。索引重建接受一般上層路徑，逐層拒絕連結。
 - Affected pages: [[bounded-resource-operations]], [[codebase-functional-coverage]], [[framework-introduction]], [[index]], [[installer-and-upgrade]], [[platform-adapters-and-release]], [[platform-hooks-and-guards]], [[release-and-update]], [[system-analysis]], [[wiki-quality-and-provenance]]
+
+
+## [2026-12-14] update | 退役分析文件與知識匯出，保留一般業務頁面
+
+- 移除 BA、SA、SD 文件建立、BA 可行性驗證和 NotebookLM 匯出。Codex 和 Copilot 的 v9 契約保留十項意圖。
+- Ingest 可獨立維護業務流程、規則和需求。掃描器改用 `codebase-wiki.toml`，發版準備核對來源快照與 Wiki 品質。
+- 26 頁歷史說明保留原路徑和人工註記，集中於 History。升級只清除原安裝紀錄內指紋相符的退役檔案。
+- Affected pages: [[system-architecture]], [[framework-introduction]], [[notebooklm-export]], [[release-and-update]], [[index]], [[archify-visualization]], [[ba-verification]], [[bounded-resource-operations]], [[code-audit]], [[development-specification]], [[functional-exploration]], [[installer-and-upgrade]], [[notebooklm-exporter]], [[platform-adapters-and-release]], [[platform-hooks-and-guards]], [[query-follow-ups-and-ingest]], [[wiki-quality-and-provenance]], [[overview]], [[generate-analysis-document]], [[notebooklm-ba-knowledge-export]], [[business-analysis-document]], [[notebooklm-ba-functional-export]], [[system-analysis-document]], [[system-design-document]], [[ba-knowledge-precedes-traceability]], [[missing-evidence-remains-gap]], [[readiness-preflight-required]], [[standards-alignment-not-conformance]], [[business-analysis]], [[business-glossary]], [[business-knowledge-gaps]], [[business-process-catalog]], [[business-rule-catalog]], [[cap-analysis-document-generation-ba]], [[cap-analysis-document-generation-sa]], [[cap-notebooklm-ba-functional-export-ba]], [[cap-notebooklm-ba-functional-export-sa]], [[codebase-functional-coverage]], [[functional-requirement-catalog]], [[project-function-catalog]], [[system-analysis]], [[system-design]]
+
+
+## [2026-12-14] lint | 校正視覺化與交易說明
+
+- 依產生伴隨頁的程式與安裝器核對欄位及鎖定範圍，移除三處已失效的匯出說明。
+- Affected pages: [[archify-visualization]], [[bounded-resource-operations]], [[installer-and-upgrade]], [[index]]
+
+
+## [2026-12-14] update | 統一掃描模式並修正發版來源核對與視覺化測試
+
+- 盤點與驗證使用實際掃描模式。Group 在盤點前核對各專案設定，新設定檔若有錯置的掃描欄位會報錯。
+- 發版準備依來源清單解析相對路徑，同步更新操作手冊與發版指南。預設視覺化測試可在沒有 Node.js 的環境執行。
+- Affected pages: [[system-architecture]], [[framework-introduction]], [[release-and-update]], [[index]], [[archify-visualization]], [[bounded-resource-operations]], [[code-audit]], [[functional-exploration]], [[platform-adapters-and-release]], [[query-follow-ups-and-ingest]], [[overview]]
+
+
+## [2026-12-14] update | 檢查適用流程與發版必要頁面，修正掃描測試的路徑和編碼
+
+- 逐筆核對規則與需求連結的業務流程。退役頁面保留原有歷史連結與人工筆記。
+- 發版準備先確認索引、總覽及日誌齊全。掃描整合測試使用實際路徑並在子程序啟用 UTF-8。
+- Affected pages: [[system-architecture]], [[framework-introduction]], [[release-and-update]], [[index]], [[bounded-resource-operations]], [[code-audit]], [[functional-exploration]], [[platform-adapters-and-release]], [[query-follow-ups-and-ingest]], [[wiki-quality-and-provenance]], [[overview]]
+
+
+## [2026-12-14] update | 核對 Wiki 路徑、發版來源與安裝測試清理
+
+- 流程、一般連結、索引與日誌依實際頁面核對目錄與帶點的頁名。受管索引以第一欄為準。
+- 發版準備依實際變更的檔案更新舊頁面摘要，保留正文與人工筆記。退役測試將交易鎖定檔納入暫存目錄清理。
+- Affected pages: [[system-architecture]], [[framework-introduction]], [[release-and-update]], [[index]], [[bounded-resource-operations]], [[code-audit]], [[development-specification]], [[installer-and-upgrade]], [[platform-adapters-and-release]], [[query-follow-ups-and-ingest]], [[wiki-quality-and-provenance]], [[overview]]
+
+
+## [2026-12-14] update | 保留受管索引的重複連結警告
+
+- 核對兩平台的安裝健檢，修正第一欄內重複連結未觸發警告的情況。別名及完整路徑指向同一頁時也會計入重複。
+- Affected pages: [[index]], [[bounded-resource-operations]], [[wiki-quality-and-provenance]]

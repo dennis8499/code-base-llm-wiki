@@ -2,12 +2,10 @@
 title: 專案功能目錄
 type: synthesis
 summary: 專案功能域、入口、資料與文件覆蓋的可追溯目錄
-notebooklm_group: project
-notebooklm_role: traceability
 sources: []
 derived_from: ["[[overview]]"]
 last_updated: YYYY-MM-DD
-tags: [synthesis, function-catalog, notebooklm]
+tags: [synthesis, function-catalog]
 status: active
 ---
 
@@ -31,11 +29,10 @@ status: active
 
 ## 未覆蓋與明確排除
 
-- Tests、CI/CD、IaC、build/dev tooling 不屬於預設 NotebookLM 掃描範圍。
+- 依目前掃描結果記錄測試、部署及工具檔的分類與涵蓋範圍。
 - 列出其他被排除、缺少證據或需要後續 Ingest 的具體路徑。
 
 ## 相關頁面
 
 - [[overview]]
 - [[system-architecture]]
-- [[system-analysis]]

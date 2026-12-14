@@ -24,17 +24,43 @@ def load_installer():
     return module
 
 
+def install_target(directory: str) -> Path:
+    # The installer keeps a transaction lock beside the target.
+    target = Path(directory).resolve() / "target"
+    target.mkdir()
+    return target
+
+
 def snapshot(root):
     return {path.relative_to(root).as_posix(): path.read_bytes()
             for path in root.rglob("*") if path.is_file()}
+
+
+def crash_during_upgrade(target, filename):
+    script = """
+import importlib.util, os, sys
+from pathlib import Path
+spec = importlib.util.spec_from_file_location('crash_installer', sys.argv[1])
+module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
+real = module.os.replace
+def replace(source, destination):
+    real(source, destination)
+    if Path(source).name == sys.argv[4]:
+        os._exit(77)
+module.os.replace = replace
+module.apply_install(Path(sys.argv[2]), Path(sys.argv[3]), 'copilot', 'upgrade')
+"""
+    return subprocess.run(
+        [sys.executable, "-X", "utf8", "-B", "-c", script, str(INSTALLER), str(ROOT), str(target), filename],
+        capture_output=True,
+    )
 
 
 class DevelopmentSpecRemovalTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.target = Path(self.temp.name) / "target"
-        self.target.mkdir()
+        self.target = install_target(self.temp.name)
         self.installer = load_installer()
 
     def legacy(self, surface="copilot"):
@@ -116,7 +142,7 @@ class DevelopmentSpecRemovalTests(unittest.TestCase):
     def test_both_surfaces_remove_only_owned_retired_files_and_upgrade_is_idempotent(self):
         for surface in ("codex", "copilot"):
             with self.subTest(surface=surface), tempfile.TemporaryDirectory() as directory:
-                self.target = Path(directory)
+                self.target = install_target(directory)
                 state = self.legacy(surface)
                 before = snapshot(self.target)
                 plan = self.installer.plan_install(ROOT, self.target, surface, "upgrade")
@@ -164,21 +190,7 @@ class DevelopmentSpecRemovalTests(unittest.TestCase):
     def test_crash_during_retirement_recovers_before_retry(self):
         self.legacy()
         before = snapshot(self.target)
-        script = """
-import importlib.util, os, sys
-from pathlib import Path
-spec = importlib.util.spec_from_file_location('crash_installer', sys.argv[1])
-module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
-real = module.os.replace
-def replace(source, destination):
-    real(source, destination)
-    if Path(source).name == 'development_spec.py':
-        os._exit(77)
-module.os.replace = replace
-module.apply_install(Path(sys.argv[2]), Path(sys.argv[3]), 'copilot', 'upgrade')
-"""
-        result = subprocess.run([sys.executable, "-X", "utf8", "-B", "-c", script,
-                                 str(INSTALLER), str(ROOT), str(self.target)], capture_output=True)
+        result = crash_during_upgrade(self.target, "development_spec.py")
         self.assertEqual(77, result.returncode, result.stderr)
         self.installer._recover_pending_transaction(self.target)
         self.assertEqual(before, snapshot(self.target))

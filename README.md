@@ -65,7 +65,7 @@ Write-Output $demo
 | --- | --- |
 | 大型專案 | 先列出目前入口，針對訂單模組做分批 Ingest，列出未讀檔案與剩餘範圍。 |
 | 新成員上手 | 先讀 Wiki，說明建立訂單到出貨的呼叫順序，標出還缺證據的步驟。 |
-| BA／SA 交接 | 依已確認的流程整理 BA，再從需求追到 SA 的介面與驗收條件，保留待確認問題。 |
+| 維護業務知識 | 請根據取消訂單的程式與測試，整理流程、適用規則及需求的驗收條件。先預覽再寫入 Wiki。 |
 
 ### 安裝 GitHub Copilot surface
 
@@ -113,8 +113,8 @@ Wrapper 只執行搜尋，不建立 `index` 或 `serve`；有既有 tgrep index/
 ## 資源與寫入一致性
 
 本機 Git 證據使用 `offline-git.py`，預設 30 秒／8 MiB，缺物件保持缺口，不會 lazy fetch。
-Scanner 保留完整安全來源列舉，輸入預算超限標為 blocked；NotebookLM 共用單輪讀取，提交前
-重新核對全部來源、Wiki 與設定。Wiki 頁面、index 與日誌透過 `wiki-write.py` 的單一 writer／CAS
+Scanner 依 `codebase-wiki.toml` 的 `[scanner]` 設定盤點來源，超過預算的項目會列為缺口。
+Wiki 頁面、index 與日誌透過 `wiki-write.py` 的單一 writer／CAS
 一起提交，保留人工內容與 append-only 日誌；tgrep 也有時間與輸出上限。細節與操作見
 [資源及交易契約](.agents/skills/codebase-wiki/references/resource-safety.md)。
 
@@ -154,14 +154,12 @@ code-base-llm-wiki/
 ├── tests/                         # 依責任分組的 contract、installer、tgrep、Wiki 與產品測試
 │   ├── contracts/                 # 公開 contract 與 repository shape
 │   ├── installer/                 # Copilot／Codex installer surface
-│   ├── notebooklm/                # NotebookLM exporter 與 acceptance
 │   ├── release/                   # Release builder
 │   ├── samples/                   # E2E sample contract
 │   ├── tgrep/                      # pinned tgrep wrapper 與唯讀邊界
 │   └── wiki/                      # Wiki quality、hooks 與 provenance
 ├── tools/release.py               # Release asset 與更新 manifest builder
 ├── wiki/                          # 持久 Markdown 知識庫與活動紀錄
-├── .notebooklm/                   # 本地產生的 NotebookLM source pack（預設忽略）
 ├── AGENTS.md                      # Codex 專案規則與安全邊界
 ├── Codex.md                       # 可隨 Codex surface 安裝的獨立操作手冊
 ├── VERSION                        # 唯一產品版號來源
@@ -191,8 +189,7 @@ flowchart LR
     Source[Raw Sources\n唯讀] -->|必要時查證| Agent[Copilot / Codex\nWiki workflows]
     Wiki[wiki/\n持久 Markdown] -->|Wiki-first| Agent
     Source -->|Codebase audit：入口與呼叫路徑優先| Agent
-    Agent -->|Ingest / ADR / Synthesis / BA / SA / SD| Wiki
-    Agent -->|NotebookLM export| Pack[.notebooklm/\nlocal source pack]
+    Agent -->|Ingest / ADR / Synthesis / Audit| Wiki
     Schema[Schema\nRules + Skills + Hooks] --> Agent
 ```
 
@@ -206,7 +203,7 @@ flowchart LR
 | Hooks | `.github/hooks/` | `.codex/hooks.json` |
 | 輸出 | `wiki/` | `wiki/` |
 
-兩個入口維持十五個使用者意圖群組、十五個 machine operations 與相同安全邊界；
+兩個入口共用十個意圖群組、十個操作與相同安全邊界。
 工作由目前 Agent 透過共用 Skill 與平台入口完成。
 
 Copilot prompt files 是 VS Code 本機 Agent 入口，不是 GitHub Copilot coding agent
@@ -226,20 +223,13 @@ Copilot prompt files 是 VS Code 本機 Agent 入口，不是 GitHub Copilot cod
 - **增量維護**：透過 `wiki/index.md`、wikilinks 與 append-only `wiki/log.md` 累積知識。
 - **雙入口同權**：Copilot 與 Codex 共用 intent、規格、模板與驗收契約。
 - **Codebase 健檢**：先用共用 `scan-project.py` 盤點指定 root 下的所有自有來源、CI/CD、IaC、scripts、tools、bin、巢狀 repository 與入口候選，再追查呼叫路徑，交叉核對 transaction、設定引用、邏輯／狀態與定向 Git history；Wiki 只補充業務規則語意缺口。把有可達性與來源證據的 BUG、技術風險和需業務確認的疑點分列，保留逐檔與逐入口覆蓋，不執行目標程式或測試。
-- **BA → SA → SD 標準對齊文件**：三份繁中 Markdown 可獨立產出，以穩定 ID
-  建立追溯；證據不足仍保留章節與具體 Gap，不宣稱 ISO／IEEE conformance。
+- **業務知識頁面**可透過 Ingest 個別建立、更新業務流程、規則和需求，追溯來源、證據狀態與驗收條件。
 - **後續操作建議**：高價值 Query 與 Lint findings 會以有界文字選項提示 Synthesis、重新 Ingest 或 Lint；不會自動寫入或切換工作流。
 - **安全邊界**：`wiki-only` 安全專用、`coexist` 一般開發共存、`framework`
   框架維護；舊 `target` 是 `wiki-only` alias。
-- **BA 可行性驗證**。指定一份 Markdown 需求文件，由 Python 標準庫檢查有限規則、狀態和可重播反例，再唯讀比對目前程式。預設在對話回報問題與改善建議。 [BA 驗證流程](.agents/skills/codebase-wiki/references/ba-verification-workflow.md)
-- **零第三方依賴 installer**：contract v8 提供 managed blocks、fingerprint
+- **零第三方依賴 installer**：contract v9 提供 managed blocks、fingerprint
   manifest、動態 starter 日期與 staging/rollback。
 - **單一 Hook 實作**：兩平台設定共用 Skill 下的 canonical hooks。
-- **NotebookLM 現況 BA／SA 知識包**：每次重掃安全 Codebase，以程式碼優先處理來源衝突，
-  為每個 capability 產生互連的 BA／SA；流程會沿入口追到呼叫鏈，保留條件、資料／狀態、
-  結果與失敗分支；共用 scanner snapshot 與 schema-v2 逐檔 coverage 會記錄 hash、分類、功能流程關聯與理由，並在實際上傳 bytes 檢查規則正文是否存在。一次確認後自動完成 readiness，
-  透過雙識別碼、DLP masking、容量檢查與 stable source mapping 保持可驗證；這不等於已驗證
-  NotebookLM 生成式問答。
 - **可驗證**：以 Python 3.11/3.14 在隔離 worktree 執行 unit、compile、parity、
   frontmatter、digest freshness、log/index 與唯讀 lint；推送版本 tag 後，
   `.github/workflows/release.yml` 會在相同矩陣重新驗證並發布 Codex／Copilot 精簡 Release assets。
@@ -298,9 +288,8 @@ Codex 直接讀取 `AGENTS.md` 與 `$codebase-wiki`。例如：
 Codex 的 hooks、recipes 與排錯方式保留在可獨立安裝的 [Codex.md](Codex.md)。
 
 對目前程式做靜態健檢，可輸入「對訂單入口做程式健檢，只回報」。
-要建立本機 NotebookLM 來源包，可輸入「預覽全專案的 NotebookLM 現況 BA／SA 匯出」。
-PDF、Word 和 Excel 文件會列為未解析的資料，若要納入分析請提供 UTF-8 文字版本。必要文字來源無法讀取或超過掃描預算時，匯出會停止並保留原有來源包。
-兩者的授權與產物見[工作流手冊](docs/product/workflows/README.md)。
+若只需維護業務規則，可輸入「依據 `src/orders` 和測試更新取消訂單規則，保留既有 ID，先讓我看摘要」。
+各項操作的授權與產物見[工作流手冊](docs/product/workflows/README.md)。
 
 ---
 
@@ -327,7 +316,7 @@ code，也不是外部分析器。沒有版本標記的既有報告維持 legacy
 | [文件總覽](docs/README.md) | 文件分類、建議閱讀順序與框架 Repo 邊界 |
 | [架構與資料流](docs/product/architecture/README.md) | 三層模型、雙入口、Hooks、Installer 與安全邊界 |
 | [安裝與升級](docs/operations/setup/README.md) | 前置需求、兩種 surface、guard mode、相容性與排錯 |
-| [工作流手冊](docs/product/workflows/README.md) | 十五類意圖、平台對照與輸出契約 |
+| [工作流手冊](docs/product/workflows/README.md) | 十類意圖、平台對照與輸出契約 |
 | [驗證手冊](docs/operations/validation/README.md) | 本機 deterministic checks、E2E 驗收與發佈前清單 |
 | [版本、發佈與更新契約](docs/operations/releases/README.md) | SemVer、GitHub Release、下載資產與 Extension manifest |
 | [Codex.md](Codex.md) | Codex 安裝後仍可使用的獨立操作手冊 |
@@ -345,12 +334,9 @@ code，也不是外部分析器。沒有版本標記的既有報告維持 legacy
 | GitHub Copilot | `static-compatible / runtime-unverified` | VS Code 使用 prompts，其他 hosts 使用共用 Skill |
 | OpenAI Codex | `static-compatible / runtime-unverified` | 支援自然語言與 `$codebase-wiki` |
 | Obsidian | 相容 | Wiki 使用 `[[wikilink]]` |
-| NotebookLM Enterprise | 支援完整 codebase 的現況 BA／SA 整理與離線匯出 | 一次確認、每功能 BA／SA、完整映射、DLP、schema v6 與 Google 官方治理清單；不含雲端 API |
 
-本框架不提供 RAG、向量資料庫、必要的常駐搜尋服務、MCP 搜尋服務、NotebookLM 雲端上傳 API 或自動修改 raw sources。
+本框架不提供 RAG、向量資料庫、必要的常駐搜尋服務、MCP 搜尋服務 或自動修改 raw sources。
 隨 Skill 發佈的 Windows x64 tgrep 只供 Ingest／Archaeology 來源探索，並透過唯讀 wrapper 限制範圍。
-NotebookLM export 產生的是本地 `.notebooklm/`；其中只有 `sources/*.md` 是可供 NotebookLM
-手動上傳的 Markdown source，`query-index` 是 bounded router，不是常駐搜尋引擎。
 Wiki Query 不連線即時資料庫，也不呼叫 tgrep、資料庫工具或 fallback；
 Repo 內的 `.sql`、migration 與 schema 仍可作為唯讀 source evidence。
 

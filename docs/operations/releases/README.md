@@ -5,9 +5,12 @@
 產品版號唯一來源是 Repo 根目錄的 `VERSION`，格式為穩定 SemVer
 `MAJOR.MINOR.PATCH`；目前版號請讀取該檔。Git tag 必須是完全對應的
 `vX.Y.Z`。Installer 產生的 `.agents/skills/codebase-wiki/VERSION` 是目標 Repo
-的本地版本標記；`contract_version: 8` 則是獨立的 installer/API contract。
+的本地版本標記；`contract_version: 9` 則是獨立的 installer/API contract。
 
 兩個 surface 的 ZIP 都從根目錄版號產生唯一一份 Skill 版號檔。驗證時比對封包根目錄、Skill、manifest 及安裝後的版號。原始碼庫不維護第二個版號。新 Release 說明會明列 `static-compatible / runtime-unverified`，主機實測證據另列於驗收紀錄。
+
+`tools/prepare_release.py` 以基準提交的來源清單與 Wiki 品質為起點，只允許版本及對應的 README 變更。
+它會檢查摘要、索引和日誌，再次比對來源快照。成功時回報 `wiki_ready` 與 `snapshot_id`。
 
 本 Repo 採用 MIT License。`tools/release.py validate` 與 `build` 會在建立正式資產前
 驗證授權、版本與上游 attribution readiness。不得用參數或修改 fixture 以外的資料
@@ -66,19 +69,28 @@ Actions artifact ZIP API 使用 `application/vnd.github+json`，Release asset �
 v0.6.3 的 tag 發布因舊標頭得到 HTTP 415，未建立正式 Release；保留原 tag，修正以 v0.6.4 發布。
 Installer 不會把這個 framework-only workflow 安裝到 target repository。
 
-1. 更新 `VERSION` 與 `ChangeLog.md`，並確認 LICENSE readiness。
-   使用工作台的 release manager 準備下一版時，候選提交須已完成來源分析與 Wiki readiness。
-   Manager 只更新 `VERSION` 與 README 的現行版本資訊，再執行：
+1. 在候選提交完成 `ChangeLog.md`、LICENSE 核對、來源分析與 Wiki 檢查。使用工作台的
+   release manager 時，先固定目前 HEAD 的完整 SHA，再只更新 `VERSION` 與 README 的現行版本資訊。
 
 ```text
 python tools/prepare_release.py --baseline <candidate-SHA> --version X.Y.Z --format json
 ```
 
-   Helper 先驗證固定候選提交的完整 Wiki preflight，只重用既有分析，刷新版本 metadata 的
-   coverage hash、discovery ID、來源摘要及 append-only log。任何其他來源、README 正文、Wiki
-   人工內容或新增檔案都會阻擋，不建立新 disposition，也不代替框架維護。相同輸入重試產生相同
-   bytes；已完成部分寫入時僅接受原始或精確預期的產物。Log 日期固定於候選提交與既有紀錄，避免
-   跨日重試漂移。Release notes 存在工作台證據目錄，不新增 framework raw-source 檔案。
+   候選提交的 `wiki/` 必須包含 `index.md`、`overview.md` 和 `log.md`，類型分別為 `index`、
+   `overview` 和 `log`。索引須與內容頁一致。未退役規則與需求的每一筆 `applies_to` 都必須
+   連到未退役的業務流程。核對連結時要保留目錄與完整頁名，例如 `processes/orders.v1`
+   只會指向 `wiki/processes/orders.v1.md`。基準檢查失敗時，發版助手會停止，保留原有頁面與日誌。
+
+   v9 會比對更新版本後的來源清單、分類及檔案雜湊。其他來源變更、
+   新增或刪除檔案、修改 README 正文及額外的 Wiki 編輯都會阻擋發版。
+   發版助手依頁面 `sources` 展開的檔案判斷影響範圍。只更新 `VERSION` 時，
+   `VERSION`、`./VERSION`、`.` 和 `./` 都涵蓋這次變更，單獨引用未改動 README 的頁面保持原樣。
+   助手會在受影響的頁首補上或更新 `source_digest` 和 `last_updated`，保留正文與人工筆記，
+   並追加一筆日誌。完成後再次執行 Wiki 檢查，確認寫入前後的來源快照相同。
+
+   核對 `wiki_ready` 為 true，記錄 `snapshot_id`，並審查 `updated_paths`。相同輸入重跑時，
+   `idempotent` 應為 true，且 `updated_paths` 為空。部分寫入只接受原始或精確預期的內容。
+   日誌日期依候選提交和既有紀錄決定。Release notes 存在工作台證據目錄。
 2. 依 [本機驗證手冊](../validation/README.md) 以 Python 3.11 與 3.14 執行完整
    unit 與 `python tools/validate_release.py --format json`。聚合入口涵蓋 compile、parity、
    frontmatter、stale、log、stats、lint、index 與 scan；PR/main CI 也執行同一組 gates。
@@ -135,7 +147,7 @@ run: |
 Wiki starter、固定 tgrep and Archify bundles、`VERSION`、LICENSE、target `AGENTS.md` 模板，以及
 對應的 Codex 或 Copilot adapter。Release builder 會排除框架開發文件、測試、樣例、
 框架 Wiki、另一平台入口、generated/cache、
-本機 NotebookLM/hook state、transaction journal/lock、stage/backup/temp siblings、
+舊版本機產物、hook state、transaction journal/lock、stage/backup/temp siblings、
 `.env`、credentials/secrets 與 private-key paths。輸出目錄若在 Repo 內，也不會
 被重新收入 archive；非排除路徑的 symlink/reparse source 會讓建置失敗。
 
@@ -162,7 +174,7 @@ Archify v3.2.0 is pinned and packaged offline. Install and diagram generation do
   "version": "0.7.2",
   "tag": "v0.7.2",
   "channel": "stable",
-  "installer_contract_version": 8,
+  "installer_contract_version": 9,
   "release_url": "https://github.com/dennis8499/code-base-llm-wiki/releases/tag/v0.7.2",
   "bundled_tools": [
     {

@@ -52,21 +52,32 @@ def repository_names(root: Path, scope: str, selected: list[str] | None) -> list
     return names
 
 
-def inventory(root: Path, *, scope: str = "repository", selected: list[str] | None = None, profile: str = "target") -> dict:
+def inventory(root: Path, *, scope: str = "repository", selected: list[str] | None = None, profile: str | None = None) -> dict:
     root = Path(root).absolute()
     if not root.is_dir() or is_reparse_point(root) or root.resolve() != root:
         raise ValueError("root must be a regular directory without link ancestors")
     repositories = repository_names(root, scope, selected)
+    # The v1 ledger records one profile. Resolve every selected repository
+    # before reading source files, retaining its own exclusions and budgets.
+    settings_by_repo = {
+        name: replace(load_scan_settings(root / name, profile), analysis_include_tests=True)
+        for name in repositories
+    }
+    effective_profile = settings_by_repo[repositories[0]].scan_profile
+    if any(settings.scan_profile != effective_profile for settings in settings_by_repo.values()):
+        details = ", ".join(f"{name}={settings.scan_profile}" for name, settings in settings_by_repo.items())
+        raise ValueError(
+            f"Group scan profiles differ ({details}). Use --profile target or --profile framework, "
+            "or select repositories with matching profiles in separate batches using --repo."
+        )
+
     snapshots: dict[str, str] = {}
     files: list[dict] = []
     exclusions: list[dict] = []
     excluded_roots: list[dict] = []
     read_issues: list[dict] = []
-    for name in repositories:
-        repo = root if name == "." else root / name
-        # NotebookLM's optional test filter must not silently narrow full Ingest.
-        settings = replace(load_scan_settings(repo, profile), analysis_include_tests=True)
-        scan = scan_project(repo, settings)
+    for name, settings in settings_by_repo.items():
+        scan = scan_project(root / name, settings)
         snapshots[name] = scan["snapshot_id"]
         def prefixed(path: str) -> str:
             return path if name == "." else f"{name}/{path}"
@@ -81,7 +92,7 @@ def inventory(root: Path, *, scope: str = "repository", selected: list[str] | No
         for item in scan["read_issues"]:
             read_issues.append({**item, "path": prefixed(item["path"]), "status": "blocked"})
     contract = {"scope": scope, "selection": sorted(selected) if selected is not None else None,
-                "scan_profile": profile, "analysis_include_tests": True,
+                "scan_profile": effective_profile, "analysis_include_tests": True,
                 "repositories": repositories, "snapshots": snapshots}
     digest = hashlib.sha256(json.dumps(contract, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
     return {"schema": SCHEMA, **contract, "snapshot_id": f"sha256:{digest}", "files": files,
@@ -89,7 +100,7 @@ def inventory(root: Path, *, scope: str = "repository", selected: list[str] | No
 
 
 def validate(root: Path, ledger: dict, *, scope: str = "repository", selected: list[str] | None = None,
-             profile: str = "target") -> dict:
+             profile: str | None = None) -> dict:
     current = inventory(root, scope=scope, selected=selected, profile=profile)
     errors: list[str] = []
     if not isinstance(ledger, dict):

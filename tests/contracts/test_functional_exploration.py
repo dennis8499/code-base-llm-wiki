@@ -17,7 +17,7 @@ class FunctionalExplorationTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
+        self.root = Path(self.temp.name).resolve()
         (self.root / 'api.py').write_text('def main():\n    return "new capability"\n', encoding='utf-8')
         (self.root / 'wiki').mkdir()
         (self.root / 'wiki/index.md').write_text('Old knowledge only\n', encoding='utf-8')
@@ -30,7 +30,8 @@ class FunctionalExplorationTests(unittest.TestCase):
         return {
             'schema': 'codebase-functional-exploration/v1', 'snapshot_id': self.scan['snapshot_id'],
             'functions': [{'id': 'FUNC-CLI', 'outcome': 'Return the new capability',
-                           'flow': 'CLI entry calls main and returns text', 'dependencies': [], 'paths': ['api.py']}],
+                           'flow': 'CLI entry calls main and returns text', 'dependencies': [],
+                           'paths': [row['path'] for row in self.scan['included']]}],
             'coverage': [{'path': f['path'], 'sha256': f['sha256'], 'status': 'checked',
                           'function_ids': ['FUNC-CLI'], 'reason': 'Read current source'} for f in self.scan['included']],
             'entrypoints': [{'entrypoint_id': e['entrypoint_id'], 'status': 'checked',
@@ -79,8 +80,10 @@ class FunctionalExplorationTests(unittest.TestCase):
 
     def test_cli_scans_without_writes_and_validation_detects_new_source(self):
         before = {p.relative_to(self.root).as_posix(): p.read_bytes() for p in self.root.rglob('*') if p.is_file()}
-        result = subprocess.run([sys.executable, '-B', str(SCRIPTS / 'explore-functions.py'), 'scan', '--root', str(self.root)],
-                                capture_output=True, text=True, encoding='utf-8')
+        result = subprocess.run(
+            [sys.executable, '-X', 'utf8', '-B', str(SCRIPTS / 'explore-functions.py'), 'scan', '--root', str(self.root)],
+            capture_output=True, encoding='utf-8',
+        )
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual(self.scan['snapshot_id'], json.loads(result.stdout)['snapshot_id'])
         self.assertEqual(before, {p.relative_to(self.root).as_posix(): p.read_bytes() for p in self.root.rglob('*') if p.is_file()})
@@ -88,13 +91,28 @@ class FunctionalExplorationTests(unittest.TestCase):
         (self.root / 'worker.py').write_text('def work():\n    return 42\n', encoding='utf-8')
         with self.assertRaises(ValueError): self.module.validate_report(self.module.scan(self.root), report)
 
+    def test_explicit_exclusions_hash_the_effective_profile_and_reject_drift(self):
+        config = self.root / "codebase-wiki.toml"
+        config.write_text('[scanner]\nscan_profile = "framework"\n', encoding='utf-8')
+        excluded = ('docs/generated.json',)
+        self.scan = self.module.scan(self.root, exclude_paths=excluded)
+        explicit = self.module.scan(self.root, 'framework', excluded)
+        self.assertEqual('framework', self.scan['scan_profile'])
+        self.assertEqual(explicit['snapshot_id'], self.scan['snapshot_id'])
+        report = self.report()
+        self.assertTrue(self.module.validate_report(explicit, report)['complete'])
+        other = self.module.scan(self.root, 'target', excluded)
+        with self.assertRaisesRegex(ValueError, 'snapshot changed'):
+            self.module.validate_report(other, report)
+
     def test_explicit_saved_report_can_be_excluded_without_hiding_source_changes(self):
+        (self.root / 'codebase-wiki.toml').write_text('[scanner]\nscan_profile = "framework"\n', encoding='utf-8')
         report_path = self.root / 'docs/exploration.json'
         exclusions = ('docs/exploration.json',)
         self.scan = self.module.scan(self.root, exclude_paths=exclusions)
         report_path.parent.mkdir()
         report_path.write_text(json.dumps(self.report()), encoding='utf-8')
-        command = [sys.executable, '-B', str(SCRIPTS / 'explore-functions.py'), 'validate',
+        command = [sys.executable, '-X', 'utf8', '-B', str(SCRIPTS / 'explore-functions.py'), 'validate',
                    '--root', str(self.root), '--report', str(report_path), '--exclude-path', exclusions[0]]
         result = subprocess.run(command, capture_output=True, text=True, encoding='utf-8')
         self.assertEqual(0, result.returncode, result.stderr)

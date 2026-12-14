@@ -97,7 +97,7 @@ Allowed values:
   non-Wiki paths. This does not broaden task authorization; raw sources remain
   read-only during Wiki tasks.
 - `framework`: allow `wiki/`, `.codex/`, `.agents/`, `.github/`, `docs/`,
-  `samples/`, `tests/`, `tools/`, `scripts/`, and approved root governance/release files.
+  `samples/`, `tests/`, `tools/`, `scripts/`, `codebase-wiki.toml`, and approved root governance/release files.
   Use this only when maintaining the Codebase LLM Wiki framework repository.
 
 The guard and Doctor validate the complete TOML file. Use a literal `mode` key under

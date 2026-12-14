@@ -15,7 +15,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=('scan', 'validate'))
     parser.add_argument('--root', required=True, type=Path)
-    parser.add_argument('--profile', choices=('target', 'framework'), default='target')
+    parser.add_argument('--profile', choices=('target', 'framework'))
     parser.add_argument('--report', type=Path)
     parser.add_argument('--exclude-path', action='append', default=[],
                         help='Explicit generated document excluded from source inventory; repeatable.')

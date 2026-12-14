@@ -6,12 +6,10 @@ sources:
   - .agents/skills/codebase-wiki/capabilities.json
   - .agents/skills/codebase-wiki/scripts/install-framework.py
   - tests/installer/test_development_spec_removal.py
-source_digest: "sha256:1aca63407d6299dd8a0ee024b998c8e29e87a0864282eac72360e6d7524c1ad3"
-last_updated: 2026-12-13
+source_digest: "sha256:09e0c6eb149e063d7cfde64a61e98bd0b65f7802ef067ca533bb5b4429fd8b65"
+last_updated: 2026-12-14
 tags: [module, history]
 status: active
-notebooklm_role: exclude
-notebooklm_group: local-governance
 ---
 
 # 開發規格功能移除紀錄
@@ -22,4 +20,4 @@ notebooklm_group: local-governance
 既有規格仍是使用者的 synthesis 文件。升級只移除安裝紀錄可驗證歸屬且未修改的
 舊功能檔案；本機修改或歸屬不明時停止並列出衝突。交易失敗或程序中斷時復原原檔。
 
-BA／SA／SD 與一般 Synthesis 工作流程仍可使用。`exports/` 依一般來源規則處理。
+一般 Synthesis 工作流程仍可使用。`exports/` 依一般來源規則處理。

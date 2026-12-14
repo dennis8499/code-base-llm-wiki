@@ -5,27 +5,97 @@ import io
 import json
 from pathlib import Path
 import os
+import subprocess
 import sys
 from types import SimpleNamespace
 import tempfile
 import unittest
 from unittest import mock
 
-from .test_export_notebooklm import load_canonical_exporter
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / ".agents/skills/codebase-wiki/scripts"))
+import project_scanner as scanner
 
 
 class ProjectScannerTests(unittest.TestCase):
-    def test_exporter_uses_shared_scanner_contracts(self) -> None:
-        exporter = load_canonical_exporter()
-        scanner = sys.modules["project_scanner"]
-        self.assertIs(scanner.TEST_CONFIG_NAMES, exporter.TEST_CONFIG_NAMES)
-        self.assertIs(scanner.classify_project_file, exporter.classify_project_file)
-        self.assertIs(sys.modules["offline_git"].ProcessLimitError, exporter.ProcessLimitError)
-        self.assertEqual("ci_cd", exporter.classify_project_file(".github/workflows/ci.yml"))
-        self.assertEqual("engineering_tooling", exporter.classify_project_file("tools/report.py"))
+    def run_inventory(self, root: Path, script: str, *args: str, expected_code: int = 0) -> dict:
+        result = subprocess.run(
+            [sys.executable, "-X", "utf8", "-B", str(Path(scanner.__file__).parent / script),
+             *args, "--root", str(root)],
+            capture_output=True, encoding="utf-8",
+        )
+        self.assertEqual(expected_code, result.returncode, result.stdout + result.stderr)
+        return json.loads(result.stdout or result.stderr)
+
+    def test_inventory_commands_share_the_configured_profile_and_explicit_override(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="掃描-") as directory:
+            root = Path(directory).resolve()
+            adapter = ".agents/skills/codebase-wiki/scripts/example.py"
+            (root / adapter).parent.mkdir(parents=True)
+            (root / adapter).write_text("def foo(): pass\n", encoding="utf-8")
+            (root / "app.py").write_text("def main(): pass\n", encoding="utf-8")
+            (root / "codebase-wiki.toml").write_text('[scanner]\nscan_profile = "framework"\n', encoding="utf-8")
+
+            for flags, expected in (([], "framework"), (["--profile", "target"], "target")):
+                with self.subTest(profile=expected):
+                    raw = self.run_inventory(root, "scan-project.py", *flags)
+                    ingest = self.run_inventory(root, "ingest-coverage.py", "inventory", *flags)
+                    exploration = self.run_inventory(root, "explore-functions.py", "scan", *flags)
+                    for scan in (raw, ingest, exploration):
+                        self.assertEqual(expected, scan["scan_profile"])
+                    self.assertEqual(str(root), raw["root"])
+                    self.assertEqual(str(root), exploration["root"])
+                    files = {row["path"] for row in raw["included"]}
+                    self.assertEqual(adapter in files, expected == "framework")
+                    self.assertEqual(files, {row["path"] for row in ingest["files"]})
+                    self.assertEqual(files, {row["path"] for row in exploration["included"]})
+                    self.assertEqual(raw["snapshot_id"], ingest["snapshots"]["."])
+                    self.assertEqual(raw["snapshot_id"], exploration["snapshot_id"])
+
+    def test_all_commands_reject_misplaced_settings_before_reading_sources(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="掃描-") as directory:
+            root = Path(directory).resolve()
+            (root / "codebase-wiki.toml").write_text('[notebooklm]\nexclude_paths = ["omit"]\n', encoding="utf-8")
+            for script, args, code in (
+                ("scan-project.py", [], 2), ("ingest-coverage.py", ["inventory"], 1),
+                ("explore-functions.py", ["scan"], 2),
+            ):
+                with self.subTest(script=script):
+                    payload = self.run_inventory(root, script, *args, "--profile", "target", expected_code=code)
+                    self.assertFalse(payload["ok"])
+                    self.assertIn("exclude_paths", str(payload))
+                    self.assertIn("[scanner]", str(payload))
+
+    def test_misplaced_scanner_keys_block_migration_even_with_override(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            legacy = root / "notebooklm.toml"
+            legacy.write_text('scan_profile = "framework"\n', encoding="utf-8")
+            self.assertEqual("framework", scanner.load_scan_settings(root).scan_profile)
+            config = root / "codebase-wiki.toml"
+            for key, value in (
+                ("scan_profile", '"framework"'), ("exclude_paths", '["omit"]'),
+                ("business_source_paths", '["docs"]'), ("output_directory", '"out"'),
+                ("analysis_include_tests", "false"), ("scan_max_file_bytes", "0"),
+                ("scan_max_total_bytes", "-1"),
+            ):
+                for header in ("", "[notebooklm]\n", "[other]\n", "[scanner.extra]\n", "[[items]]\n"):
+                    with self.subTest(key=key, header=header):
+                        config.write_text(f"{header}{key} = {value}\n", encoding="utf-8")
+                        with self.assertRaises(scanner.ScanError) as error:
+                            scanner.load_scan_settings(root, "target")
+                        for token in ("codebase-wiki.toml", key, "[scanner]"):
+                            self.assertIn(token, str(error.exception))
+            config.write_text('exclude_paths = ["omit"]\n[scanner]\nexclude_paths = []\n', encoding="utf-8")
+            with self.assertRaisesRegex(scanner.ScanError, "exclude_paths"):
+                scanner.load_scan_settings(root)
+            config.write_text('[other]\nname = "example"\n', encoding="utf-8")
+            self.assertEqual("target", scanner.load_scan_settings(root).scan_profile)
+
+    def test_classify_automation(self) -> None:
+        self.assertEqual("ci_cd", scanner.classify_project_file(".github/workflows/ci.yml"))
+        self.assertEqual("engineering_tooling", scanner.classify_project_file("tools/report.py"))
 
     def test_colliding_ids(self) -> None:
-        module = load_canonical_exporter()
         paths = ["a-b.py", "a_b.py", "a-b.js", "收款.py", "退款.py", "unique.py"]
         results = []
         for order in (paths, paths[::-1]):
@@ -33,7 +103,7 @@ class ProjectScannerTests(unittest.TestCase):
                 root = Path(directory)
                 for name in order:
                     (root / name).write_text("def run(): pass\n", encoding="utf-8")
-                scan = module.shared_scan_project(root, self.settings())
+                scan = scanner.scan_project(root, self.settings())
                 ids = {row["path"]: row["entrypoint_id"] for row in scan["entrypoint_candidates"]}
                 self.assertEqual(len(paths), len(set(ids.values())))
                 self.assertEqual(ids["unique.py"], "ENTRY-unique-public-api")
@@ -41,23 +111,15 @@ class ProjectScannerTests(unittest.TestCase):
         self.assertEqual(*results)
 
     def test_inventory_only(self) -> None:
-        module = load_canonical_exporter()
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "app.py").write_text("print(1)", encoding="utf-8")
-            raw = module.shared_scan_project(root, self.settings())
-            evaluated = module.shared_scan_project(root, self.settings(), [])
-            self.assertEqual(raw["snapshot_id"], evaluated["snapshot_id"])
-            self.assertFalse(raw["coverage_ledger_issues"])
-            self.assertFalse(raw["uncovered_paths"])
+            raw = scanner.scan_project(root, self.settings())
+            self.assertEqual(["app.py"], [item["path"] for item in raw["included"]])
             self.assertFalse(raw["coverage_evaluated"])
-            self.assertEqual("not_evaluated", module.coverage_summary(raw)["status"])
-            self.assertTrue(evaluated["coverage_evaluated"])
-            self.assertEqual(["app.py"], evaluated["uncovered_paths"])
-            self.assertTrue(evaluated["coverage_ledger_issues"])
+            self.assertNotIn("coverage_ledger_issues", raw)
 
-    def test_discovery_identity_is_stable_for_clone_and_worktree_git_metadata(self) -> None:
-        module = load_canonical_exporter()
+    def test_snapshot_id_is_stable_for_clone_and_worktree_git_metadata(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             parent = Path(directory)
             clone = parent / "clone"
@@ -70,9 +132,7 @@ class ProjectScannerTests(unittest.TestCase):
             (worktree / ".git").write_text("gitdir: ../metadata/worktrees/worktree\n", encoding="utf-8")
 
             def identity(root: Path) -> str:
-                settings = module.load_settings(root)
-                scan = module.scan_project(root, settings, [])
-                return module._discovery_identity(root, settings, scan)[1]
+                return scanner.scan_project(root, scanner.load_scan_settings(root))["snapshot_id"]
 
             self.assertEqual(identity(clone), identity(worktree))
             before = identity(worktree)
@@ -89,7 +149,6 @@ class ProjectScannerTests(unittest.TestCase):
         )
 
     def test_full_root_inventory_includes_project_owned_automation_and_nested_sources(self) -> None:
-        module = load_canonical_exporter()
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "src").mkdir()
@@ -112,7 +171,7 @@ class ProjectScannerTests(unittest.TestCase):
             (root / "node_modules/pkg").mkdir(parents=True)
             (root / "node_modules/pkg/index.js").write_text("module.exports = {};\n", encoding="utf-8")
 
-            scan = module.shared_scan_project(root, self.settings())
+            scan = scanner.scan_project(root, self.settings())
             included = {item["path"]: item["category"] for item in scan["included"]}
             excluded = {item["path"]: item["reason"] for item in scan["excluded"]}
 
@@ -130,7 +189,6 @@ class ProjectScannerTests(unittest.TestCase):
             self.assertRegex(scan["snapshot_id"], r"^sha256:[0-9a-f]{64}$")
 
     def test_target_profile_only_excludes_framework_adapter_subtrees(self) -> None:
-        module = load_canonical_exporter()
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / ".agents/skills/codebase-wiki").mkdir(parents=True)
@@ -147,7 +205,7 @@ class ProjectScannerTests(unittest.TestCase):
             (root / ".github/workflows").mkdir(parents=True)
             (root / ".github/workflows/ci.yml").write_text("name: ci\n", encoding="utf-8")
 
-            target = module.shared_scan_project(root, self.settings("target"))
+            target = scanner.scan_project(root, self.settings("target"))
             target_paths = {item["path"] for item in target["included"]}
             target_roots = {item["path"]: item["reason"] for item in target["excluded_roots"]}
             self.assertNotIn(".agents/skills/codebase-wiki/SKILL.md", target_paths)
@@ -163,103 +221,46 @@ class ProjectScannerTests(unittest.TestCase):
                 "framework_adapter",
             )
 
-            framework = module.shared_scan_project(root, self.settings("framework"))
+            framework = scanner.scan_project(root, self.settings("framework"))
             framework_paths = {item["path"] for item in framework["included"]}
             self.assertIn(".agents/skills/codebase-wiki/SKILL.md", framework_paths)
             self.assertIn(".github/prompts/a.prompt.md", framework_paths)
             self.assertIn(".github/instructions/wiki-pages.instructions.md", framework_paths)
             self.assertIn(".github/copilot-instructions.md", framework_paths)
 
-    def test_exporter_evidence_expansion_reuses_framework_boundary(self) -> None:
-        module = load_canonical_exporter()
+    def test_scanner_config_takes_precedence_over_legacy_settings(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            instructions = root / ".github/instructions/wiki-pages.instructions.md"
-            instructions.parent.mkdir(parents=True)
-            instructions.write_text("framework adapter\n", encoding="utf-8")
-
-            target_settings = module.load_settings(root)
-            skipped: list[dict[str, str]] = []
-            self.assertEqual(
-                module.expand_path(".github/instructions", root, target_settings, skipped),
-                [],
-            )
-            self.assertIn(
-                {"path": ".github/instructions", "reason": "framework_adapter"},
-                skipped,
-            )
-
+            for path in ("skip", "custom", ".notebooklm", "tests"):
+                (root / path).mkdir()
+                (root / path / "source.py").write_text("x = 1", encoding="utf-8")
             (root / "notebooklm.toml").write_text(
-                "[notebooklm]\nscan_profile = \"framework\"\n",
-                encoding="utf-8",
+                '[notebooklm]\nscan_profile = "framework"\noutput_directory = "custom"\n'
+                'exclude_paths = ["skip"]\nanalysis_include_tests = false\n'
+                'business_source_paths = ["tests/source.py"]\nscan_max_file_bytes = 4096\n'
+                'scan_max_total_bytes = 8192\n', encoding="utf-8",
             )
-            framework_settings = module.load_settings(root)
-            self.assertEqual(
-                [item.path for item in module.expand_path(
-                    ".github/instructions", root, framework_settings, []
-                )],
-                [".github/instructions/wiki-pages.instructions.md"],
-            )
+            legacy = scanner.load_scan_settings(root)
+            self.assertEqual("framework", legacy.scan_profile)
+            self.assertFalse(legacy.analysis_include_tests)
+            self.assertEqual((4096, 8192), (legacy.scan_max_file_bytes, legacy.scan_max_total_bytes))
+            self.assertEqual(("tests/source.py",), legacy.business_source_paths)
+            files = {r["path"] for r in scanner.scan_project(root, legacy)["included"]}
+            self.assertIn("tests/source.py", files)
+            self.assertFalse({"skip/source.py", "custom/source.py", ".notebooklm/source.py"} & files)
 
-    def test_exporter_and_standalone_scanner_share_the_same_scope(self) -> None:
-        module = load_canonical_exporter()
-        scanner = sys.modules["project_scanner"]
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            (root / "src").mkdir()
-            (root / "src/service.py").write_text(
-                "def service():\n    return 1\n", encoding="utf-8"
-            )
-            (root / "tests").mkdir()
-            (root / "tests/test_service.py").write_text(
-                "def test_service():\n    assert True\n", encoding="utf-8"
-            )
-            (root / "business").mkdir()
-            (root / "business/brief.md").write_text("business\n", encoding="utf-8")
-            (root / "private").mkdir()
-            (root / "private/notes.md").write_text("private\n", encoding="utf-8")
-            (root / ".github/instructions").mkdir(parents=True)
-            (root / ".github/instructions/guide.md").write_text(
-                "framework adapter\n", encoding="utf-8"
-            )
-            (root / "notebooklm.toml").write_text(
-                "[notebooklm]\n"
-                "scan_profile = \"target\"\n"
-                "output_directory = \".export\"\n"
-                "analysis_include_tests = false\n"
-                "business_source_paths = [\"business\"]\n"
-                "exclude_paths = [\"private\"]\n"
-                "extra_paths = []\n",
-                encoding="utf-8",
-            )
-
-            exporter_settings = module.load_settings(root)
-            standalone_settings = scanner.cli_settings(root, "target")
-            exporter_scan = module.shared_scan_project(root, exporter_settings, ())
-            standalone_scan = scanner.scan_project(root, standalone_settings, ())
-
-            def scope(scan: dict[str, object]) -> dict[str, object]:
-                return {
-                    "included": [
-                        (item["path"], item["category"])
-                        for item in scan["included"]  # type: ignore[index]
-                    ],
-                    "excluded": [
-                        (item["path"], item["reason"])
-                        for item in scan["excluded"]  # type: ignore[index]
-                    ],
-                    "excluded_roots": [
-                        (item["path"], item["reason"])
-                        for item in scan["excluded_roots"]  # type: ignore[index]
-                    ],
-                    "skipped": scan["skipped"],
-                    "snapshot_id": scan["snapshot_id"],
-                }
-
-            self.assertEqual(scope(exporter_scan), scope(standalone_scan))
+            config = root / "codebase-wiki.toml"
+            config.write_text('[scanner]\nexclude_paths = ["tests"]\n', encoding="utf-8")
+            current = scanner.load_scan_settings(root)
+            self.assertEqual("target", current.scan_profile)
+            self.assertTrue(current.analysis_include_tests)
+            self.assertEqual(("tests",), current.exclude_paths)
+            self.assertEqual((), current.business_source_paths)
+            config.write_text("[scanner]\nscan_max_total_bytes = 0", encoding="utf-8")
+            with self.assertRaises(scanner.ScanError):
+                scanner.load_scan_settings(root)
 
     def test_business_source_override_does_not_duplicate_test_exclusion(self) -> None:
-        module = load_canonical_exporter()
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             source = root / "docs/note_test.md"
@@ -269,7 +270,7 @@ class ProjectScannerTests(unittest.TestCase):
             settings.analysis_include_tests = False
             settings.business_source_paths = ("docs/note_test.md",)
 
-            scan = module.shared_scan_project(root, settings, ())
+            scan = scanner.scan_project(root, settings)
 
             included = {
                 item["path"]: item["category"] for item in scan["included"]
@@ -280,7 +281,6 @@ class ProjectScannerTests(unittest.TestCase):
             )
 
     def test_unreadable_business_override_blocks_but_pruned_metadata_only_warns(self) -> None:
-        module = load_canonical_exporter()
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             tests = root / "tests"
@@ -295,45 +295,26 @@ class ProjectScannerTests(unittest.TestCase):
             settings = self.settings()
             settings.analysis_include_tests = False
             with mock.patch.object(os, "scandir", side_effect=deny_tests):
-                pruned = module.shared_scan_project(root, settings)
+                pruned = scanner.scan_project(root, settings)
                 self.assertFalse(pruned["read_issues"])
-                self.assertTrue(module.excluded_root_warnings(pruned))
+                self.assertTrue(any(row["errors"] for row in pruned["excluded_roots"]))
                 settings.business_source_paths = ("tests",)
-                scan = module.shared_scan_project(root, settings, [])
+                scan = scanner.scan_project(root, settings)
             self.assertEqual(["tests"], [item["path"] for item in scan["read_issues"]])
             self.assertEqual("unreadable", scan["read_issues"][0]["reason"])
 
-    def test_v2_coverage_requires_exact_file_rows(self) -> None:
-        module = load_canonical_exporter()
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            (root / "src").mkdir()
-            (root / "src/a.py").write_text("def a():\n    return 1\n", encoding="utf-8")
-            ledger = SimpleNamespace(
-                path="wiki/synthesis/codebase-functional-coverage.md",
-                text=(
-                    "coverage_schema_version: 2\n"
-                    "| Path or prefix | Disposition | Functional requirements |\n"
-                    "| --- | --- | --- |\n"
-                    "| `src/` | functional-evidence | [[req-a]] |\n"
-                ),
-            )
-            scan = module.shared_scan_project(root, self.settings(), [ledger])
-            self.assertIn("src/a.py", scan["uncovered_paths"])
-            self.assertTrue(scan["coverage_ledger_issues"])
-
     def test_links_are_reported_as_boundaries_without_following_targets(self) -> None:
-        module = load_canonical_exporter()
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            outside = root.parent / (root.name + "-outside.py")
+            root = Path(directory) / "project"
+            root.mkdir()
+            outside = root.parent / "outside.py"
             outside.write_text("SECRET = 'outside'\n", encoding="utf-8")
             link = root / "linked.py"
             try:
                 os.symlink(outside, link)
             except (OSError, NotImplementedError):
                 self.skipTest("symlinks are unavailable in this environment")
-            scan = module.shared_scan_project(root, self.settings())
+            scan = scanner.scan_project(root, self.settings())
             self.assertNotIn("linked.py", {item["path"] for item in scan["included"]})
             self.assertIn("linked.py", {item["path"] for item in scan["excluded"]})
             self.assertIn(
@@ -342,8 +323,6 @@ class ProjectScannerTests(unittest.TestCase):
             )
 
     def test_reparse_regular_file_is_reported_without_reading_target(self) -> None:
-        module = load_canonical_exporter()
-        scanner = sys.modules["project_scanner"]
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             linked = (root / "linked.py").absolute()
@@ -353,7 +332,7 @@ class ProjectScannerTests(unittest.TestCase):
                 return Path(path).absolute() == linked
 
             with mock.patch.object(scanner, "_is_reparse_point", side_effect=is_reparse):
-                scan = module.shared_scan_project(root, self.settings())
+                scan = scanner.scan_project(root, self.settings())
 
             self.assertNotIn("linked.py", {item["path"] for item in scan["included"]})
             self.assertIn(
@@ -366,13 +345,11 @@ class ProjectScannerTests(unittest.TestCase):
             )
 
     def test_standalone_cli_rejects_linked_config_before_reading(self) -> None:
-        load_canonical_exporter()
-        scanner = sys.modules["project_scanner"]
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "src").mkdir()
             (root / "src/service.py").write_text("def service():\n    return 1\n", encoding="utf-8")
-            config = (root / "notebooklm.toml").absolute()
+            config = (root / "codebase-wiki.toml").absolute()
             config.write_text('exclude_paths = ["src"]\n', encoding="utf-8")
 
             def is_reparse(path: Path) -> bool:
@@ -389,8 +366,6 @@ class ProjectScannerTests(unittest.TestCase):
             self.assertIn("config file must not be a symlink or reparse point", payload["error"])
 
     def test_standalone_cli_uses_defaults_when_config_is_missing(self) -> None:
-        load_canonical_exporter()
-        scanner = sys.modules["project_scanner"]
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "src").mkdir()
@@ -402,12 +377,10 @@ class ProjectScannerTests(unittest.TestCase):
             self.assertEqual(settings.business_source_paths, ())
 
     def test_standalone_cli_fails_closed_for_invalid_scan_configuration(self) -> None:
-        load_canonical_exporter()
-        scanner = sys.modules["project_scanner"]
         invalid_configs = (
-            "[notebooklm\n",
-            "[notebooklm]\nanalysis_include_tests = \"false\"\n",
-            "[notebooklm]\nexclude_paths = [\"../outside\"]\n",
+            "[scanner\n",
+            "[scanner]\nanalysis_include_tests = \"false\"\n",
+            "[scanner]\nexclude_paths = [\"../outside\"]\n",
         )
         for config_text in invalid_configs:
             with self.subTest(config_text=config_text):
@@ -417,7 +390,7 @@ class ProjectScannerTests(unittest.TestCase):
                     (root / "src/service.py").write_text(
                         "def service():\n    return 1\n", encoding="utf-8"
                     )
-                    (root / "notebooklm.toml").write_text(
+                    (root / "codebase-wiki.toml").write_text(
                         config_text, encoding="utf-8"
                     )
                     stdout = io.StringIO()
@@ -431,7 +404,6 @@ class ProjectScannerTests(unittest.TestCase):
                     self.assertIn("error", payload)
 
     def test_business_source_path_cannot_escape_explicit_root(self) -> None:
-        module = load_canonical_exporter()
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory) / "project"
             root.mkdir()
@@ -440,7 +412,7 @@ class ProjectScannerTests(unittest.TestCase):
             settings = self.settings()
             settings.business_source_paths = ("../outside.py",)
 
-            scan = module.shared_scan_project(root, settings)
+            scan = scanner.scan_project(root, settings)
 
             self.assertNotIn("../outside.py", {item["path"] for item in scan["included"]})
             self.assertIn(

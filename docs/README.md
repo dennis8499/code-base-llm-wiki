@@ -7,7 +7,7 @@
 ## 建議閱讀順序
 
 1. [架構與資料流](product/architecture/README.md)：先理解共用 Skill、Copilot/Codex adapters、Hooks、Installer 與 Wiki 的關係。
-2. [工作流手冊](product/workflows/README.md)：了解 Ingest、Query、Lint、ADR、Synthesis、標準對齊 BA／SA／SD 與 NotebookLM export。
+2. [工作流手冊](product/workflows/README.md)涵蓋十類意圖，包括 Ingest、Query、Lint、功能盤點、健檢與視覺化。
 3. [安裝與升級](operations/setup/README.md)：確認前置需求、平台 surface、guard mode 與升級行為。
 4. [驗證手冊](operations/validation/README.md)：執行單元測試、parity、Wiki quality checks 與 E2E 樣例驗收。
 5. [版本、發佈與更新契約](operations/releases/README.md)：管理 `VERSION`、GitHub Release、checksums 與 update manifest。
@@ -20,11 +20,11 @@
 | `docs/product/architecture/` | 元件、資料流、安全邊界與 installer 架構 | [架構文件](product/architecture/README.md) |
 | `docs/product/workflows/` | 使用者意圖、授權規則與各工作流契約 | [工作流手冊](product/workflows/README.md) |
 | `docs/operations/setup/` | 安裝、升級、平台啟用與排錯 | [安裝手冊](operations/setup/README.md) |
-| `docs/operations/validation/` | 本機 deterministic checks、E2E 驗收與 NotebookLM UAT | [驗證手冊](operations/validation/README.md) |
+| `docs/operations/validation/` | 本機 deterministic checks、E2E 驗收與升級驗收 | [驗證手冊](operations/validation/README.md) |
 | `docs/operations/releases/` | 版本、發布資產與更新 manifest | [發布契約](operations/releases/README.md) |
 | `docs/history/` | 上游概念 attribution 與歷史材料 | [歷史文件](history/README.md) |
 | `samples/` | 不會隨 installer 發布的可操作 E2E 樣例 | [樣例說明](../samples/README.md) |
-| `tests/` | 依責任分組的 contract、installer、NotebookLM、release、sample、tgrep 與 Wiki tests | [測試目錄](../tests/README.md) |
+| `tests/` | 依責任分組的 contract、installer、scanner、release、sample、tgrep 與 Wiki tests | [測試目錄](../tests/README.md) |
 
 ## 專案邊界
 

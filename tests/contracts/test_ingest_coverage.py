@@ -4,6 +4,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 SCRIPTS = Path(__file__).resolve().parents[2] / ".agents/skills/codebase-wiki/scripts"
 sys.path.insert(0, str(SCRIPTS))
@@ -69,12 +70,53 @@ class IngestCoverageTests(unittest.TestCase):
         self.write("exports/archive/project-r1.md")
         self.assertFalse(validate(self.root, ledger)["ok"])
 
-    def test_notebooklm_test_filter_does_not_narrow_full_ingest(self):
-        self.write("notebooklm.toml", "[notebooklm]\nanalysis_include_tests = false\n")
+    def test_scanner_test_filter_does_not_narrow_full_ingest(self):
+        self.write("codebase-wiki.toml", "[scanner]\nanalysis_include_tests = false\n")
         self.write("tests/test_feature.py")
         ledger = inventory(self.root)
         self.assertIn("tests/test_feature.py", {entry["path"] for entry in ledger["files"]})
         self.assertTrue(ledger["analysis_include_tests"])
+
+    def test_ledger_records_effective_profile_and_rejects_scope_drift(self):
+        self.write("codebase-wiki.toml", '[scanner]\nscan_profile = "framework"\n')
+        self.write(".github/prompts/example.prompt.md")
+        self.write("wiki/modules/project.md")
+        current = inventory(self.root)
+        self.assertEqual("framework", current["scan_profile"])
+        self.assertEqual(current["snapshot_id"], inventory(self.root, profile="framework")["snapshot_id"])
+        self.assertTrue(validate(self.root, self.processed(current))["ok"])
+        narrow = self.processed(inventory(self.root, profile="target"))
+        self.assertFalse(validate(self.root, narrow)["ok"])
+        self.assertTrue(validate(self.root, narrow, profile="target")["ok"])
+        self.write("codebase-wiki.toml", '[scanner]\nscan_profile = "target"\n')
+        self.assertFalse(validate(self.root, self.processed(current))["ok"])
+
+    def test_group_resolves_profiles_before_scanning_and_keeps_per_repo_exclusions(self):
+        for name, profile in (("Alpha", "framework"), ("Beta", "target")):
+            self.write(f"{name}/codebase-wiki.toml",
+                       f'[scanner]\nscan_profile = "{profile}"\nexclude_paths = ["{name}.py"]\n')
+            subprocess.run(["git", "init", str(self.root / name)], check=True, capture_output=True)
+            for path in ("Alpha.py", "Beta.py", ".github/prompts/example.prompt.md"):
+                self.write(f"{name}/{path}")
+        self.write("wiki/modules/project.md")
+        with mock.patch("ingest_coverage.scan_project") as scan:
+            with self.assertRaises(ValueError) as error:
+                inventory(self.root, scope="group")
+            for part in ("Alpha", "Beta", "framework", "target", "--profile", "--repo"):
+                self.assertIn(part, str(error.exception))
+            scan.assert_not_called()
+        single = inventory(self.root, scope="group", selected=["Alpha"])
+        self.assertEqual("framework", single["scan_profile"])
+        group = self.processed(inventory(self.root, scope="group", profile="framework"))
+        self.assertEqual("framework", group["scan_profile"])
+        paths = {row["path"] for row in group["files"]}
+        for name, included in (("Alpha", "Beta"), ("Beta", "Alpha")):
+            self.assertIn(f"{name}/{included}.py", paths)
+            self.assertNotIn(f"{name}/{name}.py", paths)
+            self.assertIn(f"{name}/.github/prompts/example.prompt.md", paths)
+        self.assertTrue(validate(self.root, group, scope="group", profile="framework")["ok"])
+        with self.assertRaisesRegex(ValueError, "--profile"):
+            validate(self.root, group, scope="group")
 
     def test_group_default_includes_unmapped_repos_and_detects_new_repo(self):
         for name in ("Alpha", "Beta"):

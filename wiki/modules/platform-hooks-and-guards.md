@@ -2,8 +2,6 @@
 title: 平台 Hooks 與寫入邊界
 type: module
 summary: 共用 canonical hooks 以 Git-root 定位與三種 guard modes 維持跨 cwd 寫入邊界
-notebooklm_group: function-platform-hooks
-notebooklm_role: traceability
 sources:
   - .agents/skills/codebase-wiki/scripts/hooks/
   - .agents/skills/codebase-wiki/references/hooks-specification.md
@@ -13,9 +11,9 @@ sources:
   - .agents/skills/codebase-wiki/scripts/adapter_checks.py
   - .agents/skills/codebase-wiki/scripts/doctor.py
   - tests/installer/test_doctor.py
-source_digest: sha256:885425223e2424d2be7f466d96eb8dfc8a73828baed2745d2b3d285c1b23dd3b
+source_digest: "sha256:d2245d9be8d0f1e68105445b01ba3ac36f1518851bc8e6f40a092161351e45ec"
 derived_from: ["[[system-architecture]]"]
-last_updated: 2026-12-13
+last_updated: 2026-12-14
 tags: [module, hooks, guard, codex, copilot]
 status: active
 ---
@@ -57,8 +55,8 @@ root 啟動時才回退目前目錄。Windows wrapper 以 `Get-Location` 與 `Jo
   的 write payload fail closed，PostToolUse 對無效 payload 安全 no-op。
 - `common.audit_path_is_safe()` 讓 SessionStart/PostToolUse audit writers 拒絕 repo
   外、symlink 與 Windows reparse-point 路徑，再嘗試 fallback audit location。
-- Framework guard 的 approved root release files 與 release readiness 保持一致，包含
-  `LICENSE.txt`，避免合法授權檔名被 framework mode 誤阻擋。
+- 框架維護模式允許編輯根目錄的 `codebase-wiki.toml` 掃描設定及核准的發行檔案，例如 `LICENSE.txt`。
+  目標專案的預設 `wiki-only` 模式仍只允許 Wiki 寫入。
 - SessionStart 對 Wiki page 與 log 先做 regular-tree/path safety 檢查，並對 unsafe 或
   非 UTF-8 檔案安全跳過，維持 bounded context 而不讀取外部內容或拋出 traceback。
 - `wiki-write-guard.py` 對 coexist 只允許 repository-relative targets。
@@ -91,7 +89,6 @@ root 啟動時才回退目前目錄。Windows wrapper 以 `Get-Location` 與 `Jo
 
 - [[installer-and-upgrade]]
 - [[framework-introduction]]
-- [[system-analysis]]
 
 ## 0.6.3 Windows 路徑與 writer
 

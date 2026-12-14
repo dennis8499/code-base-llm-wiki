@@ -68,7 +68,7 @@ def add_release_package_surfaces(root: Path) -> None:
     )
     for filename in (
         "bounded_process.py", "install_state.py", "transaction_io.py", "wiki_transaction.py",
-        "frontmatter.py", "rebuild-index.py",
+        "frontmatter.py", "wiki_links.py", "rebuild-index.py",
     ):
         shutil.copyfile(
             REPO_ROOT / ".agents/skills/codebase-wiki/scripts" / filename,
@@ -300,7 +300,7 @@ class ReleaseTests(unittest.TestCase):
                 },
             )
             self.assertEqual(manifest["schema_version"], 2)
-            self.assertEqual(manifest["installer_contract_version"], 8)
+            self.assertEqual(manifest["installer_contract_version"], 9)
             self.assertEqual(manifest["release_url"], "https://github.com/owner/example/releases/tag/v0.2.0")
             self.assertEqual(
                 manifest["bundled_tools"],

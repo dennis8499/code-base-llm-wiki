@@ -48,7 +48,6 @@ REQUIRED_FRONTMATTER = {
     "last_updated",
     "tags",
     "status",
-    "notebooklm_role",
 }
 FINDING_HEADING = re.compile(
     r"(?m)^###\s+((?:BUG|RISK|BIZ)-[0-9]+)\s+[—-]\s+"
@@ -839,8 +838,6 @@ def validate_report(report_path: Path, repo_root: Path) -> list[str]:
         errors.append("missing required frontmatter: " + ", ".join(missing))
     if frontmatter.get("type") != "synthesis":
         errors.append("type must be synthesis")
-    if frontmatter.get("notebooklm_role") != "exclude":
-        errors.append("notebooklm_role must be exclude")
     if not isinstance(frontmatter.get("title"), str) or not frontmatter["title"].strip():
         errors.append("title must be a non-empty string")
     if not isinstance(frontmatter.get("summary"), str) or not frontmatter["summary"].strip():

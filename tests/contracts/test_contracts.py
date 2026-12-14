@@ -20,14 +20,14 @@ class ContractTests(unittest.TestCase):
         self.assertNotIn("$output-style", skill)
         self.assertNotIn("output-style/SKILL.md", skill)
 
-    def test_capability_manifest_declares_installer_contract_v8(self) -> None:
+    def test_capability_manifest_declares_installer_contract_v9(self) -> None:
         manifest = json.loads(
             (REPO_ROOT / ".agents" / "skills" / "codebase-wiki" / "capabilities.json").read_text(
                 encoding="utf-8"
             )
         )
 
-        self.assertEqual(manifest["contract_version"], 8)
+        self.assertEqual(manifest["contract_version"], 9)
         self.assertEqual(manifest["guard_modes"]["default"], "wiki-only")
         self.assertEqual(manifest["guard_modes"]["installed"], ["wiki-only", "coexist"])
         self.assertEqual(manifest["surfaces"], ["copilot", "codex"])
@@ -36,20 +36,11 @@ class ContractTests(unittest.TestCase):
         self.assertEqual(manifest["intents"]["query"]["authorization_policy"], "read_only")
         self.assertNotIn("guide", manifest["intents"])
         self.assertNotIn("delegation", manifest["intents"])
-        self.assertEqual(
-            manifest["intents"]["notebooklm_export"]["authorization_policy"],
-            "preview_then_confirm",
-        )
-        self.assertEqual(
-            manifest["intents"]["notebooklm_export"]["confirmation_stages"],
-            ["discovery_plan"],
-        )
-        self.assertEqual(
-            manifest["intents"]["notebooklm_export"]["audience"],
-            "business-and-system-analyst",
-        )
-        self.assertEqual(len(manifest["intents"]), 15)
-        self.assertEqual(len(manifest["intent_groups"]), 15)
+        self.assertEqual(set(manifest["intents"]), {
+            "install", "ingest", "query", "lint", "functional_exploration",
+            "code_audit", "archaeology", "adr", "synthesis", "visualize",
+        })
+        self.assertEqual(len(manifest["intent_groups"]), 10)
         self.assertEqual(manifest["intents"]["visualize"]["authorization_policy"], "explicit_request")
         self.assertEqual(manifest["intents"]["visualize"]["publish_gates"], ["validate", "deliver", "check", "browser-check"])
         grouped = [
@@ -62,9 +53,6 @@ class ContractTests(unittest.TestCase):
         for operation in (
             "adr",
             "synthesis",
-            "business_analysis",
-            "system_analysis",
-            "system_design",
             "code_audit",
         ):
             self.assertTrue(manifest["intents"][operation]["writes_by_default"])
@@ -98,14 +86,14 @@ class ContractTests(unittest.TestCase):
             "9b90e4446e2cbf05e1da086547501e35d7b32f0f6d5f687548cf270b07fbd9d7",
         )
 
-    def test_current_public_docs_declare_installer_contract_v8(self) -> None:
+    def test_current_public_docs_declare_installer_contract_v9(self) -> None:
         expected_claims = {
             "README.md": "[capabilities.json](.agents/skills/codebase-wiki/capabilities.json)",
-            "docs/operations/releases/README.md": "`contract_version: 8` 則是獨立的",
+            "docs/operations/releases/README.md": "`contract_version: 9` 則是獨立的",
             "wiki/guides/release-and-update.md": (
-                "`contract_version: 8` 是 installer/capability contract"
+                "`contract_version: 9` 是 installer/capability contract"
             ),
-            "wiki/modules/installer-and-upgrade.md": "JSON contract version 為 8",
+            "wiki/modules/installer-and-upgrade.md": "JSON contract version 為 9",
         }
 
         for relative, expected in expected_claims.items():
@@ -126,7 +114,6 @@ class ContractTests(unittest.TestCase):
             ),
             "docs/product/workflows/README.md": (
                 "Query 不使用 tgrep",
-                ".notebooklm/sources/query-index.md",
             ),
             "docs/operations/validation/README.md": (
                 "tests/tgrep/test_tgrep_search.py",
@@ -139,213 +126,6 @@ class ContractTests(unittest.TestCase):
             for claim in claims:
                 with self.subTest(path=relative, claim=claim):
                     self.assertIn(claim, content)
-
-    def test_ba_sa_sd_standard_aligned_document_contract(self) -> None:
-        skill_root = REPO_ROOT / ".agents" / "skills" / "codebase-wiki"
-        standards = (skill_root / "references/analysis-document-standards.md").read_text(
-            encoding="utf-8"
-        )
-        for token in (
-            "business-analysis-aligned-v1",
-            "system-analysis-aligned-v1",
-            "system-design-aligned-v1",
-            "ISO/IEC/IEEE 29148:2018",
-            "IIBA Business Analysis Standard v2.0",
-            "ISO/IEC/IEEE 15288:2023",
-            "ISO/IEC 25010:2023",
-            "ISO/IEC/IEEE 42010:2022",
-            "IEEE 1016-2009",
-            "informative",
-            "standard-aligned",
-            "不代表 conformance",
-        ):
-            with self.subTest(resource="standards", token=token):
-                self.assertIn(token, standards)
-
-        documents = {
-            "business-analysis": {
-                "profile": "business-analysis-aligned-v1",
-                "default": "wiki/synthesis/business-analysis.md",
-                "ids": ("cap-*", "fr-*", "bp-*", "br-*", "AC-*"),
-                "mermaid": ("業務流程", "現況／目標"),
-                "role": "notebooklm_role: business",
-                "sections": (
-                    "## 文件控制",
-                    "## 標準對照矩陣",
-                    "## Coverage Map",
-                    "## 業務脈絡、問題與機會",
-                    "## 現況／目標狀態",
-                    "## 利害關係人與 Needs",
-                    "## 能力、需求與驗收",
-                    "## 業務流程與規則",
-                    "## Business Information 與詞彙",
-                    "## 成功指標與驗收方法",
-                    "## 變更影響與 Transition Needs",
-                    "## BA → SA 追溯矩陣",
-                    "## Gap Register",
-                    "## 來源附錄",
-                ),
-            },
-            "system-analysis": {
-                "profile": "system-analysis-aligned-v1",
-                "default": "wiki/synthesis/system-analysis.md",
-                "ids": ("SR-{SCOPE}-NNN", "NFR-{SCOPE}-NNN", "IF-{SCOPE}-NNN"),
-                "mermaid": ("系統脈絡", "主要情境"),
-                "role": "notebooklm_role: traceability",
-                "sections": (
-                    "## 文件控制",
-                    "## 標準對照矩陣",
-                    "## Coverage Map",
-                    "## Stakeholders、Actors 與 Needs",
-                    "## 系統邊界與 Context",
-                    "## Use Cases 與 Operational Scenarios",
-                    "## Functional System Requirements",
-                    "## External Interface Requirements",
-                    "## Quality Requirements",
-                    "## Conceptual Information Model and Flow",
-                    "## Failure and Exceptional Behavior",
-                    "## Verification and Validation Needs",
-                    "## BA → SA 追溯矩陣",
-                    "## Gap Register",
-                    "## 來源附錄",
-                ),
-            },
-            "system-design": {
-                "profile": "system-design-aligned-v1",
-                "default": "wiki/synthesis/system-design.md",
-                "ids": ("DE-{SCOPE}-NNN", "VIEW-{SCOPE}-{SLUG}", "ADR"),
-                "mermaid": ("元件", "runtime", "資料", "部署", "安全"),
-                "role": "notebooklm_role: traceability",
-                "sections": (
-                    "## 文件控制",
-                    "## 標準對照矩陣",
-                    "## Coverage Map",
-                    "## Stakeholders and Concerns",
-                    "## Viewpoint and View Catalog",
-                    "## Architecture and Design Decisions",
-                    "## Component／Static View",
-                    "## Runtime View",
-                    "## Data View",
-                    "## Interface Design",
-                    "## Deployment and Operations View",
-                    "## Security View",
-                    "## Quality Strategy",
-                    "## Cross-view Correspondences and Consistency",
-                    "## SA → SD 追溯矩陣",
-                    "## Risks、Technical Debt 與 Gap Register",
-                    "## 來源附錄",
-                ),
-            },
-        }
-        for name, expected in documents.items():
-            workflow = (skill_root / f"references/{name}-workflow.md").read_text(
-                encoding="utf-8"
-            )
-            template = (skill_root / f"assets/{name}-template.md").read_text(
-                encoding="utf-8"
-            )
-            prompt = (REPO_ROOT / f".github/prompts/{name}-doc.prompt.md").read_text(
-                encoding="utf-8"
-            )
-            combined = "\n".join((workflow, template, prompt))
-            for token in (
-                expected["profile"],
-                expected["default"],
-                "coverage_status",
-                "covered",
-                "partial",
-                "gap",
-                "Gap",
-                "codebase-wiki:managed:start",
-                "codebase-wiki:user-notes:start",
-                "notebooklm:local-only:start",
-                *expected["ids"],
-                *expected["mermaid"],
-            ):
-                with self.subTest(document=name, token=token):
-                    self.assertIn(token, combined)
-            self.assertIn(expected["role"], template)
-            self.assertIn(f"{{kebab-scope}}-{name}.md", workflow)
-            for section in expected["sections"]:
-                with self.subTest(document=name, section=section):
-                    self.assertIn(section, template)
-            for marker in (
-                "codebase-wiki:managed:start",
-                "codebase-wiki:managed:end",
-                "codebase-wiki:user-notes:start",
-                "codebase-wiki:user-notes:end",
-                "notebooklm:local-only:start",
-                "notebooklm:local-only:end",
-            ):
-                with self.subTest(document=name, marker=marker):
-                    self.assertEqual(template.count(marker), 1)
-
-        sa_workflow = (skill_root / "references/system-analysis-workflow.md").read_text(
-            encoding="utf-8"
-        )
-        for token in (
-            "solution-neutral",
-            "不得包含技術選型",
-            "不得包含部署設計",
-            "legacy",
-            "原正文",
-            "user-notes",
-        ):
-            self.assertIn(token, sa_workflow)
-
-        intent_routing = (skill_root / "references/intent-routing.md").read_text(
-            encoding="utf-8"
-        )
-        self.assertIn("](business-analysis-workflow.md)", intent_routing)
-        self.assertIn("Clarify bare `BA`", intent_routing)
-        self.assertIn("NotebookLM", intent_routing)
-        self.assertIn("source pack", intent_routing)
-
-    def test_framework_ba_sa_sd_documents_preserve_layering_and_traceability(self) -> None:
-        synthesis_root = REPO_ROOT / "wiki" / "synthesis"
-        ba = (synthesis_root / "business-analysis.md").read_text(encoding="utf-8")
-        sa = (synthesis_root / "system-analysis.md").read_text(encoding="utf-8")
-        sd = (synthesis_root / "system-design.md").read_text(encoding="utf-8")
-
-        for text, profile, role in (
-            (ba, "business-analysis-aligned-v1", "notebooklm_role: business"),
-            (sa, "system-analysis-aligned-v1", "notebooklm_role: traceability"),
-            (sd, "system-design-aligned-v1", "notebooklm_role: traceability"),
-        ):
-            with self.subTest(profile=profile):
-                self.assertIn(f"standards_profile: {profile}", text)
-                self.assertRegex(text, r"(?m)^coverage_status: (?:covered|partial|gap)$")
-                self.assertIn(role, text)
-                for marker in (
-                    "codebase-wiki:managed:start",
-                    "codebase-wiki:managed:end",
-                    "codebase-wiki:user-notes:start",
-                    "codebase-wiki:user-notes:end",
-                    "notebooklm:local-only:start",
-                    "notebooklm:local-only:end",
-                ):
-                    self.assertEqual(text.count(marker), 1)
-                self.assertIn("gap-analysis-doc-", text)
-
-        for upstream in (
-            "fr-analysis-business-analysis-document",
-            "fr-analysis-system-analysis-document",
-            "fr-analysis-system-design-document",
-        ):
-            self.assertIn(upstream, ba)
-            self.assertIn(upstream, sa)
-        for requirement in ("SR-DOC-001", "NFR-DOC-001", "IF-DOC-001"):
-            self.assertIn(requirement, sa)
-            self.assertIn(requirement, sd)
-        for design_id in ("DE-DOC-001", "VIEW-DOC-COMPONENT"):
-            self.assertIn(design_id, sd)
-
-        sa_managed = sa.split("<!-- codebase-wiki:user-notes:start -->", 1)[0]
-        self.assertNotIn("## 架構與元件", sa_managed)
-        self.assertNotIn("## 設定 / 部署 / 維運", sa_managed)
-        self.assertIn("## Legacy SA snapshot — non-normative", sa)
-        self.assertIn("## Component／Static View", sd)
-        self.assertIn("## Deployment and Operations View", sd)
 
     def test_high_frequency_instruction_budgets(self) -> None:
         budgets = {
@@ -375,13 +155,7 @@ class ContractTests(unittest.TestCase):
             ".agents/skills/codebase-wiki/references/intent-routing.md",
             ".agents/skills/codebase-wiki/references/query-workflow.md",
             ".agents/skills/codebase-wiki/references/synthesis-workflow.md",
-            ".agents/skills/codebase-wiki/references/business-analysis-workflow.md",
-            ".agents/skills/codebase-wiki/references/system-analysis-workflow.md",
-            ".agents/skills/codebase-wiki/references/system-design-workflow.md",
             ".github/prompts/query-wiki.prompt.md",
-            ".github/prompts/business-analysis-doc.prompt.md",
-            ".github/prompts/system-analysis-doc.prompt.md",
-            ".github/prompts/system-design-doc.prompt.md",
             "AGENTS.md",
             "Codex.md",
             "README.md",
@@ -390,9 +164,6 @@ class ContractTests(unittest.TestCase):
             "docs/product/workflows/README.md",
             "wiki/guides/framework-introduction.md",
             "wiki/synthesis/project-function-catalog.md",
-            "wiki/synthesis/business-analysis.md",
-            "wiki/synthesis/system-analysis.md",
-            "wiki/synthesis/system-design.md",
         )
         enablement_tokens = (
             "mssql",
@@ -437,11 +208,7 @@ class ContractTests(unittest.TestCase):
             "lint-checklist.md",
             "adr-workflow.md",
             "synthesis-workflow.md",
-            "business-analysis-workflow.md",
-            "system-analysis-workflow.md",
-            "system-design-workflow.md",
             "code-archaeology-workflow.md",
-            "notebooklm-export-workflow.md",
         ):
             with self.subTest(workflow=filename):
                 text = (reference_root / filename).read_text(encoding="utf-8")
@@ -496,45 +263,16 @@ class ContractTests(unittest.TestCase):
                 text = (skill_root / "references" / name).read_text(encoding="utf-8")
                 self.assertIn("](follow-up-actions.md)", text)
 
-    def test_notebooklm_contract_requires_full_scan_and_preflight(self) -> None:
-        skill_root = REPO_ROOT / ".agents" / "skills" / "codebase-wiki"
-        workflow = (skill_root / "references" / "notebooklm-export-workflow.md").read_text(
-            encoding="utf-8"
-        )
-        prompt = (REPO_ROOT / ".github" / "prompts" / "export-notebooklm.prompt.md").read_text(
-            encoding="utf-8"
-        )
-
-        self.assertIn("--preflight", workflow)
-        self.assertIn("notebooklm_group", workflow)
-        self.assertIn("](../../.agents/skills/codebase-wiki/references/notebooklm-export-workflow.md)", prompt)
-        self.assertIn("full safe project", workflow.lower())
-        self.assertRegex(prompt, r"全專案|整個專案")
-        self.assertIn("codebase-ba-sa-retrieval-v1", workflow)
-        self.assertIn("codebase-ba-sa-v1", workflow)
-        self.assertIn("business_source_paths", workflow)
-        self.assertIn("analysis_include_tests", workflow)
-        self.assertIn("codebase-functional-coverage.md", workflow)
-        self.assertIn("notebooklm-enterprise-ba-sa-mask-v1", workflow)
-        self.assertIn("500 MB", workflow)
-        self.assertIn("discovery_id", workflow)
-        self.assertIn("一次確認", prompt)
-        self.assertNotIn("第二次確認", prompt)
-        self.assertTrue((skill_root / "scripts" / "notebooklm_exporter.py").is_file())
-        for template in (
-            "business-process-template.md",
-            "business-requirement-template.md",
-            "business-rule-template.md",
-            "functional-requirement-catalog-template.md",
-            "business-process-catalog-template.md",
-            "business-rule-catalog-template.md",
-            "business-glossary-template.md",
-            "business-knowledge-gaps-template.md",
-            "codebase-functional-coverage-template.md",
-            "notebooklm-ba-template.md",
-            "notebooklm-sa-template.md",
-        ):
-            self.assertTrue((skill_root / "assets" / template).is_file())
+    def test_release_checklists_describe_snapshot_based_preparation(self) -> None:
+        for name in ("docs/operations/releases/README.md", "wiki/guides/release-and-update.md"):
+            with self.subTest(document=name):
+                text = (REPO_ROOT / name).read_text(encoding="utf-8")
+                command = "tools/prepare_release.py --baseline"
+                self.assertIn(command, text)
+                procedure = text.split(command, 1)[1].split("\n## ", 1)[0]
+                self.assertIn("wiki_ready", procedure)
+                self.assertIn("snapshot_id", procedure)
+                self.assertNotRegex(procedure.lower(), r"coverage (ledger|hash)|discovery[ _-]id|刷新既有 coverage")
 
     def test_validation_and_release_documentation_names_supported_commands(self) -> None:
         validation = (REPO_ROOT / "docs" / "operations" / "validation" / "README.md").read_text(
@@ -570,14 +308,6 @@ class ContractTests(unittest.TestCase):
         ):
             with self.subTest(document="release", token=token):
                 self.assertIn(token, release)
-
-    def test_system_analysis_workflow_preserves_source_schema_boundary(self) -> None:
-        skill = REPO_ROOT / ".agents/skills/codebase-wiki"
-        workflow = (skill / "references/system-analysis-workflow.md").read_text(encoding="utf-8")
-        template = (skill / "assets/system-analysis-template.md").read_text(encoding="utf-8")
-        self.assertIn("in `derived_from`", workflow)
-        self.assertIn("refresh `source_digest` when sources are non-empty", workflow)
-        self.assertIn("sources: []", template)
 
     def test_parity_rejects_crosswired_copilot_and_codex_workflows(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -632,9 +362,9 @@ class ContractTests(unittest.TestCase):
                     self.assertTrue((prompt_root / filename).is_file())
 
         published_names = {
-            "business-analysis-doc", "code-archaeology", "code-audit", "export-notebooklm",
+            "code-archaeology", "code-audit",
             "functional-exploration", "ingest-batch", "ingest-module", "lint-wiki", "new-adr",
-            "query-wiki", "save-synthesis", "system-analysis-doc", "system-design-doc", "verify-ba",
+            "query-wiki", "save-synthesis",
             "visualize-wiki",
         }
         self.assertEqual(mapped_prompts, {f"{name}.prompt.md" for name in published_names})
@@ -679,37 +409,6 @@ class ContractTests(unittest.TestCase):
                 )
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertIn("usage:", result.stdout.lower())
-
-    def test_framework_notebooklm_preflight_is_ready(self) -> None:
-        script = (
-            REPO_ROOT
-            / ".agents/skills/codebase-wiki/scripts/export-notebooklm.py"
-        )
-        result = subprocess.run(
-            [
-                sys.executable,
-                str(script),
-                "--root",
-                str(REPO_ROOT),
-                "--preflight",
-                "--format",
-                "json",
-            ],
-            check=False,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-        )
-        self.assertEqual(result.returncode, 0, result.stderr)
-        payload = json.loads(result.stdout)
-        self.assertTrue(payload["ready_to_export"], payload)
-        self.assertEqual(payload["scan_profile"], "framework")
-        included = {item["path"] for item in payload["inventory"]["included"]}
-        self.assertIn(
-            ".agents/skills/codebase-wiki/scripts/notebooklm_exporter.py", included
-        )
-        self.assertIn(payload["coverage"]["status"], {"complete", "partial"})
-        self.assertIn("uncovered_count", payload["coverage"])
 
     def test_codex_config_has_no_framework_agent_fanout(self) -> None:
         config = tomllib.loads(
@@ -783,11 +482,6 @@ class ContractTests(unittest.TestCase):
         ):
             with self.subTest(relative=relative):
                 self.assertFalse((REPO_ROOT / relative).exists())
-
-        from tests.notebooklm.test_export_notebooklm import load_canonical_exporter
-        exporter = load_canonical_exporter()
-        guide = exporter.InputFile("wiki/guides/example.md", "---\ntype: guide\n---\n", "fixture")
-        self.assertEqual("project-guides", exporter.wiki_page_group(guide))
 
 
 if __name__ == "__main__":

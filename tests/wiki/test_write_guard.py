@@ -437,7 +437,9 @@ class WriteGuardTests(unittest.TestCase):
 
     def test_framework_mode_allows_product_and_schema_paths(self) -> None:
         guard = load_guard()
+        self.assertFalse(guard.is_allowed_path("codebase-wiki.toml", "wiki-only"))
         allowed = (
+            "codebase-wiki.toml",
             "README.md",
             "docs/operations/setup/README.md",
             "samples/task-tracker/README.md",

@@ -8,6 +8,9 @@ Use Python 3.11 or later.
 python .agents/skills/codebase-wiki/scripts/install-framework.py install --target 'C:/path/to/your-repo' --surface codex --format json
 ```
 
+To maintain one business page, ask 「請依取消訂單測試更新業務規則頁，保留 ID 與人工筆記，先預覽」.
+[Ingest](.agents/skills/codebase-wiki/references/ingest-workflow.md) also supports individual process and requirement pages.
+
 ## Copilot prompt equivalents
 
 The first column is the Copilot shortcut. The second gives a natural-language request for Codex and links to its workflow.
@@ -23,11 +26,6 @@ The first column is the Copilot shortcut. The second gives a natural-language re
 | `/code-archaeology` | 「追查結帳流程與 Git 變更」 · [Archaeology](.agents/skills/codebase-wiki/references/code-archaeology-workflow.md) |
 | `/new-adr` | 「保存資料庫選型決策」 · [ADR](.agents/skills/codebase-wiki/references/adr-workflow.md) |
 | `/save-synthesis` | 「把這次分析保存到 Wiki」 · [Synthesis](.agents/skills/codebase-wiki/references/synthesis-workflow.md) |
-| `/verify-ba` | 「驗證這份 Markdown 需求」 · [Requirements verification](.agents/skills/codebase-wiki/references/ba-verification-workflow.md) |
-| `/business-analysis-doc` | 「建立訂單 BA 文件」 · [Business analysis](.agents/skills/codebase-wiki/references/business-analysis-workflow.md) |
-| `/system-analysis-doc` | 「建立訂單 SA 文件」 · [System analysis](.agents/skills/codebase-wiki/references/system-analysis-workflow.md) |
-| `/system-design-doc` | 「建立訂單 SD 文件」 · [System design](.agents/skills/codebase-wiki/references/system-design-workflow.md) |
-| `/export-notebooklm` | 「預覽 NotebookLM 的現況 BA／SA 匯出」 · [NotebookLM export](.agents/skills/codebase-wiki/references/notebooklm-export-workflow.md) |
 | `/visualize-wiki` | 「畫一張建立任務的互動流程圖」 · [Visualization](.agents/skills/codebase-wiki/references/visualization-workflow.md) |
 | `/update-index` | 「重建 Wiki 索引並記錄更新」 · [Wiki transaction](.agents/skills/codebase-wiki/references/resource-safety.md) |
 

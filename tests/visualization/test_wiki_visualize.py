@@ -144,11 +144,12 @@ class WikiVisualizeTests(unittest.TestCase):
             b"browser unavailable",
         )
 
-    def publish(self, prepared: dict) -> dict:
+    def publish(self, prepared: dict, *, runner=None) -> dict:
         args = argparse.Namespace(root=self.root, plan=Path(prepared["plan"]))
         with (
             mock.patch.object(visualize.tempfile, "gettempdir", return_value=str(self.tmp)),
-            mock.patch.object(visualize, "run_bounded", side_effect=self.fake_archify),
+            mock.patch.object(visualize.shutil, "which", return_value="node"),
+            mock.patch.object(visualize, "run_bounded", side_effect=runner or self.fake_archify),
         ):
             return visualize.publish(args)
 
@@ -179,7 +180,9 @@ class WikiVisualizeTests(unittest.TestCase):
         self.assertEqual(set(published["gates"]), {"validate", "deliver", "check", "browser-check"})
         self.assertEqual(published["wiki_files"].count("wiki/log.md"), 1)
         self.assertTrue((self.root / published["artifact"]).is_file())
-        self.assertTrue((self.root / published["companion"]).is_file())
+        companion = self.root / published["companion"]
+        self.assertTrue(companion.is_file())
+        self.assertNotIn("notebooklm_", companion.read_text(encoding="utf-8"))
         self.assertEqual((self.root / "wiki/overview.md").read_bytes(), overview_before)
         self.assertEqual(
             visualize.verify_run(argparse.Namespace(root=self.root, run=published["artifact"].removesuffix("/diagram.html"), bundle=False))["evidence_fresh"],
@@ -211,7 +214,7 @@ class WikiVisualizeTests(unittest.TestCase):
             self.publish(prepared)
         self.assertEqual(visualize.wiki_snapshot(self.root), before)
 
-    def test_failed_browser_validation_leaves_wiki_unchanged(self) -> None:
+    def test_missing_node_leaves_wiki_unchanged(self) -> None:
         prepared = self.prepare()
         workdir = Path(json.loads(Path(prepared["plan"]).read_text(encoding="utf-8"))["workdir"])
         self.addCleanup(shutil.rmtree, workdir)
@@ -220,10 +223,23 @@ class WikiVisualizeTests(unittest.TestCase):
         args = argparse.Namespace(root=self.root, plan=Path(prepared["plan"]))
         with (
             mock.patch.object(visualize.tempfile, "gettempdir", return_value=str(self.tmp)),
-            mock.patch.object(visualize, "run_bounded", side_effect=self.fail_archify),
-            self.assertRaisesRegex(visualize.VisualizeError, "finalize failed at browser-check"),
+            mock.patch.object(visualize.shutil, "which", return_value=None) as which,
+            mock.patch.object(visualize, "run_bounded") as run,
+            self.assertRaisesRegex(visualize.VisualizeError, "Node.js is unavailable"),
         ):
             visualize.publish(args)
+        which.assert_called_once_with("node")
+        run.assert_not_called()
+        self.assertEqual(visualize.wiki_snapshot(self.root), before)
+
+    def test_failed_browser_validation_leaves_wiki_unchanged(self) -> None:
+        prepared = self.prepare()
+        workdir = Path(json.loads(Path(prepared["plan"]).read_text(encoding="utf-8"))["workdir"])
+        self.addCleanup(shutil.rmtree, workdir)
+        self.fill_candidate(prepared)
+        before = visualize.wiki_snapshot(self.root)
+        with self.assertRaisesRegex(visualize.VisualizeError, "finalize failed at browser-check"):
+            self.publish(prepared, runner=self.fail_archify)
         self.assertEqual(visualize.wiki_snapshot(self.root), before)
 
     def test_second_run_preserves_human_notes_and_previous_artifact(self) -> None:

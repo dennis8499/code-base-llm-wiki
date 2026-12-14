@@ -3,7 +3,7 @@ name: codebase-wiki
 description: >-
   Codebase Wiki install, ingest, queries, lint, diagrams, ADRs and synthesis.
   Also use for functional inventory, static code audit, Git archaeology,
-  requirements verification, BA/SA/SD documents and NotebookLM export.
+  and standalone business process, rule and requirement pages.
 ---
 
 # Codebase LLM Wiki

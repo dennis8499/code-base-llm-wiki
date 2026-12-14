@@ -161,6 +161,28 @@ class StaleTests(unittest.TestCase):
                 {"src/service.py", "src/nested/helper.py"},
             )
 
+    def test_legacy_sources_match_dirty_paths_using_repo_relative_names(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            (root / "VERSION").write_text("1.0.1", encoding="utf-8")
+            (root / "docs").mkdir()
+            wiki = root / "wiki"
+            wiki.mkdir()
+            page = wiki / "example.md"
+            page.touch()
+            for dirty, expected, clean in (
+                ("VERSION", ["VERSION", "./VERSION", r".\VERSION", ".", "./"], ["docs/"]),
+                ("docs/removed.md", ["docs", "./docs/", ".\\docs\\", "."], ["VERSION"]),
+                ("wiki/log.md", [], [".", "./", "docs"]),
+            ):
+                with (self.subTest(dirty=dirty),
+                      mock.patch.object(check_stale_module, "git_dirty_paths", return_value={dirty}),
+                      mock.patch.object(check_stale_module, "latest_source_date", return_value=None)):
+                    fields = {page: {"sources": expected + clean, "last_updated": "2026-07-22"}}
+                    result = check_stale(wiki, root, page_frontmatter=fields)
+                    self.assertFalse(result["critical"])
+                    self.assertEqual(expected, [s for row in result["warning"] for s in row["stale"]])
+
     def test_dirty_source_is_reported_as_stale(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

@@ -18,7 +18,7 @@ SCRIPTS = ROOT / ".agents/skills/codebase-wiki/scripts"
 sys.path.insert(0, str(SCRIPTS))
 
 
-def wiki_checks(wiki: Path, root: Path) -> list[dict]:
+def wiki_checks(wiki: Path, root: Path, *, use_git: bool = True) -> list[dict]:
     spec = importlib.util.spec_from_file_location("release_wiki_lint", SCRIPTS / "lint-wiki.py")
     lint = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(lint)
@@ -47,14 +47,14 @@ def wiki_checks(wiki: Path, root: Path) -> list[dict]:
 
     if wiki.is_dir():
         capture("frontmatter", validate_frontmatter, lambda value: 1 if value["errors"] else 0)
-        capture("stale", lambda: stale.check_stale(wiki, root),
+        capture("stale", lambda: stale.check_stale(wiki, root, use_git=use_git),
                 lambda value: 1 if value["critical"] or value["warning"] else 0)
     else:
         rows.extend({"check": name, "exit_code": 1, "error": f"Wiki directory not found: {wiki}", "seconds": 0}
                     for name in ("frontmatter", "stale"))
-    capture("log", lambda: log.validate_log(wiki / "log.md", root), lambda value: 0 if value["ok"] else 2)
+    capture("log", lambda: log.validate_log(wiki / "log.md", root, use_git=use_git), lambda value: 0 if value["ok"] else 2)
     if wiki.is_dir():
-        capture("lint", lambda: lint.lint_wiki(wiki, root,
+        capture("lint", lambda: lint.lint_wiki(wiki, root, use_git=use_git,
                 precomputed=components if all(name in components for name in ("frontmatter", "stale", "log")) else None),
                 lambda value: 2 if value["summary"]["critical"] else 1 if value["summary"]["warning"] else 0)
     else:

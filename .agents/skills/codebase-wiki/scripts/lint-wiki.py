@@ -13,9 +13,9 @@ import sys
 from typing import Any
 
 from frontmatter import configure_utf8_stdio, parse_frontmatter_text, validate_regular_tree
+from wiki_links import WIKILINK_PATTERN, WikiLinks, normalized_target
 
 
-WIKILINK_PATTERN = re.compile(r"\[\[([^\]]+)\]\]")
 SKIP_ORPHAN = {"index.md", "log.md", "overview.md"}
 
 
@@ -27,10 +27,6 @@ def load_script(name: str, filename: str):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
-
-
-def normalized_target(raw: str) -> str:
-    return raw.split("|", 1)[0].split("#", 1)[0].strip().replace("\\", "/")
 
 
 def wikilinks(text: str) -> list[str]:
@@ -56,6 +52,35 @@ def finding(
     if details:
         result["details"] = details
     return result
+
+
+def process_link_findings(
+    wiki_dir: Path, frontmatters: dict[Path, dict[str, Any]], pages: WikiLinks,
+) -> list[dict[str, Any]]:
+    """Check the meaning of applies_to without restricting ordinary historical links."""
+    findings = []
+    for path, fields in frontmatters.items():
+        if fields.get("type") not in ("business-rule", "business-requirement") or fields.get("status") == "retired":
+            continue
+        links = fields.get("applies_to")
+        if not isinstance(links, list):
+            continue  # Frontmatter validation handles missing or malformed fields.
+        for link in links:
+            match = WIKILINK_PATTERN.fullmatch(link) if isinstance(link, str) else None
+            if not match:
+                continue
+            target = normalized_target(match.group(1))
+            matches = pages.matches(target)
+            if target and len(matches) != 1:
+                continue  # The general link checks report missing and ambiguous targets.
+            process = frontmatters[matches[0]] if matches else {}
+            if process.get("type") != "business-process" or process.get("status") == "retired":
+                findings.append(finding(
+                    "critical", "invalid_process_link",
+                    f"applies_to must reference a non-retired business process: {link}",
+                    path.relative_to(wiki_dir).as_posix(), {"link": link},
+                ))
+    return findings
 
 
 def lint_wiki(
@@ -151,10 +176,8 @@ def lint_wiki(
     for message in log_result["warnings"]:
         findings.append(finding("info", "log_legacy", message, "log.md"))
 
-    stems: dict[str, list[Path]] = {}
-    for path in pages:
-        stems.setdefault(path.stem, []).append(path)
-    for stem, matches in stems.items():
+    links = WikiLinks(wiki_dir, pages)
+    for stem, matches in links.by_stem.items():
         if len(matches) > 1:
             findings.append(
                 finding(
@@ -164,16 +187,17 @@ def lint_wiki(
                 )
             )
 
-    inbound: Counter[str] = Counter()
-    index_targets: set[str] = set()
+    findings.extend(process_link_findings(wiki_dir, frontmatters, links))
+    inbound: Counter[Path] = Counter()
+    index_targets: set[Path] = set()
     for path in pages:
         text = texts[path]
         for raw in wikilinks(text):
             target = normalized_target(raw)
             if not target:
                 continue
-            stem = Path(target).stem
-            if stem not in stems:
+            matches = links.matches(target)
+            if not matches:
                 findings.append(
                     finding(
                         "critical",
@@ -183,13 +207,16 @@ def lint_wiki(
                     )
                 )
                 continue
-            if path.name not in {"index.md", "log.md"} and path.stem != stem:
-                inbound[stem] += 1
+            if len(matches) != 1:
+                continue  # Already reported as ambiguous.
+            linked = matches[0]
+            if path.name not in {"index.md", "log.md"} and path != linked:
+                inbound[linked] += 1
             if path.name == "index.md":
-                index_targets.add(stem)
+                index_targets.add(linked)
 
     for path in pages:
-        if path.name not in SKIP_ORPHAN and inbound[path.stem] == 0:
+        if path.name not in SKIP_ORPHAN and inbound[path] == 0:
             findings.append(
                 finding(
                     "warning",
@@ -198,7 +225,7 @@ def lint_wiki(
                     path.relative_to(wiki_dir).as_posix(),
                 )
             )
-        if path.name not in {"index.md", "log.md"} and path.stem not in index_targets:
+        if path.name not in {"index.md", "log.md"} and path not in index_targets:
             findings.append(
                 finding(
                     "critical",

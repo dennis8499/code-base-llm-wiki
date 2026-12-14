@@ -15,7 +15,7 @@ import re
 import subprocess
 from offline_git import ProcessLimitError, run_git
 import sys
-from typing import Any
+from typing import Any, Iterator
 
 from frontmatter import configure_utf8_stdio, parse_frontmatter_text, validate_regular_tree
 
@@ -45,7 +45,7 @@ DIGEST_EXCLUDED_PARTS = {
 }
 
 
-def digest_excluded(relative: pathlib.Path) -> bool:
+def digest_excluded(relative: pathlib.PurePath) -> bool:
     return bool(set(relative.parts) & DIGEST_EXCLUDED_PARTS)
 
 
@@ -191,7 +191,7 @@ class SourceCache:
 
     @staticmethod
     def key(source: str) -> str:
-        return source.replace("\\", "/").rstrip("/")
+        return pathlib.PurePosixPath(source.replace("\\", "/")).as_posix()
 
     def latest_date(self, source: str) -> _datetime.date | None:
         key = self.key(source)
@@ -203,13 +203,20 @@ class SourceCache:
         key = self.key(source)
         if key not in self.files:
             paths = _source_files(self.repo_root, key, use_git=self.use_git)
-            # Export checks the same text scope for file and directory references.
+            # Apply the same text scope to file and directory references.
             # Standalone Wiki checks retain their full source digest.
             if self.excluded_suffixes:
                 paths = [p for p in paths if p.suffix.lower() not in self.excluded_suffixes
                          and p.resolve().suffix.lower() not in self.excluded_suffixes]
             self.files[key] = paths
         return self.files[key]
+
+    def source_members(self, sources: list[str]) -> Iterator[tuple[str, pathlib.Path]]:
+        """Yield the same repository-relative names for digest and release checks."""
+        root = self.repo_root.resolve()
+        for source in sources:
+            for path in self.source_files(source):
+                yield path.resolve().relative_to(root).as_posix(), path
 
     def file_digest(self, path: pathlib.Path) -> str:
         key = path.resolve()
@@ -225,11 +232,7 @@ def compute_source_digest(
     """Return the stable aggregate digest for existing raw source files."""
 
     cache = cache if cache is not None else SourceCache(repo_root, use_git)
-    records: dict[str, str] = {}
-    for source in sources:
-        for path in cache.source_files(source):
-            relative = path.resolve().relative_to(repo_root.resolve()).as_posix()
-            records[relative] = cache.file_digest(path)
+    records = {name: cache.file_digest(path) for name, path in cache.source_members(sources)}
     aggregate = hashlib.sha256()
     for relative, digest in sorted(records.items()):
         aggregate.update(relative.encode("utf-8"))
@@ -297,24 +300,23 @@ def check_stale(
                 continue
             src_path = _source_path(repo_root, src)
             try:
-                src_path.resolve(strict=False).relative_to(repo_root.resolve())
+                normalized = src_path.resolve(strict=False).relative_to(repo_root.resolve()).as_posix()
             except ValueError:
                 invalid.append(src)
                 continue
-            # 檢查檔案或目錄是否存在
-            if src_path.exists() or src_path.is_dir():
-                existing.append(src)
-            else:
-                # 若路徑以 / 結尾，也嘗試不帶 / 的目錄
-                if src_path.exists():
-                    existing.append(src)
-                else:
-                    missing.append(src)
-                    continue
-            normalized = src.rstrip("/").replace("\\", "/")
+            if not src_path.exists():
+                missing.append(src)
+                continue
+            existing.append(src)
+            # Match deleted children too, even though they have no current file digest.
             dirty = not page_is_dirty and (
-                normalized in dirty_paths
-                or any(item.startswith(normalized + "/") for item in dirty_paths)
+                normalized in dirty_paths or (
+                    src_path.is_dir() and any(
+                        (normalized == "." or item.startswith(normalized + "/"))
+                        and not digest_excluded(pathlib.PurePosixPath(item))
+                        for item in dirty_paths
+                    )
+                )
             )
             changed_after_page = bool(
                 use_git

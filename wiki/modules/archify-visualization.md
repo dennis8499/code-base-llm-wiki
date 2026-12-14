@@ -2,17 +2,17 @@
 title: "Archify 互動視覺化"
 type: module
 summary: "以固定版本 Archify 產生可編輯 JSON、來源對照與可驗證的 Wiki HTML 圖表。"
-notebooklm_group: architecture
-notebooklm_role: traceability
 sources:
   - ".agents/skills/codebase-wiki/capabilities.json"
   - ".agents/skills/codebase-wiki/scripts/wiki-visualize.py"
   - ".agents/skills/codebase-wiki/references/visualization-workflow.md"
   - ".agents/skills/codebase-wiki/vendor/archify-manifest.json"
   - ".agents/skills/codebase-wiki/scripts/install-framework.py"
-source_digest: "sha256:bc422e4b23de5585d35cc90b486bc1b1705edae871918622dcb0ec9efec67808"
+  - "tests/visualization/test_wiki_visualize.py"
+  - "tests/visualization/test_archify_acceptance.py"
+source_digest: "sha256:241ec4e6499d255bcba95763ba9e374b99e13fc46d8555c25bdc65e940e9c7f2"
 derived_from: ["[[system-architecture]]", "[[installer-and-upgrade]]", "[[platform-adapters-and-release]]"]
-last_updated: 2026-12-13
+last_updated: 2026-12-14
 tags: [module, visualization, archify, provenance]
 status: active
 ---
@@ -41,7 +41,10 @@ Timeline 的日期和 Waterfall 的耗時必須有來源依據；只有使用者
 
 成功產物放在不可覆寫的 `wiki/visualizations/<slug>/<run-uuid>/`，包含候選 JSON、HTML、manifest、證據映射及原始 receipts。Archify 原生 receipts 保留原執行的絕對暫存路徑；`codebase-wiki-visualization/v1` manifest 記錄版本、輸入／產物雜湊、證據快照及四個驗證結果，讓 `verify` 能檢查搬入 Wiki 後的檔案。
 
-穩定入口為 `wiki/synthesis/diagram-<slug>.md`，保留歷次 UUID 產物與人工 notes，列出來源、Gap 和驗證狀態，並標記 `notebooklm_role: exclude`。產物、伴隨頁、`wiki/index.md` 及單筆 `synthesis` 日誌透過既有 writer/CAS 一次提交；不自動清除舊版本。
+穩定入口為 `wiki/synthesis/diagram-<slug>.md`，保留歷次 UUID 產物與人工 notes，列出來源、Gap 和驗證狀態。產物、伴隨頁、`wiki/index.md` 及單筆 `synthesis` 日誌透過既有 writer/CAS 一次提交；不自動清除舊版本。
+
+預設單元測試模擬 Node.js 查找和 Archify 執行，亦檢查缺少執行檔時 Wiki 是否保持原樣。
+設定 `CODEBASE_WIKI_ARCHIFY_ACCEPTANCE=1` 才會執行需要 Node.js 和瀏覽器的十種圖表驗收。
 
 ## 平台狀態
 

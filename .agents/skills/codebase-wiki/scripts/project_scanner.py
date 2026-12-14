@@ -1,4 +1,4 @@
-"""Shared, read-only project inventory used by Audit and NotebookLM export.
+"""Shared, read-only project inventory for Ingest, functional exploration and Audit.
 
 The scanner deliberately knows nothing about Wiki prose.  It inventories the
 explicit project root first, records every safe text file (including ignored,
@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from collections import Counter
 import codecs
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 import fnmatch
 import hashlib
 import json
@@ -164,7 +164,6 @@ TRANSACTION_MARKERS = (
     ".codebase-wiki-install-transaction.",
     ".notebooklm-transaction.",
 )
-WIKI_LINK = re.compile(r"\[\[([^\]]+)\]\]")
 ENTRYPOINT_PATTERNS: tuple[tuple[str, str, re.Pattern[str]], ...] = (
     ("route", "route registration", re.compile(r"@(?:app|api|router|blueprint)\.(?:route|get|post|put|patch|delete|options)\b|\b(?:GET|POST|PUT|PATCH|DELETE)\s+/")),
     ("cli", "command registration", re.compile(r"(?:argparse|click|typer|cobra|commander|yargs|\.command\s*\()")),
@@ -181,7 +180,7 @@ class ScanError(ValueError):
 
 @dataclass(frozen=True)
 class ScanSettings:
-    """Validated settings shared by the standalone scanner and exporter."""
+    """Validated settings for the shared inventory."""
 
     scan_profile: str
     output_directory: str
@@ -190,6 +189,9 @@ class ScanSettings:
     exclude_paths: tuple[str, ...]
     scan_max_file_bytes: int = DEFAULT_SCAN_MAX_FILE_BYTES
     scan_max_total_bytes: int = DEFAULT_SCAN_MAX_TOTAL_BYTES
+
+
+SCAN_SETTING_KEYS = frozenset(field.name for field in fields(ScanSettings))
 
 
 def sha256_bytes(data: bytes) -> str:
@@ -293,8 +295,30 @@ def _validate_config_path(value: Any, root: Path, field: str) -> str:
     return candidate.as_posix().rstrip("/") or "."
 
 
+def _validate_scan_key_locations(config: Path, raw: dict[str, Any], scanner: dict[str, Any]) -> None:
+    """Reject misplaced settings even when a valid [scanner] table also exists."""
+    pending: list[tuple[str, Any]] = [("", raw)]
+    while pending:
+        prefix, table = pending.pop()
+        if isinstance(table, list):
+            pending.extend((f"{prefix}[{i}]", item) for i, item in enumerate(table)
+                           if isinstance(item, (dict, list)))
+            continue
+        for name, value in table.items():
+            key = f"{prefix}.{name}" if prefix else name
+            if name in SCAN_SETTING_KEYS and table is not scanner:
+                raise ScanError(f"{config}: misplaced setting {key}. Put {name} under [scanner].")
+            if isinstance(value, (dict, list)):
+                pending.append((key, value))
+
+
 def _read_scan_config(root: Path) -> dict[str, Any]:
-    config = root / "notebooklm.toml"
+    config = root / "codebase-wiki.toml"
+    section = "scanner"
+    # Keep pre-v9 scope, exclusions and budgets until the owner migrates.
+    if not os.path.lexists(config):
+        config = root / "notebooklm.toml"
+        section = "notebooklm"
     if _is_reparse_point(config):
         raise ScanError(f"config file must not be a symlink or reparse point: {config}")
     if not config.exists():
@@ -306,11 +330,13 @@ def _read_scan_config(root: Path) -> dict[str, Any]:
             raw = tomllib.load(handle)
     except (OSError, UnicodeError, tomllib.TOMLDecodeError) as exc:
         raise ScanError(f"unable to read config: {config}: {exc}") from exc
-    nested = raw.get("notebooklm")
-    if nested is None:
+    if section == "notebooklm" and section not in raw:
         return raw
+    nested = raw.get(section, {})
     if not isinstance(nested, dict):
-        raise ScanError("[notebooklm] must be a TOML table")
+        raise ScanError(f"[{section}] must be a TOML table")
+    if section == "scanner":
+        _validate_scan_key_locations(config, raw, nested)
     return nested
 
 
@@ -349,11 +375,6 @@ def parse_scan_settings(
             raise ScanError(f"{field} must be an array of strings")
         return tuple(_validate_config_path(item, root, field) for item in raw)
 
-    # Validate exporter-owned path arrays here as well, so the standalone
-    # scanner never accepts a malformed configuration that the exporter would
-    # later reject.
-    path_tuple("extra_paths")
-
     def positive_budget(field: str, default: int) -> int:
         value = values.get(field, default)
         if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
@@ -372,7 +393,7 @@ def parse_scan_settings(
 
 
 def load_scan_settings(root: Path, profile: str | None = None) -> ScanSettings:
-    """Load and validate the scanner-owned settings from notebooklm.toml."""
+    """Load and validate scan settings from the repository root."""
 
     root = Path(root).absolute()
     return parse_scan_settings(root, _read_scan_config(root), profile_override=profile)
@@ -384,7 +405,7 @@ def exclusion_reason(relative: str, settings: Any, *, business_override: bool = 
     path = PurePosixPath(relative)
     lower = relative.lower()
     parts = set(PurePosixPath(lower).parts)
-    output = str(_settings_value(settings, "output_directory", ".notebooklm")).lower().replace("\\", "/")
+    output = str(_settings_value(settings, "output_directory", DEFAULT_OUTPUT_DIRECTORY)).lower().replace("\\", "/")
     if _is_transaction_artifact(relative) or path.name.lower().endswith((".notebooklm-transaction.json", ".notebooklm-transaction.lock")):
         return "binary_or_generated"
     if lower == output or lower.startswith(output + "/"):
@@ -602,74 +623,6 @@ def _entrypoint_candidates(relative: str, text: str, category: str) -> list[dict
     return candidates
 
 
-def _coverage_rules(pages: Sequence[Any], root: Path) -> tuple[list[dict[str, Any]], list[str], int]:
-    page = next((item for item in pages if getattr(item, "path", "") == "wiki/synthesis/codebase-functional-coverage.md"), None)
-    if page is None:
-        return [], ["missing coverage ledger: wiki/synthesis/codebase-functional-coverage.md"], 1
-    text = str(getattr(page, "text", ""))
-    version_match = re.search(r"(?m)^coverage_schema_version:\s*(\d+)\s*$", text)
-    version = int(version_match.group(1)) if version_match else 1
-    rules: list[dict[str, Any]] = []
-    issues: list[str] = []
-    seen_paths: set[str] = set()
-    for raw_line in text.splitlines():
-        line = raw_line.strip()
-        if not line.startswith("|") or "---" in line:
-            continue
-        cells = [cell.strip() for cell in line.strip("|").split("|")]
-        if len(cells) < 3 or not cells[0].startswith("`") or not cells[0].endswith("`"):
-            continue
-        raw_path = cells[0][1:-1].strip().replace("\\", "/")
-        prefix = raw_path.endswith("/")
-        path = raw_path.rstrip("/")
-        if path in seen_paths:
-            issues.append(f"duplicate coverage disposition row: {raw_path}")
-        seen_paths.add(path)
-        # Schema v1 rows contain path/disposition/requirements.  Schema v2
-        # rows additionally bind the row to the file hash, scanner category,
-        # capability/process association and a human-readable reason.
-        if len(cells) >= 7:
-            hash_value, category, disposition, requirement_cell, association, reason = cells[1:7]
-        else:
-            hash_value, category, disposition, requirement_cell, association, reason = "", "", cells[1], cells[2], "", ""
-        hash_value = hash_value.strip().strip("`")
-        if disposition not in {"functional-evidence", "supporting-technical", "no-observable-behavior", "analysis-gap"}:
-            issues.append(f"invalid coverage disposition for {raw_path}: {disposition}")
-            continue
-        requirements = sorted(WIKI_LINK.findall(requirement_cell))
-        if disposition in {"functional-evidence", "supporting-technical"} and not requirements:
-            issues.append(f"coverage disposition {disposition} requires a requirement link: {raw_path}")
-        if version >= 2 and not prefix:
-            if not re.fullmatch(r"(?:sha256:)?[0-9a-f]{64}", hash_value, re.IGNORECASE):
-                issues.append(f"v2 coverage row requires a sha256 hash: {raw_path}")
-            if not category:
-                issues.append(f"v2 coverage row requires a scanner category: {raw_path}")
-            if not association:
-                issues.append(f"v2 coverage row requires a function/process association: {raw_path}")
-            if not reason:
-                issues.append(f"v2 coverage row requires a disposition reason: {raw_path}")
-        rules.append({
-            "path": path,
-            "prefix": prefix,
-            "disposition": disposition,
-            "requirements": requirements,
-            "hash": hash_value.lower().removeprefix("sha256:"),
-            "category": category,
-            "association": association,
-            "reason": reason,
-        })
-    if not rules:
-        issues.append("coverage ledger contains no disposition rows")
-    return sorted(rules, key=lambda item: (-len(item["path"]), item["path"])), issues, version
-
-
-def _coverage_match(relative: str, rules: Sequence[dict[str, Any]]) -> dict[str, Any] | None:
-    for rule in rules:
-        if relative == rule["path"] or (rule["prefix"] and relative.startswith(rule["path"] + "/")):
-            return rule
-    return None
-
-
 @dataclass
 class SourceReadBudget:
     """One scan's content I/O allowance, including failed source reads."""
@@ -743,7 +696,7 @@ def read_source(path: Path, max_bytes: int, *, budget: SourceReadBudget | None =
     return "".join(chunks), digest.hexdigest(), size
 
 
-def scan_project(root: Path, settings: Any, pages: Sequence[Any] | None = None, *,
+def scan_project(root: Path, settings: ScanSettings, *,
                  source_texts: dict[str, str] | None = None) -> dict[str, Any]:
     root = Path(root).absolute()
     if not root.exists() or not root.is_dir():
@@ -865,63 +818,7 @@ def scan_project(root: Path, settings: Any, pages: Sequence[Any] | None = None, 
         if counts[key] > 1:
             item["entrypoint_id"] = f"{key}-{sha256_bytes(item['path'].encode('utf-8'))}"
 
-    # None means inventory only. An explicit empty page set is a genuine
-    # attempt to evaluate coverage and must still report a missing ledger.
-    rules, ledger_issues, coverage_schema_version = (
-        _coverage_rules(pages, root) if pages is not None else ([], [], 0)
-    )
-    exact_rules = {rule["path"]: rule for rule in reversed(rules) if not rule["prefix"]}
-    prefix_rules = [rule for rule in rules if rule["prefix"]]
-    dispositions: list[dict[str, Any]] = []
-    uncovered: list[str] = []
-    legacy_prefix_paths: list[str] = []
-    for item in (included if pages is not None else ()):
-        rule = (exact_rules.get(item["path"]) or _coverage_match(item["path"], prefix_rules)
-                if coverage_schema_version >= 2 else _coverage_match(item["path"], rules))
-        if rule is None:
-            uncovered.append(item["path"])
-            continue
-        if rule["prefix"]:
-            legacy_prefix_paths.append(item["path"])
-            if coverage_schema_version >= 2:
-                ledger_issues.append(f"directory prefix is not a v2 file disposition: {item['path']}")
-        elif coverage_schema_version >= 2:
-            if rule.get("hash") and rule["hash"] != item["sha256"]:
-                ledger_issues.append(f"coverage ledger hash mismatch: {item['path']}")
-            if rule.get("category") and rule["category"] != item["category"]:
-                ledger_issues.append(f"coverage ledger category mismatch: {item['path']}")
-        dispositions.append({
-            "path": item["path"],
-            "disposition": rule["disposition"],
-            "requirements": rule["requirements"],
-            "hash": rule.get("hash", ""),
-            "category": rule.get("category", ""),
-            "association": rule.get("association", ""),
-            "reason": rule.get("reason", ""),
-            "match": "prefix" if rule["prefix"] else "exact",
-        })
-    included_paths = {item["path"] for item in included}
-    if coverage_schema_version >= 2:
-        for rule in rules:
-            if rule["prefix"]:
-                ledger_issues.append(f"directory prefix is not a v2 file disposition: {rule['path']}/")
-            elif rule["path"] not in included_paths:
-                ledger_issues.append(f"coverage disposition is not in current inventory: {rule['path']}")
-    if coverage_schema_version >= 2:
-        # A v2 ledger must account for every file with an exact row.  A prefix
-        # match remains visible for migration diagnostics but does not count.
-        uncovered.extend(legacy_prefix_paths)
-        dispositions = [item for item in dispositions if item["match"] == "exact"]
-    dispositions.sort(key=lambda item: item["path"])
-    ledger_issues = sorted(set(ledger_issues))
-
-    # Generated/cache directories can appear as imports and tests create
-    # ``__pycache__`` between preview and apply.  They are still reported in
-    # ``skipped``/``excluded_roots`` for auditability, but must not change the
-    # source snapshot identity or make an otherwise identical preflight stale.
-    # Wiki and export/cache trees are outside the raw source snapshot.  Their
-    # bounded metadata must not make a report or preflight stale when managed
-    # knowledge/output files are added or regenerated.
+    # Generated files and Wiki edits must not invalidate the source snapshot.
     snapshot_volatile_reasons = {
         "binary_or_generated",
         "export_output",
@@ -976,21 +873,11 @@ def scan_project(root: Path, settings: Any, pages: Sequence[Any] | None = None, 
         ),
         "excluded_by_reason": dict(sorted(Counter(item["reason"] for item in excluded).items())),
         "excluded_roots_by_reason": dict(sorted(Counter(item["reason"] for item in excluded_roots).items())),
-        "declared_source_paths": [],
-        "coverage_dispositions": dispositions,
-        "coverage_disposition_counts": dict(sorted(Counter(item["disposition"] for item in dispositions).items())),
-        "coverage_ledger_issues": ledger_issues,
-        "coverage_evaluated": pages is not None,
-        "coverage_schema_version": coverage_schema_version if pages is not None else None,
-        "legacy_prefix_paths": sorted(set(legacy_prefix_paths)),
-        "analysis_gap_paths": [item["path"] for item in dispositions if item["disposition"] == "analysis-gap"],
-        "uncovered_paths": sorted(set(uncovered)),
-        "wiki_status_counts": {},
-        "required_documents": {},
+        "coverage_evaluated": False,
     }
 
 
-def cli_settings(root: Path, profile: str) -> Any:
+def cli_settings(root: Path, profile: str | None) -> ScanSettings:
     """Build the small settings object needed by the standalone CLI."""
     return load_scan_settings(root, profile)
 
@@ -999,7 +886,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     import argparse
     parser = argparse.ArgumentParser(description="Inventory a project root without executing project code.")
     parser.add_argument("--root", type=Path, required=True)
-    parser.add_argument("--profile", choices=("target", "framework"), default="target")
+    parser.add_argument("--profile", choices=("target", "framework"))
     parser.add_argument("--format", choices=("json", "text"), default="json")
     args = parser.parse_args(argv)
     try:

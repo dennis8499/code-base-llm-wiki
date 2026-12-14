@@ -12,8 +12,6 @@ source_digest: "sha256:{64-lowercase-hex}"
 last_updated: YYYY-MM-DD
 tags: [synthesis, code-audit, static-review, git-history]
 status: active
-notebooklm_group: local-governance
-notebooklm_role: exclude
 ---
 
 # Codebase 健檢：{Scope}

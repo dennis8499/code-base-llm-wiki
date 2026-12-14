@@ -3,6 +3,7 @@ title: Codebase LLM Wiki — 使用指南
 type: guide
 summary: 從安裝、Wiki-first 操作、source-first Codebase 健檢，到驗證及升級的框架使用路線
 sources:
+  - .agents/skills/codebase-wiki/references/ingest-workflow.md
   - "README.md"
   - "VERSION"
   - "LICENSE"
@@ -25,31 +26,27 @@ sources:
   - ".agents/skills/codebase-wiki/vendor/archify-manifest.json"
   - "tests/visualization/test_archify_acceptance.py"
   - ".agents/skills/codebase-wiki/bin/windows-x64/LICENSE.txt"
-source_digest: "sha256:7ea0d781612bd969149c2fe686c9bd4c439478bf6b4ad4db964e8dc59456c26a"
+source_digest: "sha256:df8a63b7bf4a7a9b5561481805d515d06e1b371c60598526e752e7785c606808"
 derived_from: ["[[overview]]", "[[installer-and-upgrade]]", "[[platform-hooks-and-guards]]"]
-last_updated: 2026-12-13
+last_updated: 2026-12-14
 tags: [guide, onboarding, framework, copilot, codex]
 status: active
-notebooklm_group: project-guides
-notebooklm_role: traceability
 ---
 
 # Codebase LLM Wiki — 使用指南
 
-> 本頁是既有 `type: guide` 的 legacy 相容資料，仍可查詢、驗證與匯出；目前不再
-> 提供新的 Guide 建立流程。以下內容提供框架使用者最短的安裝、操作與驗收路線。
-> 架構背景請先閱讀 [[overview]]。
+> 本頁保留既有指南，說明安裝、使用與驗證方式。架構背景請先閱讀 [[overview]]。
 
 ## 適用讀者
 
 - 想把 Codebase LLM Wiki 安裝到既有 Repo 的維護者；
 - 使用 GitHub Copilot 或 OpenAI Codex 維護 codebase 知識的人；
 - 需要驗證雙入口能力、安全邊界或 Wiki 品質的框架貢獻者。
-- 想把本地 Wiki 以可追蹤、可增量更新的方式交付給 NotebookLM Enterprise 使用者的人。
+- 想將程式行為、業務流程、規則與需求連回原始證據的維護者。
 
 ## 前置需求
 
-- Git（版本控制與部分 Wiki freshness/history 功能需要；NotebookLM export 不要求）；
+- Git 供版本控制與 Wiki 歷史查證使用。
 - Python 3.11+；
 - GitHub Copilot Chat 或 OpenAI Codex，依選用入口決定；
 - 對目標 Repo 的讀取權限，以及對框架 schema/Wiki 的必要寫入權限。
@@ -141,13 +138,11 @@ Agent 應先讀 `wiki/index.md` 與少量相關頁面。只有內容不足、sta
 | Codebase audit | 全專案或指定入口的目前 source／設定／定向 Git history 靜態檢查，涵蓋 transaction、邏輯與變更一致性 | BUG、RISK、BIZ 報告、coverage、index、`synthesis` log；只回報模式零寫入 |
 | ADR | 保存架構選擇 | decision + index + `adr` log |
 | Synthesis | 保存跨模組分析 | synthesis + index + log |
-| Business Analysis / BA | 業務問題、現況／目標、能力、流程、規則、成功指標與 change impact | synthesis + index + log |
-| System Analysis / SA | solution-neutral 邊界、needs、SR/NFR/IF 與 verification needs | synthesis + index + log |
-| System Design / SD | concerns/viewpoints、決策、元件、runtime、資料、介面、部署、安全與品質策略 | synthesis + index + log |
-| NotebookLM export | 全量盤點當下 Codebase 並重建每功能現況 BA／SA | `.notebooklm/` documents、upload sources、schema v6、governance；不自動上傳 |
+| 功能盤點 | 從現行程式盤點功能和相依性 | 預設在對話列出覆蓋與缺口 |
+| 視覺化 | 依據 Wiki 製作互動圖表 | 經驗證的圖表、伴隨頁與索引 |
 
 完整提示詞與輸出契約位於 `docs/product/workflows/README.md`。
-目前工作流手冊列出十四類意圖、15 個常用操作情境；其中 Interactive／Batch Ingest 共用一個 intent。
+十類意圖涵蓋安裝與上述工作流。單一路徑和批次 Ingest 共用同一意圖。
 
 ## Codebase 健檢
 
@@ -165,43 +160,12 @@ Agent 應先讀 `wiki/index.md` 與少量相關頁面。只有內容不足、sta
 Synthesis report，並執行 `validate-code-audit.py`；說「只回報」則不寫 Wiki、index 或 log。
 完整契約與驗收樣例見 [[code-audit]]。
 
-## NotebookLM Enterprise export
+## 業務知識頁面
 
-使用 `/export-notebooklm` 或 Codex 自然語言 recipe。每次以 `--root` 為 filesystem
-boundary 掃描安全 UTF-8 repo text（behavioral tests 預設包含）；非文字業務證據列為 gap。
-`business_source_paths` 可精確指定 dev-tooling 下的業務文字，但不能繞過敏感、產物、
-CI/IaC、Wiki/output 等安全排除。
-
-Discovery preflight 取得 inventory、capabilities、BA／SA coverage、文件計畫、DLP、容量與 gaps：
-
-```powershell
-python .agents\skills\codebase-wiki\scripts\export-notebooklm.py `
-  --root . --preflight --format json
-```
-
-使用者檢視完整預覽並確認一次後，全量更新 catalogs、knowledge gaps、coverage ledger，
-並為每個 active `cap-*` 建立互連的繁中 `{cap}-ba.md` 與 `{cap}-sa.md`。BA／SA 使用專用
-current-state profiles、真實 sources 與 `path:line` locators；同步 index 與一筆 log，將
-confirmed discovery ID 寫入 ledger。系統接著自動重跑 readiness，取得最新 ID 後 apply：
-
-```powershell
-python .agents\skills\codebase-wiki\scripts\export-notebooklm.py `
-  --root . --apply --discovery-id <confirmed-discovery-id> `
-  --preflight-id <readiness-id> --output .notebooklm --format json
-```
-
-只手動上傳 `.notebooklm/sources/*.md`。其中包含
-`.notebooklm/sources/query-index.md`、`.notebooklm/sources/project-map.md` 與
-`.notebooklm/sources/shared-business-context.md`。Schema v6 `.notebooklm/manifest.json` 記錄 discovery/readiness、
-BA／SA documents、source mapping、coverage、DLP、migration 與 stable IDs；`.notebooklm/governance.md`
-區分本機檢查與待管理員驗證的雲端控制。Raw evidence 不直接進入 pack；舊 schema v1–v5
-或 retrieval contract 必須在同一本 Notebook full rebuild。預設 pack 使用 450 MB /
-450,000 words safety limits，且不超過 Enterprise 的 300 sources、500 MB /
-500,000 words hard limits；不同 Workspace tier 請在 `notebooklm.toml` 下調。
-
-Exporter 在 analysis copy、documents 與 sources 執行 `notebooklm-enterprise-ba-sa-mask-v1`
-DLP；finding 先遮罩，final payload 有殘留才阻擋 apply，報告只顯示安全 metadata。詳細
-步驟與 BA／SA UAT 見 [[notebooklm-export]]。
+以「依據取消訂單的程式與測試更新業務規則，先提供摘要」為例，Ingest 會先定位適用流程與條件。
+可分別維護 `wiki/processes/`、`wiki/rules/` 與 `wiki/requirements/` 的頁面。規則與需求要連到適用流程，
+需求頁以穩定的 `AC-*` 標示驗收條件。程式已實作的行為和業務已確認的政策分開標記。
+確認寫入後保留 ID 和人工註記，同步索引與日誌。詳見 [[query-follow-ups-and-ingest]]。
 
 ## 6. Guard modes
 
@@ -230,13 +194,10 @@ python .agents\skills\codebase-wiki\scripts\validate-log.py wiki\log.md --repo-r
 python .agents\skills\codebase-wiki\scripts\wiki-stats.py wiki
 python .agents\skills\codebase-wiki\scripts\lint-wiki.py wiki
 python .agents\skills\codebase-wiki\scripts\rebuild-index.py wiki --check
-python .agents\skills\codebase-wiki\scripts\export-notebooklm.py --root . --preflight --format json
-python .agents\skills\codebase-wiki\scripts\export-notebooklm.py --root . --apply --discovery-id DISCOVERY_ID --preflight-id PREFLIGHT_ID --output .notebooklm --format json
+python .agents\skills\codebase-wiki\scripts\scan-project.py --root . --format json
 ```
 
-三個 path-based quality CLI 都接受標準 `--help`；獨立執行時 `check-stale.py` 的
-directory source 在沒有 Git metadata 時會 fallback 到 filesystem scan，NotebookLM
-preflight 則直接使用 filesystem-only Wiki lint mode。
+缺少 Git 資訊時，`check-stale.py` 仍可從檔案系統核對目錄來源。
 
 Frontmatter 或 stale check 失敗時，先修復實際 path/schema 問題；不要以虛構 sources 或刪除 log 歷史規避檢查。
 
@@ -263,8 +224,6 @@ containment 與唯讀行為則由 `tests/tgrep/test_tgrep_search.py` 以 determi
   作候選 locator，搜尋輸出必須由目前 source 直接讀取驗證。
 - **要求 Query 連線即時資料庫**：Query 只讀 Wiki 與 Repo sources；需要目前資料庫狀態時標示 gap，不呼叫資料庫工具或 fallback。
 - **遇到 conflicts 使用覆寫**：Installer 沒有 force；應人工合併。
-- **把既有 Wiki 當成 NotebookLM 掃描邊界**：export 每次都要重掃安全的全專案範圍，才能發現新增、刪除與未被 Wiki 覆蓋的功能。
-- **把 NotebookLM 當成自動同步服務**：本流程只產生本機 pack 與 diff plan，必須由使用者手動更新 NotebookLM。
 - **修正 log 時重寫歷史**：`wiki/log.md` 永遠只能追加。
 
 ## 進一步閱讀
@@ -272,7 +231,7 @@ containment 與唯讀行為則由 `tests/tgrep/test_tgrep_search.py` 以 determi
 - 文件總覽：`docs/README.md`
 - 架構與資料流：`docs/product/architecture/README.md`
 - 安裝、升級與排錯：`docs/operations/setup/README.md`
-- 13 類意圖與 14 個常用操作情境：`docs/product/workflows/README.md`
+- 十類意圖和雙平台用法見 `docs/product/workflows/README.md`。
 - 本機 deterministic checks、tag-triggered release 與手動驗收：`docs/operations/validation/README.md`
 - Codex 獨立手冊：`Codex.md`
 
@@ -282,10 +241,9 @@ containment 與唯讀行為則由 `tests/tgrep/test_tgrep_search.py` 以 determi
 - [[installer-and-upgrade]] — managed blocks、manifest 與 atomic apply
 - [[archify-visualization]] — 十類圖表、來源追溯與單一 Wiki 交易
 - [[platform-hooks-and-guards]] — 三種 guard mode 與跨平台 hook contract
-- [[business-analysis]] — 業務分析與 BA traceability
-- [[system-analysis]] — solution-neutral 系統分析與 verification needs
-- [[system-design]] — 架構與設計 views、決策及品質策略
+- [[functional-exploration]] — 逐檔功能與入口盤點
+- [[archify-visualization]] — 互動圖表與驗證
 
 ## 0.6.3 本機維護
 
-目前框架版本為 0.7.2，版號由根目錄 `VERSION` 管理。[[bounded-resource-operations]] 說明離線 Git、來源預算、快照重用、搜尋限制及 Wiki writer；超限或缺少證據保留 partial，人工內容及既有日誌正文保留。Windows 上的 Archify 十類 browser-check 通過；Codex／Copilot host UAT 與其他作業系統仍未實測。
+版號由根目錄 `VERSION` 管理。[[bounded-resource-operations]] 說明離線 Git、來源預算、搜尋限制及 Wiki 寫入。

@@ -44,6 +44,23 @@ def log_text(entry: str, last_updated: str = "2026-08-21") -> str:
 
 
 class LogIntegrityTests(unittest.TestCase):
+    def test_affected_pages_resolve_dotted_names_and_check_the_directory(self) -> None:
+        validator = load_validator()
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            wiki = root / "wiki"
+            (wiki / "processes").mkdir(parents=True)
+            (wiki / "processes/orders.v1.md").touch()
+            log = wiki / "log.md"
+            for target, valid in (("orders.v1", True), ("processes/orders.v1.md#Notes|Old", True),
+                                  (r"processes\orders.v1", True), ("modules/orders.v1.md", False),
+                                  ("orders.v1.missing", False)):
+                with self.subTest(target=target):
+                    entry = f"## [2026-08-21] update | Test\n\n- Affected pages: [[{target}]]\n"
+                    log.write_text(log_text(entry), encoding="utf-8")
+                    result = validator.validate_log(log, root, use_git=False)
+                    self.assertEqual(valid, result["ok"], result)
+
     def test_log_validator_rejects_unsafe_tree_before_reading(self) -> None:
         validator = load_validator()
         with tempfile.TemporaryDirectory() as directory:

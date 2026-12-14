@@ -20,7 +20,7 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def scan(root: Path, profile: str = 'target', exclude_paths: tuple[str, ...] = ()) -> dict:
+def scan(root: Path, profile: str | None = None, exclude_paths: tuple[str, ...] = ()) -> dict:
     from project_scanner import cli_settings, scan_project
     root = root.resolve()
     require(root.is_dir(), 'source root must be a directory')
@@ -34,7 +34,7 @@ def scan(root: Path, profile: str = 'target', exclude_paths: tuple[str, ...] = (
             return [r for r in rows if r.get('reason') not in volatile
                     and not any(r['path'] == p or r['path'].startswith(p.rstrip('/') + '/') for p in exclude_paths)]
         material = {
-            'schema': SCHEMA, 'scan_profile': profile, 'explicit_exclusions': sorted(exclude_paths),
+            'schema': SCHEMA, 'scan_profile': settings.scan_profile, 'explicit_exclusions': sorted(exclude_paths),
             'included': inventory['included'], 'entrypoints': inventory['entrypoint_candidates'],
             'excluded': stable(inventory['excluded']), 'skipped': stable(inventory['skipped']),
             'excluded_roots': [{'path': r['path'], 'reason': r['reason']} for r in stable(inventory['excluded_roots'])],
