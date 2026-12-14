@@ -17,6 +17,12 @@ def run_git(repo: Path, *args: str, check=True, text=True, encoding="utf-8",
         raise ValueError("offline evidence does not execute source filters or diff helpers")
     env = dict(os.environ, GIT_NO_LAZY_FETCH="1", GIT_OPTIONAL_LOCKS="0",
                GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="never", GIT_ALLOW_PROTOCOL="")
+    # The requested root, not a parent Git hook's repository or index, owns
+    # this evidence. Never inherit unrelated object stores either.
+    for key in ("GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE",
+                "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+                "GIT_SHALLOW_FILE", "GIT_GRAFT_FILE", "GIT_IMPLICIT_WORK_TREE", "GIT_PREFIX"):
+        env.pop(key, None)
     if args[0] in {"diff", "log", "show"}:
         args = (args[0], "--no-ext-diff", "--no-textconv", *args[1:])
     return run_bounded(["git", "--no-pager", "-c", f"safe.directory={Path(repo).resolve()}",

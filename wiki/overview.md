@@ -14,7 +14,7 @@ sources:
   - .agents/skills/codebase-wiki/scripts/validate-code-audit.py
   - tests/tgrep/test_tgrep_search.py
   - ".agents/skills/codebase-wiki/bin/windows-x64/LICENSE.txt"
-source_digest: "sha256:757b3d992a4b2d2076ddc5589383eb2bf34f31fc61e91fe45c59f2fd6a7254ae"
+source_digest: "sha256:bec2051c9ac710f734abddb5d7f8aeec1b6a5c7413dd8599d5512d313631e513"
 derived_from: []
 last_updated: 2026-12-14
 tags: [framework, business-knowledge, wiki]
@@ -94,3 +94,4 @@ tgrep wrapper 定位候選 source；結果必須重新讀取目前 source 才能
 
 - [[system-architecture]] 說明框架的共用規格與平台分工。
 - [[platform-adapters-and-release]] 和 [[release-and-update]] 說明雙平台驗收與版本管理。
+- [[code-audit-all]] 保留 2026-12-12 的框架稽核紀錄。合併後來源已變更，需重新健檢。

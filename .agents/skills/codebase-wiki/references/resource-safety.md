@@ -11,6 +11,9 @@ For example, use `-- log --follow --name-status -- src/service.py` or
 `-- show --format=fuller --stat --patch <sha>`. The helper allows local evidence
 commands, disables lazy fetching, prompts, fsmonitor and external diff/textconv,
 and stops the process tree after 30 seconds or 8 MiB of combined output.
+It ignores inherited Git repository, worktree, index, object-store, shallow-file
+and graft-file overrides, so the requested root and its history remain the source
+of the evidence.
 `--timeout` and `--max-output-bytes` can explicitly bound a larger authorized
 query. A missing object or exceeded budget remains a history/coverage gap;
 narrow the path/range instead of fetching automatically.
@@ -46,6 +49,14 @@ the new file is absent. Migrate custom output locations to `exclude_paths`.
 Never follow linked configuration files or silently ignore invalid settings.
 
 ## Wiki transaction
+
+The Wiki snapshot, index, and installer source inventory stop when a directory or item cannot be inspected. The actual file
+enumeration propagates errors as well as the earlier validation, because a
+directory may become unreadable between those operations. The session summary
+marks an incomplete inventory instead of reporting a partial count. On Windows a path
+beyond the current Python runtime's supported limit can cause this error; use a
+shorter checkout path or enable long-path support before retrying. Do not treat
+an incomplete tree as a successful snapshot or installation inventory.
 
 1. Capture `python .agents/skills/codebase-wiki/scripts/wiki-write.py snapshot
    --root .` before preparing the authorized page preview.

@@ -112,7 +112,7 @@ Wrapper 只執行搜尋，不建立 `index` 或 `serve`；有既有 tgrep index/
 
 ## 資源與寫入一致性
 
-本機 Git 證據使用 `offline-git.py`，預設 30 秒／8 MiB，缺物件保持缺口，不會 lazy fetch。
+本機 Git 證據使用 `offline-git.py`，預設 30 秒／8 MiB，忽略繼承的其他 Repo、索引、物件目錄及淺層／graft 歷史覆寫。缺物件保持缺口，不會 lazy fetch。
 Scanner 依 `codebase-wiki.toml` 的 `[scanner]` 設定盤點來源，超過預算的項目會列為缺口。
 Wiki 頁面、index 與日誌透過 `wiki-write.py` 的單一 writer／CAS
 一起提交，保留人工內容與 append-only 日誌；tgrep 也有時間與輸出上限。細節與操作見

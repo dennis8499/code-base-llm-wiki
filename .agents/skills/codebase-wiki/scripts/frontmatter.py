@@ -51,16 +51,50 @@ def checked_directory(path: Path) -> Path:
     return current.resolve(strict=True)
 
 
-def validate_regular_tree(root: Path) -> None:
-    """Reject a directory tree containing links or Windows reparse points."""
+def iter_tree_paths(root: Path):
+    """Walk without following links or silently ignoring filesystem errors.
 
-    if is_reparse_point(root):
+    A path that the host Python cannot inspect, including a Windows path over
+    its supported limit, must fail the operation instead of disappearing from
+    the subsequent Wiki inventory.
+    """
+    pending = [Path(root)]
+    while pending:
+        directory = pending.pop()
+        with os.scandir(directory) as entries:
+            for entry in entries:
+                path = Path(entry.path)
+                try:
+                    info = os.stat(path, follow_symlinks=False)
+                except OSError as exc:
+                    raise OSError(f"unable to inspect directory tree path: {path}: {exc}") from exc
+                yield path
+                reparse = getattr(info, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)
+                if stat.S_ISDIR(info.st_mode) and not reparse:
+                    pending.append(path)
+
+
+def iter_regular_tree_files(root: Path, *, link_check=None):
+    """Yield regular files while validating the same traversal being consumed."""
+    root = Path(root)
+    check = link_check or is_reparse_point
+    if check(root):
         raise OSError(f"directory must not be a symlink or reparse point: {root}")
     if not root.is_dir():
         raise OSError(f"directory is not a directory: {root}")
-    for path in root.rglob("*"):
-        if is_reparse_point(path):
+    for path in iter_tree_paths(root):
+        info = os.stat(path, follow_symlinks=False)
+        reparse = getattr(info, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)
+        if check(path) or stat.S_ISLNK(info.st_mode) or reparse:
             raise OSError(f"directory tree must not contain symlink or reparse point: {path}")
+        if stat.S_ISREG(info.st_mode):
+            yield path
+
+
+def validate_regular_tree(root: Path) -> None:
+    """Reject a directory tree containing links or Windows reparse points."""
+    for _ in iter_regular_tree_files(root):
+        pass
 
 
 def _strip_quotes(value: str) -> str:

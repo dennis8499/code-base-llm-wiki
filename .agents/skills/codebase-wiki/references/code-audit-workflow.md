@@ -244,9 +244,11 @@ free of problems.
 - `validate-code-audit.py` rebuilds the shared scanner using `scan_profile`,
   compares `scan_snapshot_id`, and requires an exact per-file disposition set
   with matching scanner categories and compatible dispositions. Both v3 and v4
-  require an explicit `scan_profile`. Only the generated root file
-  `.codebase-wiki-write.lock` may appear or disappear across a Wiki save. If
-  reported it must be `binary_or_generated` and `excluded`. It still checks
+  require an explicit `scan_profile`. Transaction locks and staging files may
+  appear or disappear during a Wiki save. Reported files must be
+  `binary_or_generated` and `excluded`. Missing generated rows are tolerated
+  when the scanner sees the file, while vanished reported rows must use names
+  produced by the writers. Other inventory differences remain errors. It still checks
   report structure, linkage, counts, and provenance; a passing validator does
   not prove that the source review found every defect or that runtime behavior
   was reproduced.

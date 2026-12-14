@@ -33,6 +33,7 @@ from project_scanner import (  # noqa: E402
     EXCLUSION_REASON_TO_CATEGORY,
     REPORT_CATEGORIES,
     ScanError,
+    _is_transaction_artifact,
     load_scan_settings,
     scan_project,
 )
@@ -697,6 +698,20 @@ def _parse_file_disposition_rows(body: str) -> tuple[list[dict[str, str]], list[
     return rows, errors
 
 
+def _disappeared_transaction_artifact(relative: str) -> bool:
+    """Recognize files or staging directories produced by the current writers."""
+    for component in PurePosixPath(relative.lower()).parts:
+        if component in {".codebase-wiki-write.lock", ".codebase-wiki-write.transaction.json"}:
+            return True
+        if re.fullmatch(r"\.codebase-wiki-write\.(?:[a-z0-9_]{8}|transaction\.json\.[a-z0-9_]{8})", component):
+            return True
+        if re.fullmatch(r"\..+\.codebase-wiki-install-transaction\.(?:lock|json)(?:\.tmp-[a-z0-9_]{8})?", component):
+            return True
+        if re.fullmatch(r"codebase-wiki-(?:stage|backup)-(?:[a-z0-9_]{8}|[0-9a-f]{16})", component):
+            return True
+    return False
+
+
 def _scanner_bound_errors(
     repo_root: Path,
     scan_profile: str,
@@ -735,8 +750,7 @@ def _scanner_bound_errors(
             "kind": "excluded",
         }
 
-    # The first Wiki commit creates this persistent lock *after* the report
-    # was scanned. It is outside the snapshot. No other file is optional.
+    # The first Wiki commit can create the persistent lock after the scan.
     lock = ".codebase-wiki-write.lock"
     expected_lock = expected_by_path.get(lock)
     reported_lock = actual_by_path.get(lock)
@@ -752,8 +766,20 @@ def _scanner_bound_errors(
 
     expected_paths = set(expected_by_path)
     actual_paths = set(actual_by_path)
-    missing = sorted(expected_paths - actual_paths)
-    extra = sorted(actual_paths - expected_paths)
+    # Writer locks and staging files can appear or disappear without any
+    # change to the scanned source snapshot. Only their canonical excluded
+    # generated-file disposition is optional across that lifecycle.
+    missing = sorted(
+        path for path in expected_paths - actual_paths
+        if not (_is_transaction_artifact(path)
+                and expected_by_path[path] == {"category": "binary_or_generated", "kind": "excluded"})
+    )
+    extra = sorted(
+        path for path in actual_paths - expected_paths
+        if not (_disappeared_transaction_artifact(path)
+                and actual_by_path[path]["category"] == "binary_or_generated"
+                and actual_by_path[path]["disposition"] == "excluded")
+    )
     if missing:
         suffix = " ..." if len(missing) > 10 else ""
         errors.append(

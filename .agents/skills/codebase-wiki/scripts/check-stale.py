@@ -12,12 +12,13 @@ import pathlib
 import datetime as _datetime
 import hashlib
 import re
+import stat
 import subprocess
 from offline_git import ProcessLimitError, run_git
 import sys
 from typing import Any, Iterator
 
-from frontmatter import configure_utf8_stdio, parse_frontmatter_text, validate_regular_tree
+from frontmatter import configure_utf8_stdio, iter_regular_tree_files, parse_frontmatter_text, validate_regular_tree
 
 
 DIGEST_EXCLUDED_PARTS = {
@@ -98,10 +99,7 @@ def _filesystem_source_files(
     resolved_root = repo_root.resolve()
     while pending:
         current = pending.pop()
-        try:
-            entries = sorted(current.iterdir(), key=lambda item: item.name)
-        except OSError:
-            continue
+        entries = sorted(current.iterdir(), key=lambda item: item.name)
         for path in entries:
             try:
                 relative = path.resolve().relative_to(resolved_root)
@@ -109,13 +107,13 @@ def _filesystem_source_files(
                 continue
             if digest_excluded(relative):
                 continue
-            try:
-                if path.is_dir() and not path.is_symlink():
-                    pending.append(path)
-                elif path.is_file() or path.is_symlink():
-                    candidates.append(path)
-            except OSError:
-                continue
+            mode = path.lstat().st_mode
+            if stat.S_ISLNK(mode):
+                candidates.append(path)
+            elif stat.S_ISDIR(mode):
+                pending.append(path)
+            elif stat.S_ISREG(mode):
+                candidates.append(path)
     return candidates
 
 
@@ -157,7 +155,11 @@ def _source_files(
 
     files: list[pathlib.Path] = []
     for path in candidates:
-        if not path.is_file():
+        try:
+            mode = path.stat().st_mode
+        except FileNotFoundError:
+            continue  # Deleted tracked files and dangling links have no content.
+        if not stat.S_ISREG(mode):
             continue
         try:
             relative = path.resolve().relative_to(repo_root.resolve())
@@ -249,7 +251,7 @@ def check_stale(
 ):
     """檢查每個 wiki 頁面的 sources 是否仍存在。"""
     validate_regular_tree(wiki_dir)
-    md_files = sorted(wiki_dir.rglob("*.md"))
+    md_files = sorted(path for path in iter_regular_tree_files(wiki_dir) if path.match("*.md"))
     results: dict[str, list[Any]] = {"critical": [], "warning": [], "ok": []}
 
     dirty_paths = git_dirty_paths(repo_root) if use_git else set()

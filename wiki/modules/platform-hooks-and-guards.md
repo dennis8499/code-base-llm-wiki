@@ -11,7 +11,7 @@ sources:
   - .agents/skills/codebase-wiki/scripts/adapter_checks.py
   - .agents/skills/codebase-wiki/scripts/doctor.py
   - tests/installer/test_doctor.py
-source_digest: "sha256:d2245d9be8d0f1e68105445b01ba3ac36f1518851bc8e6f40a092161351e45ec"
+source_digest: "sha256:e6b3eebe46f5169778107281ea298b4e5a8d19648093e2f25357faa845690ded"
 derived_from: ["[[system-architecture]]"]
 last_updated: 2026-12-14
 tags: [module, hooks, guard, codex, copilot]
@@ -49,6 +49,7 @@ root 啟動時才回退目前目錄。Windows wrapper 以 `Get-Location` 與 `Jo
 ## Evidence
 
 - `common.py` 正規化 Codex/Copilot payload 與 apply-patch paths。
+- `apply_patch` 搬移的來源和目的地都經 guard mode 驗證；越界目的地會被拒絕。
 - `tests/wiki/test_write_guard.py` 覆蓋 Codex/Copilot payload shape、各 path key、malformed
   input、legacy guard mode、coexist audit context 與 fail-closed decisions。
 - 三個 canonical hook 都先處理 malformed/non-object input；PreToolUse 對無法解析

@@ -10,7 +10,7 @@ import shutil
 import tempfile
 from typing import Callable
 
-from frontmatter import is_reparse_point, validate_regular_tree
+from frontmatter import is_reparse_point, iter_regular_tree_files, validate_regular_tree
 
 
 INDEX_PATH = "wiki/index.md"
@@ -75,15 +75,13 @@ def _bytes(path):
 
 def snapshot(root: Path) -> dict[str, str]:
     root = Path(root).absolute()
-    validate_regular_tree(root / "wiki")
     result = {}
-    for path in sorted((root / "wiki").rglob("*")):
-        if path.is_file():
-            digest = hashlib.sha256()
-            with path.open("rb") as stream:
-                for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-                    digest.update(chunk)
-            result[path.relative_to(root).as_posix()] = digest.hexdigest()
+    for path in sorted(iter_regular_tree_files(root / "wiki")):
+        digest = hashlib.sha256()
+        with path.open("rb") as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(chunk)
+        result[path.relative_to(root).as_posix()] = digest.hexdigest()
     return result
 
 

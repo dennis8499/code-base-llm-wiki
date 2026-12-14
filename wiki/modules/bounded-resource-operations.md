@@ -4,6 +4,7 @@ type: module
 summary: 以 bounded offline evidence、單輪快照及單一 writer/CAS 保護來源完整性、資源與人工 Wiki 內容
 sources:
   - .agents/skills/codebase-wiki/scripts/bounded_process.py
+  - .agents/skills/codebase-wiki/scripts/frontmatter.py
   - .agents/skills/codebase-wiki/scripts/offline_git.py
   - .agents/skills/codebase-wiki/scripts/wiki_transaction.py
   - .agents/skills/codebase-wiki/scripts/wiki-write.py
@@ -11,16 +12,16 @@ sources:
   - codebase-wiki.toml
   - .agents/skills/codebase-wiki/scripts/tgrep-search.py
   - tests/wiki/test_resource_bounds.py
+  - tests/wiki/test_tree_traversal.py
   - tests/wiki/test_wiki_transaction.py
   - tests/contracts/test_project_scanner.py
   - tools/benchmark_resources.py
   - docs/operations/validation/resource-benchmark.json
   - .agents/skills/codebase-wiki/scripts/transaction_io.py
   - .agents/skills/codebase-wiki/scripts/rebuild-index.py
-  - .agents/skills/codebase-wiki/scripts/frontmatter.py
   - ".agents/skills/codebase-wiki/references/resource-safety.md"
   - "docs/operations/setup/README.md"
-source_digest: "sha256:f6250dfe9663ee6486a44feb62199e411a8f0f26a90f49f00a0b2addbfb34382"
+source_digest: "sha256:4e9aa2e5d2a4a4cd7e056d5a5d20acb6ccbc3bb417eae9013b712f84855a2880"
 derived_from: ["[[system-architecture]]", "[[wiki-quality-and-provenance]]"]
 last_updated: 2026-12-14
 tags: [module, resource, concurrency, offline, provenance]
@@ -31,7 +32,10 @@ status: active
 
 ## 已實作的邊界
 
+- 實際讀取頁面的走訪同樣傳播錯誤，避免預檢後目錄變得不可讀時靜默漏頁；工作階段摘要遇到盤點失敗會明確標示不完整。
+- 目錄無法列舉或項目無法檢查時，Wiki 快照、索引、NotebookLM 輸出驗證及安裝來源盤點會明確停止；Windows 無法處理過長路徑時亦不靜默漏檔。可縮短工作路徑或啟用執行環境長路徑支援後重試。
 - Git 證據只允許本機 read commands，強制 `GIT_NO_LAZY_FETCH=1`、`GIT_ALLOW_PROTOCOL=""`、停用互動提示、fsmonitor 及 external diff/textconv。預設 30 秒／8 MiB；缺物件及超限回報缺口。
+- 離線 Git 呼叫忽略繼承的其他 Repo、工作樹、索引、物件目錄及淺層／graft 覆寫，證據固定取自選定的專案。
 - Subprocess 並行讀取 stdout／stderr，限制共同 bytes，逾時或超量停止程序樹。Windows 使用 kill-on-close Job Object，POSIX 使用獨立 process group；失敗不交付截斷輸出作成功證據。
 - Scanner 列舉 ignored、untracked、巢狀 Repo 與自有工具。排除目錄最多列舉 4096 筆加一筆預讀，不讀取排除的檔案內容。
 - 來源從 8 KiB 起讀，完整 chunk 才倍增至最多 1 MiB；尾端使用小額 EOF probe，單輪 hash／UTF-8 decode 不重開檔。單檔／整輪預設 64／256 MiB；整輪計入 binary、無效 UTF-8、單檔超限與 I/O 失敗前已讀 bytes，不使用有隱藏 read-ahead 的 buffered stream。耗盡後繼續 discovery，但不再開啟後續來源並留下 total-budget gap。恰好用滿額度只在當下 regular-file position／size 證明 EOF 時接受；無法證明則保留 blocked。

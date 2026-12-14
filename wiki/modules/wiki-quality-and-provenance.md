@@ -19,7 +19,7 @@ sources:
   - ".agents/skills/codebase-wiki/references/frontmatter-spec.md"
   - ".agents/skills/codebase-wiki/references/lint-checklist.md"
   - ".agents/skills/codebase-wiki/scripts/wiki_links.py"
-source_digest: "sha256:b53f314d044a511519d9a93f76b52b8ab7559a63dd138479302c144a56e6e869"
+source_digest: "sha256:1e5db6912ca2b7b0856c2d85ac3b64a854e806c8f6863bd12dd7e7e1680eb736"
 derived_from: ["[[system-architecture]]"]
 last_updated: 2026-12-14
 tags: [module, lint, provenance, frontmatter, freshness]
@@ -81,6 +81,7 @@ completeness 是兩個獨立判定。持久化 archaeology page 還必須由相�
   不跨次保存快取，下一次檢查重新讀取新增或改變的來源，source containment 與語意審查規則維持原契約。
 - `validate-frontmatter.py` 驗證摘要、來源、衍生關聯、摘要雜湊、頁面類型與對應欄位。
 - `check-stale.py` 對排序後 path/file hash records 建立 aggregate SHA-256。
+- 來源目錄列舉或項目屬性讀取失敗時回報錯誤，不以不完整摘要判定內容新鮮。
 - `check-stale.py` 在 existence/digest 判定前驗證 source symlink containment。
 - Filesystem fallback 在做 repo-relative 比較前，同時 resolve root 與 candidate，避免
   Windows 8.3 路徑和完整路徑指向同一位置卻被誤判為越界。
@@ -131,4 +132,4 @@ completeness 是兩個獨立判定。持久化 archaeology page 還必須由相�
 
 ## 0.6.3 品質與速度
 
-Log validator 一次建立 Wiki page stem set，長期累積的 affected-page links 不再逐次走訪目錄。Lint 在單次操作共用頁面文字及 frontmatter，來源 SHA 採串流計算並可重用該輪 scanner 結果。頁面、index 與 append-only log 的 writer／CAS、並行衝突與中斷恢復詳見 [[bounded-resource-operations]]；語意審查仍另行判斷。
+Log validator 一次建立 Wiki 頁面名稱與路徑索引，長期累積的 affected-page links 不再逐次走訪目錄。Lint 在單次操作共用頁面文字及 frontmatter，來源 SHA 採串流計算並可重用該輪 scanner 結果。頁面、index 與 append-only log 的 writer／CAS、並行衝突與中斷恢復詳見 [[bounded-resource-operations]]；語意審查仍另行判斷。

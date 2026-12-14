@@ -21,7 +21,7 @@ sources:
   - ".agents/skills/codebase-wiki/references/visualization-workflow.md"
   - ".agents/skills/codebase-wiki/vendor/archify-manifest.json"
   - ".agents/skills/codebase-wiki/bin/windows-x64/LICENSE.txt"
-source_digest: "sha256:82f10db5114cda26981434b5fe951f30bbcfcddd64ed56cf77e3f4df7aa1580f"
+source_digest: "sha256:a6a3a429b84c89a934dce0691c6e27ca6794875f9660a7f0cc01581593ffc93b"
 derived_from: ["[[overview]]"]
 last_updated: 2026-12-14
 tags: [architecture, framework, data-flow, safety]

@@ -700,6 +700,7 @@ status: active
 
 - Release allowlist now excludes an output tree nested under an allowed Skill path, and package validation rejects empty required roots while accepting the supported LICENSE filename variants; refreshed source digests and the coverage discovery ID after the final implementation.
 - Affected pages: [[platform-adapters-and-release]], [[installer-and-upgrade]], [[codebase-functional-coverage]], [[log]]
+
 ## [2026-09-22] update | Prepare v0.2.1 release
 
 - Promoted the surface-specific package work to product version  .2.1; refreshed current release instructions, manifest examples, validation notes, and current-version Wiki statements while preserving the historical v0.2.0 record.
@@ -733,11 +734,11 @@ status: active
 - ???? development specification source-first ?????? 13 ????14 ??????????????????????
 - ? canonical LF bytes ???????196 ? coverage ledger ??? analyzed discovery ID?
 - Affected pages: [[index]], [[framework-introduction]], [[release-and-update]], [[platform-adapters-and-release]], [[system-architecture]], [[project-function-catalog]], [[overview]], [[notebooklm-export]], [[codebase-functional-coverage]], [[log]]
+
 ## [2026-10-06] update | Make development specifications standalone
 
 - 開發規格改為以目前單一 Codebase 為範圍，使用通用專案欄位，並移除對 Group 與 GitLab Issue 的強制相依。
 - 受影響頁面：[[development-specification]]、[[system-architecture]]、[[framework-introduction]]、[[index]]、[[log]]
-
 
 ## [2026-10-06] update | Refresh source and coverage evidence fingerprints
 
@@ -775,20 +776,17 @@ status: active
 - 同步平台說明、索引、已核對來源摘要及完整性清單，保留既有人工內容與歷史紀錄。
 - Affected pages: [[code-audit]], [[codebase-functional-coverage]], [[framework-introduction]], [[index]], [[installer-and-upgrade]], [[log]], [[overview]], [[platform-adapters-and-release]], [[release-and-update]]
 
-
 ## [2026-10-15] update | Skill 分流、載入與完成條件優化
 
 - 將十四個意圖的路由集中至單一索引，精簡 Skill 入口並明列來源順序、授權與完成條件；補充整合情境，維持原 capability 及副作用契約。
 - 同步平台知識、索引、受影響來源摘要及逐檔 coverage；保留既有人工內容與歷史紀錄。
 - Affected pages: [[platform-adapters-and-release]], [[codebase-functional-coverage]], [[index]], [[log]], [[code-audit]]
 
-
 ## [2026-10-15] update | Release Skills patch v0.6.1
 
 - 發布 0.6.1，納入雙平台 Concise 輸出、集中式路由及完成條件；同步版本文件、來源摘要與 coverage。
 - Host runtime 保留 runtime-unverified。
 - Affected pages: [[codebase-functional-coverage]], [[framework-introduction]], [[index]], [[log]], [[overview]], [[release-and-update]]
-
 
 ## [2026-10-16] update | 固定產物提升與驗證效能優化
 
@@ -798,19 +796,16 @@ status: active
 - 下一版 metadata 準備只重用已完整分析候選提交，僅刷新 VERSION／README 對應證據；拒絕未分析來源與人工 Wiki 變更，保留可重試的精確產物與既有 disposition。
 - Affected pages: [[codebase-functional-coverage]], [[framework-introduction]], [[index]], [[installer-and-upgrade]], [[log]], [[notebooklm-export]], [[notebooklm-exporter]], [[platform-adapters-and-release]], [[release-and-update]], [[system-analysis]], [[system-architecture]], [[wiki-quality-and-provenance]]
 
-
 ## [2026-10-16] update | 可選 Output Style 與原有輸出的相容路由
 
 - 已安裝 Output Style 時，以其自動或使用者指定的模式取代通用呈現；缺少該 Skill 時保留原 Concise，獨立套件不新增必要相依。
 - 保留 Wiki 必要欄位、來源證據、缺口、授權與完成條件；同步框架說明、平台知識、索引與已核對來源摘要。
 - Affected pages: [[platform-adapters-and-release]], [[codebase-functional-coverage]], [[index]], [[log]]
 
-
 ## [2026-10-16] update | Refresh Output Style and local version evidence
 
 - 核對可選 Output Style 優先、原 Concise fallback 與正式欄位保留；版本更新為本機候選 0.6.2。更新四筆已知來源（Skill 入口、README、ChangeLog、VERSION）的 coverage hash，以及引用這些來源的頁面摘要；未新增功能覆蓋或宣稱正式發布。
 - Affected pages: [[platform-adapters-and-release]], [[codebase-functional-coverage]], [[framework-introduction]], [[release-and-update]], [[code-audit]], [[overview]]
-
 
 ## [2026-10-17] update | Remove development specification integration
 
@@ -819,14 +814,12 @@ status: active
 - 同步現行功能說明、框架來源覆蓋及摘要；歷史頁保留停用紀錄以維持既有 log 連結。
 - Affected pages: [[development-specification]], [[installer-and-upgrade]], [[platform-adapters-and-release]], [[codebase-functional-coverage]], [[index]]
 
-
 ## [2026-10-20] update | Bounded offline evidence and coordinated Wiki writes
 
 - 本機候選更新為 0.6.3：離線 Git／程序樹與輸出限制、scanner 與 log 熱點、NotebookLM 單輪快照及最後漂移驗證。
 - 新增 Wiki writer／全 Wiki CAS、append-only log、失敗及中斷恢復，保留人工內容與未完成缺口；Windows 路徑及 framework scripts 維護修正。
 - 同步已核對來源、逐檔 ledger、索引與資源策略；保存本機 synthetic microbenchmark，未發布、未連 GitLab 壓測或宣稱 host 真人驗收。
 - Affected pages: [[bounded-resource-operations]], [[wiki-quality-and-provenance]], [[notebooklm-exporter]], [[platform-hooks-and-guards]], [[codebase-functional-coverage]], [[system-architecture]], [[overview]], [[index]]
-
 
 ## [2026-10-20] update | Finalize resource provenance and local writer state
 
@@ -835,12 +828,10 @@ status: active
 - 以原 scope 重掃 217 個安全來源，更新已核對頁面摘要、逐檔 ledger、discovery ID 與 index；日誌正文及人工 notes 保留。
 - Affected pages: [[codebase-functional-coverage]], [[wiki-quality-and-provenance]], [[bounded-resource-operations]], [[index]]
 
-
 ## [2026-10-21] update | 小檔串流配置與整輪 I/O 預算修正
 
 - Affected pages: [[bounded-resource-operations]], [[notebooklm-exporter]], [[cap-notebooklm-ba-functional-export-sa]], [[codebase-functional-coverage]], [[index]]
 - 以實體 8,000 檔五組交替微測保留修正前後 rows／SHA；修正 1 MiB 小檔配置，並把失敗讀取納入嚴格累計 I/O 額度。同步來源 digest、精確 ledger、discovery identity 與索引；保留原始退步測量及既有日誌正文。
-
 
 ## [2026-10-21] update | Fix release artifact media types for v0.6.4
 
@@ -853,84 +844,70 @@ status: active
 - Remove obsolete release, package, and migration references from the historical work log while preserving unrelated records.
 - Affected pages: [[log]]
 
-
 ## [2026-10-29] update | Refresh Wiki source fingerprints
 
 - Refresh source digests after removing retired release references from release tooling and the Ingest contract fixture.
 - Affected pages: [[release-and-update]], [[platform-adapters-and-release]], [[query-follow-ups-and-ingest]]
-
 
 ## [2026-10-30] update | Integrate pinned Archify visualizations
 
 - Affected pages: [[archify-visualization]] [[framework-introduction]] [[installer-and-upgrade]] [[platform-adapters-and-release]] [[release-and-update]] [[system-architecture]].
 - Updated framework architecture, installer/release guidance, and visualization provenance.
 
-
 ## [2026-10-30] update | Refresh framework evidence coverage after Archify integration
 
 - Refreshed the scanner-backed source ledger and dependent Wiki evidence digests after framework changes.
 - Affected pages: [[codebase-functional-coverage]], [[overview]], [[cap-analysis-document-generation-sa]], [[cap-notebooklm-ba-functional-export-sa]]
-
 
 ## [2026-10-30] update | Align visualization coverage with active system-design requirement
 
 - Linked the supplemental diagram evidence to an active requirement while retaining its Archify module association.
 - Affected pages: [[codebase-functional-coverage]]
 
-
 ## [2026-10-30] update | Refresh evidence after contract test alignment
 
 - Refreshed scanner hashes, discovery identity, and the dependent NotebookLM SA source digest after updating v7 contract coverage.
 - Affected pages: [[codebase-functional-coverage]], [[cap-notebooklm-ba-functional-export-sa]]
-
 
 ## [2026-10-30] update | Refresh NotebookLM evidence after contract test updates
 
 - Refreshed the framework coverage hash and NotebookLM BA evidence digest after aligning contract tests.
 - Affected pages: [[codebase-functional-coverage]], [[cap-notebooklm-ba-functional-export-ba]]
 
-
 ## [2026-10-30] update | Reconcile stale evidence after Archify integration
 
 - Refreshed source fingerprints for framework pages and aligned current BA/SD references with capability contract v7; historical snapshots remain intact.
 - Affected pages: [[notebooklm-export]], [[release-and-update]], [[code-audit]], [[development-specification]], [[functional-exploration]], [[installer-and-upgrade]], [[platform-adapters-and-release]], [[generate-analysis-document]], [[business-analysis]], [[system-analysis]], [[system-design]]
-
 
 ## [2026-10-30] update | Prepare v0.7.0 release evidence
 
 - Refresh release documentation digests and record the v7 runtime limitations.
 - Affected pages: [[release-and-update]], [[platform-adapters-and-release]], [[system-analysis]], [[index]]
 
-
 ## [2026-10-30] update | Finalize v0.7.0 release note
 
 - Record Archify scope and current host validation limits against release sources.
 - Affected pages: [[release-and-update]], [[platform-adapters-and-release]], [[system-analysis]], [[index]]
-
 
 ## [2026-10-30] update | Refresh v0.7.0 coverage snapshot
 
 - Reconcile three source hashes and the analyzed discovery ID after preserving the pinned Archify bytes.
 - Affected pages: [[codebase-functional-coverage]], [[index]]
 
-
 ## [2026-10-30] update | Refresh v0.7.0 coverage after release note
 
 - Refresh the ChangeLog source hash and analyzed discovery ID after documenting the Archify bundle byte-preservation fix.
 - Affected pages: [[codebase-functional-coverage]], [[index]]
-
 
 ## [2026-10-30] update | Refresh v0.7.0 coverage after Windows test fix
 
 - Reconcile the release-note and Windows installer test source hashes with the analyzed discovery ID.
 - Affected pages: [[codebase-functional-coverage]], [[index]]
 
-
 ## [2026-10-30] update | Refresh release evidence digests after Windows CI fix
 
 - Refresh installer and release evidence digests after documenting the Windows ACL test correction.
 - Affected pages: [[installer-and-upgrade]], [[platform-adapters-and-release]], [[index]]
-
 
 ## [2026-10-30] update | 全面核對現行文件與實作
 
@@ -939,7 +916,6 @@ Affected pages: [[installer-and-upgrade]], [[platform-adapters-and-release]], [[
 - 更正現行契約、發版資訊、功能目錄與來源摘要。
 - 記錄 Archify 換行保護與 Windows ACL regression 測試的現行證據邊界。
 
-
 ## [2026-10-30] update | 刷新功能覆蓋 scanner 快照
 
 Affected pages: [[codebase-functional-coverage]], [[index]]
@@ -947,78 +923,65 @@ Affected pages: [[codebase-functional-coverage]], [[index]]
 - 核對完整 222 個納入檔案與 90 個 entrypoint candidates；路徑、分類、覆蓋與 analysis-gap 狀態相符。
 - 更新七筆文件摘要與 analyzed discovery ID，保留原有處置、連結與 reviewer notes。
 
-
 ## [2026-10-30] update | 刷新 ChangeLog 覆蓋證據
 
 - 更新 `ChangeLog.md` source hash 與 analyzed discovery ID，保留既有 disposition。
 - Affected pages: [[codebase-functional-coverage]]
-
 
 ## [2026-10-30] update | Prepare release v0.7.1 metadata
 
 - Reuse the complete analysis at `2523fb1da0dcae73ac2e07c637f4f7db61969f77`; update only VERSION/README fingerprints and the existing coverage identity. No source reanalysis or new dispositions.
 - Affected pages: [[codebase-functional-coverage]], [[release-and-update]]
 
-
 ## [2026-10-30] update | 記錄 v0.7.1 發布與附件校驗
 
 - 記錄 v0.7.1 tag commit、Python 3.11／3.14 CI、GitHub Release 與四項附件 SHA-256；同步現行版本說明、來源摘要與 coverage fingerprints。
 - Affected pages: [[release-and-update]], [[platform-adapters-and-release]], [[framework-introduction]], [[system-architecture]], [[project-function-catalog]], [[codebase-functional-coverage]], [[index]]
-
 
 ## [2026-11-01] update | 補齊 tgrep 第三方 MIT 授權
 
 - Release ZIP 與兩平台安裝目標隨附 tgrep 獨立 MIT 授權檔；manifest、release builder、installer 與 coverage ledger 已同步驗證及記錄。
 - Affected pages: [[system-architecture]], [[framework-introduction]], [[release-and-update]], [[archify-visualization]], [[code-audit]], [[development-specification]], [[functional-exploration]], [[installer-and-upgrade]], [[platform-adapters-and-release]], [[overview]], [[generate-analysis-document]], [[business-analysis]], [[cap-analysis-document-generation-sa]], [[cap-notebooklm-ba-functional-export-sa]], [[system-analysis]], [[system-design]], [[codebase-functional-coverage]], [[index]]
 
-
 ## [2026-11-01] update | Reconcile release evidence metadata
 
 - Preserve existing file dispositions; synchronize scanner-backed source hashes and refresh affected Wiki source digests for the tgrep license and v0.7.2 release changes.
 - Affected pages: [[codebase-functional-coverage]], [[framework-introduction]], [[overview]], [[platform-adapters-and-release]], [[release-and-update]], [[system-analysis]]
-
 
 ## [2026-11-01] update | Record v0.7.2 release evidence
 
 - Record the published tag, passing CI, verified asset hashes and tgrep MIT license distribution in the release guides; preserve prior release evidence.
 - Affected pages: [[codebase-functional-coverage]], [[framework-introduction]], [[platform-adapters-and-release]], [[release-and-update]], [[system-analysis]]
 
-
 ## [2026-11-01] update | Align release coverage identity
 
 - Align the existing coverage identity with the current source snapshot after recording v0.7.2 release evidence; preserve all file dispositions.
 - Affected pages: [[codebase-functional-coverage]]
-
 
 ## [2026-11-01] update | Prepare release v0.7.3 metadata
 
 - Reuse the complete analysis at `11bb7ce5a9c83b3b5e1c46b79d5ff6aa3b9543a6`; update only VERSION/README fingerprints and the existing coverage identity. No source reanalysis or new dispositions.
 - Affected pages: [[codebase-functional-coverage]], [[framework-introduction]], [[release-and-update]]
 
-
 ## [2026-11-14] update | Make optional Output Style explicitly selected
 
 - Default Wiki work keeps its standalone presentation; load the optional Skill only for an explicit user request or selection. Preserve artifact, evidence and completion contracts.
 - Affected pages: [[platform-adapters-and-release]], [[index]]
-
 
 ## [2026-11-14] update | Reconcile reviewed optional-style evidence
 
 - Compare the ready clean HEAD with the current 223-file scanner inventory: recheck the four changed Skill/README/ChangeLog/contract-test diffs; retain all 219 unchanged source identities, existing dispositions, user notes and unresolved gaps. Refresh the six directly affected source digests and the scoped coverage identity; this is incremental framework evidence maintenance, not a new whole-codebase analysis or host runtime claim.
 - Affected pages: [[overview]], [[framework-introduction]], [[release-and-update]], [[code-audit]], [[cap-analysis-document-generation-sa]], [[system-analysis]], [[codebase-functional-coverage]], [[index]]
 
-
 ## [2026-11-15] update | Finalize v0.7.4 maintenance evidence
 
 - Finalize the opt-in Output Style release notes and read the current product version from VERSION; preserve historical Release evidence and all existing Wiki content. Refresh the three reviewed source identities, affected digests and coverage discovery ID before the separate release metadata step.
 - Affected pages: [[codebase-functional-coverage]], [[framework-introduction]], [[index]], [[overview]], [[platform-adapters-and-release]], [[release-and-update]], [[system-analysis]]
 
-
 ## [2026-11-15] update | Prepare release v0.7.4 metadata
 
 - Reuse the complete analysis at `7b83f555256894010ae06ceb8b3aaccbff968553`; update only VERSION/README fingerprints and the existing coverage identity. No source reanalysis or new dispositions.
 - Affected pages: [[codebase-functional-coverage]], [[framework-introduction]], [[release-and-update]]
-
 
 ## [2026-11-17] update | 精簡 NotebookLM exporter 與本機產物
 
@@ -1027,7 +990,6 @@ Affected pages: [[codebase-functional-coverage]], [[index]]
 - 依相同介面與原始來源核對相關頁面，刷新來源摘要及索引；保留既有內容與歷史限制。
 - Affected pages: [[system-architecture]], [[notebooklm-export]], [[bounded-resource-operations]], [[notebooklm-exporter]], [[notebooklm-ba-functional-export]], [[cap-notebooklm-ba-functional-export-ba]], [[cap-notebooklm-ba-functional-export-sa]], [[system-design]], [[index]]
 
-
 ## [2026-11-17] update | 同步精簡後的功能覆蓋清單與來源行號
 
 - 已核對的變更僅為移除未使用 helpers、忽略本機暫存及新增維護紀錄；保留既有功能分類與分析限制。
@@ -1035,64 +997,53 @@ Affected pages: [[codebase-functional-coverage]], [[index]]
 - 既有完整回歸偵測到 readiness 清單過期；同步後重新執行，保留原始失敗紀錄。
 - Affected pages: [[codebase-functional-coverage]], [[notebooklm-ba-knowledge-export]], [[cap-notebooklm-ba-functional-export-ba]], [[cap-notebooklm-ba-functional-export-sa]], [[index]]
 
-
 ## [2026-11-19] update | 精簡 NotebookLM 匯出器的舊流程
 
 - 移除無呼叫者的舊 DLP 包裝、覆蓋清單解析與文件編排輔助程式。
 - 核對現行 readiness 與匯出入口，更新 Wiki 引用、來源摘要與完整覆蓋清單的快照識別碼。
 - Affected pages: [[system-architecture]], [[notebooklm-export]], [[bounded-resource-operations]], [[notebooklm-exporter]], [[notebooklm-ba-knowledge-export]], [[notebooklm-ba-functional-export]], [[cap-notebooklm-ba-functional-export-ba]], [[cap-notebooklm-ba-functional-export-sa]], [[codebase-functional-coverage]], [[system-design]], [[index]]
 
-
 ## [2026-11-19] update | 移除舊覆蓋清單常數
 
 - 補齊已退役解析器的常數清理，刷新來源摘要、覆蓋快照與程式引用。
 - Affected pages: [[system-architecture]], [[notebooklm-export]], [[bounded-resource-operations]], [[notebooklm-exporter]], [[notebooklm-ba-knowledge-export]], [[notebooklm-ba-functional-export]], [[cap-notebooklm-ba-functional-export-ba]], [[cap-notebooklm-ba-functional-export-sa]], [[codebase-functional-coverage]], [[system-design]], [[index]]
-
 
 ## [2026-11-19] update | 彙整 0.7.5 發行變更
 
 - 確認變更紀錄的發行條目並同步來源摘要及覆蓋快照。
 - Affected pages: [[index]], [[codebase-functional-coverage]]
 
-
 ## [2026-11-19] update | Prepare release v0.7.5 metadata
 
 - Reuse the complete analysis at `8d685ceb7a56de2d9d8d0b5cd2e32f9cec11cb72`; update only VERSION/README fingerprints and the existing coverage identity. No source reanalysis or new dispositions.
 - Affected pages: [[codebase-functional-coverage]], [[framework-introduction]], [[release-and-update]]
-
 
 ## [2026-11-30] update | BA verification and capability contract v8
 
 - Affected pages: [[overview]], [[ba-verification]], [[installer-and-upgrade]], [[platform-adapters-and-release]], [[system-architecture]], [[release-and-update]]
 - Sources: .agents/skills/codebase-wiki/capabilities.json, .agents/skills/codebase-wiki/scripts/verify-ba.py, Codex.md
 
-
 ## [2026-12-01] update | Requirement verification entrypoints
 
 - Affected pages: [[ba-verification]], [[index]]
-
 
 ## [2026-12-01] update | Refresh source digests after requirements entrypoint changes
 
 - Affected pages: [[framework-introduction]], [[notebooklm-export]], [[release-and-update]], [[code-audit]], [[platform-adapters-and-release]], [[overview]]
 
-
 ## [2026-12-01] update | Synchronize the analyzed requirements-verification sources
 
 - Affected pages: [[codebase-functional-coverage]], [[index]]
-
 
 ## [2026-12-03] update | Align Wiki workflow entrypoints and evidence order
 
 - 對齊查詢、來源盤點與需求驗證的入口，核對受影響頁面的來源摘要。
 - Affected pages: [[platform-adapters-and-release]], [[code-audit]], [[installer-and-upgrade]], [[overview]], [[index]], [[codebase-functional-coverage]]
 
-
 ## [2026-12-03] update | Prepare release v0.8.1 metadata
 
 - Reuse the complete analysis at `ee11becb26bd22e22f71607c166be919647a78c9`; update only VERSION/README fingerprints and the existing coverage identity. No source reanalysis or new dispositions.
 - Affected pages: [[codebase-functional-coverage]], [[framework-introduction]], [[release-and-update]]
-
 
 ## [2026-12-04] update | 精簡 Skill 與保護既有 Wiki 內容
 
@@ -1100,18 +1051,90 @@ Affected pages: [[codebase-functional-coverage]], [[index]]
 - 加強寫入準備期的快照核對、保護索引及日誌路徑，並修正中斷的清理。
 - Affected pages: [[platform-adapters-and-release]], [[installer-and-upgrade]], [[bounded-resource-operations]], [[codebase-functional-coverage]], [[index]]
 
+## [2026-12-04] update | Prepare release v0.8.2 metadata
+
+- Reuse the complete analysis at `ff0ee3ff8e5a7359cbd7d6086d63d914a8fda292`; update only VERSION/README fingerprints and the existing coverage identity. No source reanalysis or new dispositions.
+- Affected pages: [[codebase-functional-coverage]], [[framework-introduction]], [[release-and-update]]
 
 ## [2026-12-10] update | 共用連結目錄回歸測試資料
 
 - 合併四組測試的符號連結與 Windows Junction 建立程式，更新來源摘要及覆蓋紀錄。
 - Affected pages: [[codebase-functional-coverage]], [[release-and-update]], [[notebooklm-exporter]], [[platform-adapters-and-release]], [[wiki-quality-and-provenance]], [[notebooklm-ba-functional-export]], [[system-analysis]], [[index]]
 
-
 ## [2026-12-11] update | 精簡獨立發布驗證
 
 - 將發布規格限定在本庫，集中工作流斷言，並核對受影響來源的摘要。
 - Affected pages: [[cap-analysis-document-generation-sa]], [[codebase-functional-coverage]], [[index]], [[platform-adapters-and-release]], [[release-and-update]], [[system-analysis]]
 
+## [2026-12-12] update | 來源摘要讀取失敗處理
+
+- 來源目錄或項目無法讀取時保留錯誤，更新回歸證據及合併後的來源摘要。
+- Affected pages: [[notebooklm-export]], [[release-and-update]], [[notebooklm-exporter]], [[wiki-quality-and-provenance]], [[codebase-functional-coverage]], [[index]]
+
+## [2026-12-12] update | 固定離線 Git 證據來源
+
+- 忽略繼承的其他 Repo、索引與物件目錄設定，更新回歸證據及來源摘要。
+- Affected pages: [[framework-introduction]], [[release-and-update]], [[bounded-resource-operations]], [[overview]], [[codebase-functional-coverage]], [[index]]
+
+## [2026-12-12] update | 固定離線 Git 證據來源
+
+- 排除繼承的淺層／graft 歷史覆寫，更新回歸證據及來源摘要。
+- Affected pages: [[framework-introduction]], [[release-and-update]], [[bounded-resource-operations]], [[overview]], [[codebase-functional-coverage]], [[index]]
+
+## [2026-12-12] update | Prepare release v0.8.3 metadata
+
+- Reuse the complete analysis at `e7cca0c938b40d5deb2458464c517583380420cd`; update only VERSION/README fingerprints and the existing coverage identity. No source reanalysis or new dispositions.
+- Affected pages: [[codebase-functional-coverage]], [[framework-introduction]], [[release-and-update]]
+
+## [2026-12-12] synthesis | 框架稽核進度與功能探索摘要修復
+
+- 記錄目前來源盤點、已修復缺陷及未完成的逐入口追查；修正功能探索頁與索引的問號摘要。
+- Affected pages: [[code-audit-all]], [[functional-exploration]], [[overview]], [[index]]
+
+## [2026-12-12] synthesis | 更新稽核工作樹紀錄
+
+- 核對報告的工作樹狀態與未提交頁面，保留使用者筆記。
+- Affected pages: [[code-audit-all]], [[index]]
+
+## [2026-12-12] update | 修正補丁搬移寫入邊界
+
+- 記錄兩平台 guard 的搬移來源與目的地驗證，更新稽核和發布版本的來源快照。
+- Affected pages: [[system-architecture]], [[framework-introduction]], [[release-and-update]], [[platform-hooks-and-guards]], [[codebase-functional-coverage]], [[code-audit-all]], [[index]]
+
+## [2026-12-12] synthesis | 更新稽核工作樹紀錄
+
+- 核對報告的工作樹狀態與未提交頁面，保留使用者筆記。
+- Affected pages: [[code-audit-all]], [[index]]
+
+## [2026-12-12] update | 修正稽核報告對交易暫存檔的驗證
+
+- 記錄 writer 鎖檔建立與清理時的排除處置，更新稽核及來源快照。
+- Affected pages: [[system-architecture]], [[framework-introduction]], [[release-and-update]], [[code-audit]], [[installer-and-upgrade]], [[platform-adapters-and-release]], [[overview]], [[codebase-functional-coverage]], [[code-audit-all]], [[index]]
+
+## [2026-12-12] update | 保護目錄盤點完整性
+
+- 記錄目錄與檔案讀取失敗時明確停止，更新定向回歸、來源摘要與稽核。
+- Affected pages: [[system-architecture]], [[notebooklm-export]], [[release-and-update]], [[index]], [[archify-visualization]], [[bounded-resource-operations]], [[development-specification]], [[installer-and-upgrade]], [[notebooklm-exporter]], [[platform-adapters-and-release]], [[notebooklm-ba-functional-export]], [[cap-notebooklm-ba-functional-export-ba]], [[cap-notebooklm-ba-functional-export-sa]], [[code-audit-all]], [[codebase-functional-coverage]], [[system-design]]
+
+## [2026-12-12] synthesis | 補正稽核案例證據格式
+
+- 明列長路徑缺陷的程式推導與實測依據，保留使用者筆記。
+- Affected pages: [[code-audit-all]], [[index]]
+
+## [2026-12-12] update | 固定 0.8.5 來源快照
+
+- 核對版號與串流目錄走訪，更新來源摘要與既有稽核記錄。
+- Affected pages: [[framework-introduction]], [[release-and-update]], [[bounded-resource-operations]], [[codebase-functional-coverage]], [[code-audit-all]], [[index]]
+
+## [2026-12-12] update | 防止實際走訪靜默漏檔
+
+- 記錄目錄在預檢後變得不可讀的處理與回歸，更新來源摘要和稽核。
+- Affected pages: [[system-architecture]], [[framework-introduction]], [[notebooklm-export]], [[release-and-update]], [[index]], [[archify-visualization]], [[bounded-resource-operations]], [[development-specification]], [[installer-and-upgrade]], [[notebooklm-exporter]], [[platform-adapters-and-release]], [[platform-hooks-and-guards]], [[wiki-quality-and-provenance]], [[notebooklm-ba-functional-export]], [[cap-analysis-document-generation-sa]], [[cap-notebooklm-ba-functional-export-ba]], [[cap-notebooklm-ba-functional-export-sa]], [[code-audit-all]], [[codebase-functional-coverage]], [[system-design]]
+
+## [2026-12-12] update | 對齊日誌走訪回歸
+
+- 測試改以安全走訪介面確認長日誌只建立一次頁面清單。
+- Affected pages: [[bounded-resource-operations]], [[codebase-functional-coverage]], [[code-audit-all]], [[index]]
 
 ## [2026-12-13] update | 修正框架資料保護、掃描與交付驗證
 
@@ -1119,24 +1142,20 @@ Affected pages: [[codebase-functional-coverage]], [[index]]
 - 複核逐檔需求歸屬、更新來源位置和摘要，保留使用者筆記與先前日誌。
 - Affected pages: [[archify-visualization]], [[ba-knowledge-precedes-traceability]], [[bounded-resource-operations]], [[cap-analysis-document-generation-sa]], [[cap-notebooklm-ba-functional-export-ba]], [[cap-notebooklm-ba-functional-export-sa]], [[code-audit]], [[codebase-functional-coverage]], [[development-specification]], [[framework-introduction]], [[functional-exploration]], [[index]], [[installer-and-upgrade]], [[notebooklm-ba-functional-export]], [[notebooklm-ba-knowledge-export]], [[notebooklm-export]], [[notebooklm-exporter]], [[overview]], [[platform-adapters-and-release]], [[readiness-preflight-required]], [[release-and-update]], [[system-analysis]], [[system-architecture]], [[system-design]], [[wiki-quality-and-provenance]]
 
-
 ## [2026-12-13] update | 核對匯出排除規則、守衛及唯讀診斷
 
 - 更新 Hook 註冊、守衛有效模式、安裝基準、Wiki 欄位錯誤與專案根目錄的檢查說明。同步文件排除規則、來源摘要、需求歸屬與索引。
 - Affected pages: [[archify-visualization]], [[ba-knowledge-precedes-traceability]], [[bounded-resource-operations]], [[cap-analysis-document-generation-sa]], [[cap-notebooklm-ba-functional-export-ba]], [[cap-notebooklm-ba-functional-export-sa]], [[code-audit]], [[codebase-functional-coverage]], [[development-specification]], [[framework-introduction]], [[functional-exploration]], [[index]], [[installer-and-upgrade]], [[notebooklm-ba-functional-export]], [[notebooklm-ba-knowledge-export]], [[notebooklm-export]], [[notebooklm-exporter]], [[overview]], [[platform-adapters-and-release]], [[platform-hooks-and-guards]], [[readiness-preflight-required]], [[release-and-update]], [[system-architecture]], [[system-design]], [[wiki-quality-and-provenance]]
-
 
 ## [2026-12-13] update | 補齊發布測試副本的安裝依賴
 
 - 精簡測試副本納入升級指紋模組，更新發布文件的來源摘要和驗收測試的逐檔追溯。
 - Affected pages: [[codebase-functional-coverage]], [[index]], [[platform-adapters-and-release]], [[release-and-update]]
 
-
 ## [2026-12-13] update | 修正安裝依賴診斷與索引相對路徑
 
 - 缺少 Hook 共用模組時保留結構化診斷，補查 Wiki 交易核心與升級指紋。索引重建接受一般上層路徑，逐層拒絕連結。
 - Affected pages: [[bounded-resource-operations]], [[codebase-functional-coverage]], [[framework-introduction]], [[index]], [[installer-and-upgrade]], [[platform-adapters-and-release]], [[platform-hooks-and-guards]], [[release-and-update]], [[system-analysis]], [[wiki-quality-and-provenance]]
-
 
 ## [2026-12-14] update | 退役分析文件與知識匯出，保留一般業務頁面
 
@@ -1145,12 +1164,10 @@ Affected pages: [[codebase-functional-coverage]], [[index]]
 - 26 頁歷史說明保留原路徑和人工註記，集中於 History。升級只清除原安裝紀錄內指紋相符的退役檔案。
 - Affected pages: [[system-architecture]], [[framework-introduction]], [[notebooklm-export]], [[release-and-update]], [[index]], [[archify-visualization]], [[ba-verification]], [[bounded-resource-operations]], [[code-audit]], [[development-specification]], [[functional-exploration]], [[installer-and-upgrade]], [[notebooklm-exporter]], [[platform-adapters-and-release]], [[platform-hooks-and-guards]], [[query-follow-ups-and-ingest]], [[wiki-quality-and-provenance]], [[overview]], [[generate-analysis-document]], [[notebooklm-ba-knowledge-export]], [[business-analysis-document]], [[notebooklm-ba-functional-export]], [[system-analysis-document]], [[system-design-document]], [[ba-knowledge-precedes-traceability]], [[missing-evidence-remains-gap]], [[readiness-preflight-required]], [[standards-alignment-not-conformance]], [[business-analysis]], [[business-glossary]], [[business-knowledge-gaps]], [[business-process-catalog]], [[business-rule-catalog]], [[cap-analysis-document-generation-ba]], [[cap-analysis-document-generation-sa]], [[cap-notebooklm-ba-functional-export-ba]], [[cap-notebooklm-ba-functional-export-sa]], [[codebase-functional-coverage]], [[functional-requirement-catalog]], [[project-function-catalog]], [[system-analysis]], [[system-design]]
 
-
 ## [2026-12-14] lint | 校正視覺化與交易說明
 
 - 依產生伴隨頁的程式與安裝器核對欄位及鎖定範圍，移除三處已失效的匯出說明。
 - Affected pages: [[archify-visualization]], [[bounded-resource-operations]], [[installer-and-upgrade]], [[index]]
-
 
 ## [2026-12-14] update | 統一掃描模式並修正發版來源核對與視覺化測試
 
@@ -1158,13 +1175,11 @@ Affected pages: [[codebase-functional-coverage]], [[index]]
 - 發版準備依來源清單解析相對路徑，同步更新操作手冊與發版指南。預設視覺化測試可在沒有 Node.js 的環境執行。
 - Affected pages: [[system-architecture]], [[framework-introduction]], [[release-and-update]], [[index]], [[archify-visualization]], [[bounded-resource-operations]], [[code-audit]], [[functional-exploration]], [[platform-adapters-and-release]], [[query-follow-ups-and-ingest]], [[overview]]
 
-
 ## [2026-12-14] update | 檢查適用流程與發版必要頁面，修正掃描測試的路徑和編碼
 
 - 逐筆核對規則與需求連結的業務流程。退役頁面保留原有歷史連結與人工筆記。
 - 發版準備先確認索引、總覽及日誌齊全。掃描整合測試使用實際路徑並在子程序啟用 UTF-8。
 - Affected pages: [[system-architecture]], [[framework-introduction]], [[release-and-update]], [[index]], [[bounded-resource-operations]], [[code-audit]], [[functional-exploration]], [[platform-adapters-and-release]], [[query-follow-ups-and-ingest]], [[wiki-quality-and-provenance]], [[overview]]
-
 
 ## [2026-12-14] update | 核對 Wiki 路徑、發版來源與安裝測試清理
 
@@ -1172,8 +1187,20 @@ Affected pages: [[codebase-functional-coverage]], [[index]]
 - 發版準備依實際變更的檔案更新舊頁面摘要，保留正文與人工筆記。退役測試將交易鎖定檔納入暫存目錄清理。
 - Affected pages: [[system-architecture]], [[framework-introduction]], [[release-and-update]], [[index]], [[bounded-resource-operations]], [[code-audit]], [[development-specification]], [[installer-and-upgrade]], [[platform-adapters-and-release]], [[query-follow-ups-and-ingest]], [[wiki-quality-and-provenance]], [[overview]]
 
-
 ## [2026-12-14] update | 保留受管索引的重複連結警告
 
 - 核對兩平台的安裝健檢，修正第一欄內重複連結未觸發警告的情況。別名及完整路徑指向同一頁時也會計入重複。
 - Affected pages: [[index]], [[bounded-resource-operations]], [[wiki-quality-and-provenance]]
+
+
+## [2026-12-14] update | 整合遠端目錄走訪與既有 Wiki 紀錄
+
+- 保留遠端與本地 Wiki 日誌、人工筆記及已退役頁面，整合目錄走訪和連結檢查。
+- 2026-12-12 的稽核報告保留原始內容與來源清單，標記為 stale，需重新健檢才能代表合併後現況。
+- Affected pages: [[system-architecture]], [[framework-introduction]], [[release-and-update]], [[index]], [[archify-visualization]], [[bounded-resource-operations]], [[code-audit]], [[development-specification]], [[installer-and-upgrade]], [[platform-adapters-and-release]], [[platform-hooks-and-guards]], [[wiki-quality-and-provenance]], [[overview]], [[code-audit-all]]
+
+
+## [2026-12-14] update | 整合交易暫存檔與稽核驗證
+
+- 稽核允許實際交易檔在掃描後建立或清理，已清理的檔案須符合寫入器產生的名稱，並保留對虛構來源的檢查。
+- Affected pages: [[system-architecture]], [[framework-introduction]], [[release-and-update]], [[index]], [[bounded-resource-operations]], [[code-audit]], [[installer-and-upgrade]], [[platform-adapters-and-release]], [[wiki-quality-and-provenance]], [[overview]]

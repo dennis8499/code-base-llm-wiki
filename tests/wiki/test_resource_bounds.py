@@ -38,6 +38,45 @@ class ResourceBoundsTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             run_git(Path("."), "fetch", "origin")
 
+    def test_offline_git_ignores_another_repositories_inherited_environment(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            repos = []
+            for name in ("selected", "other"):
+                repo = root / name
+                subprocess.run(["git", "init", "-q", str(repo)], check=True, capture_output=True)
+                (repo / (name + ".py")).write_text(name + "\n", encoding="utf-8")
+                subprocess.run(["git", "-C", str(repo), "add", "."], check=True, capture_output=True)
+                subprocess.run(["git", "-C", str(repo), "-c", "user.name=Wiki",
+                                "-c", "user.email=wiki@example.invalid", "commit", "-qm", name],
+                               check=True, capture_output=True)
+                if name == "selected":
+                    (repo / "second.py").write_text("second\n", encoding="utf-8")
+                    subprocess.run(["git", "-C", str(repo), "add", "."], check=True, capture_output=True)
+                    subprocess.run(["git", "-C", str(repo), "-c", "user.name=Wiki",
+                                    "-c", "user.email=wiki@example.invalid", "commit", "-qm", "second"],
+                                   check=True, capture_output=True)
+                repos.append(repo)
+            selected, other = repos
+            expected = run_git(selected, "rev-parse", "HEAD").stdout.strip()
+            expected_count = run_git(selected, "rev-list", "--count", "HEAD").stdout.strip()
+            shallow, graft = root / "inherited-shallow", root / "inherited-grafts"
+            shallow.write_text(expected + "\n", encoding="ascii")
+            graft.write_text(expected + "\n", encoding="ascii")
+            other_git = other / ".git"
+            inherited = {
+                "GIT_DIR": str(other_git), "GIT_COMMON_DIR": str(other_git), "GIT_WORK_TREE": str(other),
+                "GIT_INDEX_FILE": str(other_git / "index"), "GIT_OBJECT_DIRECTORY": str(other_git / "objects"),
+                "GIT_ALTERNATE_OBJECT_DIRECTORIES": str(other_git / "objects"),
+                "GIT_SHALLOW_FILE": str(shallow), "GIT_GRAFT_FILE": str(graft),
+            }
+            with mock.patch.dict(os.environ, inherited):
+                self.assertEqual(expected, run_git(selected, "rev-parse", "HEAD").stdout.strip())
+                self.assertEqual("false", run_git(selected, "rev-parse", "--is-shallow-repository").stdout.strip())
+                self.assertEqual(expected_count, run_git(selected, "rev-list", "--count", "HEAD").stdout.strip())
+                self.assertEqual("selected\n", run_git(selected, "show", "HEAD:selected.py").stdout)
+                self.assertEqual(["second.py", "selected.py"], run_git(selected, "ls-files").stdout.splitlines())
+
     def test_missing_promisor_object_never_launches_fetch(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
@@ -264,14 +303,14 @@ class ResourceBoundsTests(unittest.TestCase):
             log = root / "wiki/log.md"
             log.write_text("---\nlast_updated: 2026-10-20\n---\n<!-- codebase-wiki:log-contract-v1 -->\n" +
                            "\n## [2026-10-20] update | change\n- Affected pages: [[page]]\n" * 2000, encoding="utf-8")
-            original = Path.rglob; calls = []
-            def rglob(path, pattern, *args, **kwargs):
-                calls.append(pattern)
-                return original(path, pattern, *args, **kwargs)
-            with mock.patch.object(Path, "rglob", rglob):
+            original = module.iter_regular_tree_files; calls = []
+            def iter_files(path, *args, **kwargs):
+                calls.append(path)
+                return original(path, *args, **kwargs)
+            with mock.patch.object(module, "iter_regular_tree_files", side_effect=iter_files):
                 result = module.validate_log(log, root, use_git=False)
             self.assertTrue(result["ok"], result)
-            self.assertEqual(calls.count("*.md"), 1)
+            self.assertEqual(calls, [root / "wiki"])
 
 
 if __name__ == "__main__":

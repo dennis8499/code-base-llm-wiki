@@ -291,6 +291,28 @@ class WriteGuardTests(unittest.TestCase):
             with mock.patch.object(module, "audit_path_is_safe", return_value=True):
                 self.assertEqual(module.recent_log_headings(log), [])
 
+    def test_session_reports_incomplete_inventory_on_unreadable_directory(self) -> None:
+        spec = importlib.util.spec_from_file_location("wiki_session_inventory_under_test", SESSION_HOOK)
+        assert spec and spec.loader
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            blocked = root / "wiki" / "blocked"
+            blocked.mkdir(parents=True)
+            (blocked / "notes.md").write_text("content", encoding="utf-8")
+            real_scandir = os.scandir
+
+            def scandir(path):
+                if Path(path) == blocked:
+                    raise PermissionError("simulated unavailable directory")
+                return real_scandir(path)
+
+            with mock.patch.object(os, "scandir", side_effect=scandir):
+                message = module.build_message(root)
+            self.assertIn("Wiki inventory incomplete", message)
+            self.assertNotIn("Pages: 0", message)
+
     def test_codex_session_matcher_covers_compaction_sources(self) -> None:
         hooks = json.loads((REPO_ROOT / ".codex/hooks.json").read_text(encoding="utf-8"))
         matcher = hooks["hooks"]["SessionStart"][0]["matcher"]
@@ -347,6 +369,32 @@ class WriteGuardTests(unittest.TestCase):
         self.assertEqual(paths, ["wiki/overview.md", "src/raw.py"])
         self.assertTrue(guard.is_allowed_path(paths[0], "wiki-only"))
         self.assertFalse(guard.is_allowed_path(paths[1], "wiki-only"))
+
+    def test_apply_patch_checks_both_move_endpoints_for_each_platform(self) -> None:
+        guard = load_guard()
+        cases = (
+            ("wiki/overview.md", "wiki/renamed.md", False),
+            ("wiki/overview.md", "src/raw.py", True),
+            ("wiki/overview.md", "../outside.md", True),
+            ("src/raw.py", "wiki/renamed.md", True),
+        )
+        with mock.patch.object(guard, "read_guard_mode", return_value="wiki-only"):
+            for platform in ("codex", "copilot"):
+                for source, destination, blocked in cases:
+                    with self.subTest(platform=platform, source=source, destination=destination):
+                        patch = (
+                            f"*** Update File: {source}\n"
+                            f"*** Move to: {destination}\n"
+                            "@@\n-old\n+new\n"
+                        )
+                        self.assertEqual(
+                            guard.extract_paths("apply_patch", {"patch": patch}),
+                            [source, destination],
+                        )
+                        result = self.run_guard(
+                            guard, {"tool_name": "apply_patch", "tool_input": {"patch": patch}}, platform
+                        )
+                        self.assertEqual(result.get("permissionDecision") == "deny", blocked)
 
     def test_codex_deny_output_uses_nested_hook_contract(self) -> None:
         guard = load_guard()

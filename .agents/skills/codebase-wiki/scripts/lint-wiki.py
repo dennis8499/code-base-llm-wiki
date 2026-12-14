@@ -12,7 +12,7 @@ import re
 import sys
 from typing import Any
 
-from frontmatter import configure_utf8_stdio, parse_frontmatter_text, validate_regular_tree
+from frontmatter import configure_utf8_stdio, iter_regular_tree_files, parse_frontmatter_text, validate_regular_tree
 from wiki_links import WIKILINK_PATTERN, WikiLinks, normalized_target
 
 
@@ -93,8 +93,7 @@ def lint_wiki(
 ) -> dict[str, Any]:
     """Run Wiki checks, optionally disabling Git freshness/baseline checks."""
 
-    validate_regular_tree(wiki_dir)
-    pages = sorted(wiki_dir.rglob("*.md"))
+    pages = sorted(path for path in iter_regular_tree_files(wiki_dir) if path.match("*.md"))
     texts = {path: page_texts[path] if page_texts is not None and path in page_texts
              else path.read_text(encoding="utf-8") for path in pages}
     frontmatters = {path: parse_frontmatter_text(text) for path, text in texts.items()}

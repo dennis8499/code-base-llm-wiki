@@ -110,5 +110,7 @@ separate check.
 
 Windows absolute edit paths are accepted when their resolved target stays within
 the repository; drive-relative and outside-repository paths remain rejected.
+For an `apply_patch` move, the guard checks both the original path and the
+destination against the configured mode.
 Durable Wiki edits use the writer/CAS workflow in
 [resource-safety.md](resource-safety.md); the path hook does not replace that lock.

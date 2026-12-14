@@ -19,6 +19,8 @@ from frontmatter import (
     checked_directory,
     configure_utf8_stdio,
     is_reparse_point as _is_reparse_point,
+    iter_regular_tree_files,
+    iter_tree_paths,
     parse_frontmatter_text,
 )
 from wiki_links import WIKILINK_PATTERN, WikiLinks, normalized_target
@@ -74,7 +76,7 @@ def validate_wiki_tree(wiki_dir: pathlib.Path) -> None:
         raise OSError(f"Wiki directory must not be a symlink or reparse point: {wiki_dir}")
     if not wiki_dir.is_dir():
         raise OSError(f"Wiki directory is not a directory: {wiki_dir}")
-    for path in wiki_dir.rglob("*"):
+    for path in iter_tree_paths(wiki_dir):
         if _is_reparse_point(path):
             raise OSError(f"Wiki tree must not contain symlink or reparse point: {path}")
 
@@ -103,7 +105,8 @@ def index_section(fields: dict, path: pathlib.Path) -> str | None:
 
 def index_inventory(wiki_dir: pathlib.Path) -> tuple[dict[str, str], WikiLinks]:
     validate_wiki_tree(wiki_dir)
-    pages = sorted(wiki_dir.rglob("*.md"))
+    pages = sorted(path for path in iter_regular_tree_files(wiki_dir, link_check=_is_reparse_point)
+                   if path.match("*.md"))
     expected: dict[str, str] = {}
     for path in pages:
         if path.name in SKIP_FILES:
@@ -177,7 +180,8 @@ def rebuild_index(wiki_dir: pathlib.Path, *, proposed: dict[pathlib.Path, str] |
 
     # 收集所有 .md 檔案
     proposed = proposed or {}
-    md_files = sorted(set(wiki_dir.rglob("*.md")) | proposed.keys())
+    md_files = sorted({path for path in iter_regular_tree_files(wiki_dir, link_check=_is_reparse_point)
+                       if path.match("*.md")} | proposed.keys())
 
     for fp in md_files:
         if fp.name in SKIP_FILES:

@@ -20,7 +20,7 @@ sources:
   - tests/contracts/test_code_audit_validator.py
   - tests/fixtures/code-audit/history/README.md
   - tests/fixtures/code-audit/history/expected-findings.md
-source_digest: "sha256:b576595cb72b201b70cf7f58f05342f70c99efa29dd3230aec32c06f9f46f9b4"
+source_digest: "sha256:ebcffcdbf55cdc26299f942ed93fe5f750143fd39f59a2729ee49d3a5e18003d"
 derived_from: ["[[system-architecture]]", "[[platform-adapters-and-release]]"]
 last_updated: 2026-12-14
 tags: [module, code-audit, static-analysis, business-logic, git-history]
@@ -53,10 +53,10 @@ Audit 報告以穩定的 `FUNC-*` 功能／使用情境呈現結果，以入口�
 逐檔處置的 Category 沿用 scanner 契約：included 使用來源類別；excluded 或 read-issue 可使用
 `sensitive`、`binary_or_generated`、`binary_or_unsupported_encoding`、`framework_adapter`、
 `wiki_knowledge_layer`、`export_output`、`configured_exclude`、`scan_scope_tests`、`link_boundary`
-或 `unreadable`。`sensitive_filename` 只作為 exclusion reason。Scanner 不追蹤 linked file
+或 `unreadable`。交易鎖檔與暫存檔若被排除為 `binary_or_generated`，其建立或清理不使相同來源快照失效；虛構的納入來源仍被拒絕。`sensitive_filename` 只作為 exclusion reason。Scanner 不追蹤 linked file
 target，且會拒絕 linked/reparse 的 `codebase-wiki.toml` 或舊設定檔。
 
-v3 和 v4 都需要 `scan_profile`。首次 Wiki 寫入前後，僅根目錄 `.codebase-wiki-write.lock` 允許缺列或多列，若報告列出該檔案則分類必須是 `binary_or_generated` 且處置為 `excluded`。其餘列仍須完全相符。若遇到 [[functional-exploration]] 記錄的入口識別碼碰撞，應重新掃描並複核受影響的報告。
+v3 和 v4 都需要 `scan_profile`。交易鎖與暫存檔可在掃描及寫入期間建立或清理。報告中的對應項目須分類為 `binary_or_generated` 並標示 `excluded`，已清理的項目須符合寫入器產生的名稱。其他檔案列仍須完全相符。若遇到 [[functional-exploration]] 記錄的入口識別碼碰撞，應重新掃描並複核受影響的報告。
 
 ## 判定方式
 

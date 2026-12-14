@@ -14,6 +14,8 @@ status: retired
 
 歷史關聯見 [[notebooklm-exporter]]。
 
+2026-12-12 的完整盤點保留於 Git 版本 `502d8c6` 的同一路徑。
+
 <!-- codebase-wiki:user-notes:start -->
 ## Reviewer Notes
 

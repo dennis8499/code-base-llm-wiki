@@ -27,7 +27,7 @@ EDIT_TOOL_NAMES = {
     "write",
 }
 PATCH_FILE_PATTERN = re.compile(
-    r"^\*\*\* (?:Add|Update|Delete) File:\s*(.+)$",
+    r"^\*\*\* (?:(?:Add|Update|Delete) File|Move to):[ \t]*(.+)$",
     re.MULTILINE,
 )
 DRIVE_PATH_PATTERN = re.compile(r"^[A-Za-z]:")

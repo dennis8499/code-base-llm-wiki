@@ -16,6 +16,12 @@ import sys
 import tempfile
 from typing import Any, Sequence
 
+try:
+    from frontmatter import iter_tree_paths
+except ModuleNotFoundError:  # The installer can also be loaded directly by path.
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from frontmatter import iter_tree_paths
+
 
 sys.dont_write_bytecode = True
 if str(Path(__file__).resolve().parent) not in sys.path:
@@ -98,11 +104,11 @@ def _files(root: Path, relative_root: str) -> list[tuple[Path, str]]:
     if not source.exists():
         return []
     files: list[tuple[Path, str]] = []
-    for path in sorted(source.rglob("*")):
+    for path in sorted(iter_tree_paths(source)):
         _validate_framework_source_path(root, path)
         relative = path.relative_to(root).as_posix()
         if (
-            path.is_file()
+            stat.S_ISREG(os.stat(path, follow_symlinks=False).st_mode)
             and not any(part in EXCLUDED_PARTS for part in path.relative_to(root).parts)
             and path.suffix != ".pyc"
             and relative != INSTALL_STATE_PATH

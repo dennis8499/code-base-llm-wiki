@@ -26,7 +26,7 @@ sources:
   - ".agents/skills/codebase-wiki/vendor/archify-manifest.json"
   - "tests/visualization/test_archify_acceptance.py"
   - ".agents/skills/codebase-wiki/bin/windows-x64/LICENSE.txt"
-source_digest: "sha256:df8a63b7bf4a7a9b5561481805d515d06e1b371c60598526e752e7785c606808"
+source_digest: "sha256:59754bfa3c23db9531d35aab3f4ca7e4b2e4240f1e77d82d7689f6ddb9b22be0"
 derived_from: ["[[overview]]", "[[installer-and-upgrade]]", "[[platform-hooks-and-guards]]"]
 last_updated: 2026-12-14
 tags: [guide, onboarding, framework, copilot, codex]
