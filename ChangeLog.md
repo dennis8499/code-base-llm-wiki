@@ -6,6 +6,8 @@
 
 ## Unreleased
 
+## 0.9.0 - 2026-12-15
+
 ### Added
 
 - 新增唯讀 `doctor.py`、Task Tracker 十分鐘導覽，以及兩個安裝入口的跨平台暫存專案驗收。
