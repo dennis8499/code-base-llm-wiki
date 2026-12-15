@@ -2,7 +2,7 @@
 title: Wiki Activity Log
 type: log
 sources: []
-last_updated: 2026-12-14
+last_updated: 2026-12-15
 tags: [log]
 status: active
 ---
@@ -1204,3 +1204,9 @@ Affected pages: [[codebase-functional-coverage]], [[index]]
 
 - 稽核允許實際交易檔在掃描後建立或清理，已清理的檔案須符合寫入器產生的名稱，並保留對虛構來源的檢查。
 - Affected pages: [[system-architecture]], [[framework-introduction]], [[release-and-update]], [[index]], [[bounded-resource-operations]], [[code-audit]], [[installer-and-upgrade]], [[platform-adapters-and-release]], [[wiki-quality-and-provenance]], [[overview]]
+
+
+## [2026-12-15] update | Prepare release v0.9.0 metadata
+
+- Checked `697145e10882956ba2891192e18cacff3b17ca59` and refreshed only VERSION/README fingerprints.
+- Affected pages: [[framework-introduction]], [[release-and-update]]
