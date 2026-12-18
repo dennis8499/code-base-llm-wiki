@@ -19,28 +19,7 @@ permissions:
   actions: read
 
 jobs:
-  select:
-    name: Select exact main CI proof
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
-    runs-on: windows-latest
-    outputs:
-      reuse_run_id: ${{ steps.proof.outputs.reuse_run_id }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-python@v7
-        with:
-          python-version: '3.14'
-      - name: Reuse only complete trusted main proof within seven days
-        id: proof
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python -X utf8 -B scripts/release_ci.py select --output "$env:GITHUB_OUTPUT"
-
   build:
-    needs: select
-    if: ${{ always() && (needs.select.result == 'skipped' || (needs.select.result == 'success' && needs.select.outputs.reuse_run_id == '')) }}
     name: Validate [${{ matrix.cell }}]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
@@ -90,8 +69,8 @@ jobs:
 
   publish:
     name: Promote verified bytes to formal Release
-    needs: [select, build]
-    if: ${{ always() && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') && needs.select.result == 'success' && (needs.build.result == 'success' || (needs.build.result == 'skipped' && needs.select.outputs.reuse_run_id != '')) }}
+    needs: [build]
+    if: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') && needs.build.result == 'success' }}
     runs-on: windows-latest
     permissions:
       contents: write
@@ -106,8 +85,7 @@ jobs:
       - name: Verify proof and publish idempotently without rebuilding
         env:
           GH_TOKEN: ${{ github.token }}
-          REUSE_RUN_ID: ${{ needs.select.outputs.reuse_run_id }}
-        run: python -X utf8 -B scripts/release_ci.py publish --run-id "$env:REUSE_RUN_ID" --fallback-current-run --output release-publication.json
+        run: python -X utf8 -B scripts/release_ci.py publish --output release-publication.json
       - name: Save verified formal asset digests
         uses: actions/upload-artifact@v7
         with:

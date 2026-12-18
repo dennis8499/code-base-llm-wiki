@@ -329,8 +329,8 @@ code，也不是外部分析器。沒有版本標記的既有報告維持 legacy
 
 | 環境 | 狀態 | 備註 |
 | --- | --- | --- |
-| Windows / PowerShell | 支援 | Installer 與 scripts 使用 Python 3.11+ |
-| macOS / Linux | 支援 | 使用對應的路徑語法執行相同 Python commands |
+| Windows x64 / PowerShell | 支援 | Installer 與 scripts 使用 Python 3.11+；CI 驗證 Python 3.11 與 3.14 |
+| macOS / Linux | 未承諾／未驗證 | 部分 host-native 命令可能可用，不納入正式支援或發版驗證 |
 | GitHub Copilot | `static-compatible / runtime-unverified` | VS Code 使用 prompts，其他 hosts 使用共用 Skill |
 | OpenAI Codex | `static-compatible / runtime-unverified` | 支援自然語言與 `$codebase-wiki` |
 | Obsidian | 相容 | Wiki 使用 `[[wikilink]]` |

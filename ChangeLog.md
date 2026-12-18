@@ -6,6 +6,17 @@
 
 ## Unreleased
 
+### Changed
+
+- 每次版本 tag 都重新執行完整 Windows Python 3.11／3.14 CI 矩陣；發布只接受當次 tag run 的證據。
+- 正式發版前要求 Codex host UAT：四個可寫入情境各 3 次、唯讀 Query 1 次；缺少證據或失敗會阻擋 tag。
+- 將正式平台支援範圍明確限定為 Windows x64；macOS／Linux 僅列為未承諾、未驗證平台。
+- 將掃描器資源測試聚焦於 UTF-8、摘要與預算等可觀察結果，移除對固定讀取區塊及 EOF 探測方式的實作假設。
+
+### Removed
+
+- Remove superseded release snapshots from current operational documentation while retaining formal release history and compatibility evidence.
+
 ## 0.9.0 - 2026-12-15
 
 ### Added

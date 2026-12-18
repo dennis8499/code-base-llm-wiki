@@ -21,9 +21,9 @@ sources:
   - .agents/skills/codebase-wiki/scripts/rebuild-index.py
   - ".agents/skills/codebase-wiki/references/resource-safety.md"
   - "docs/operations/setup/README.md"
-source_digest: "sha256:4e9aa2e5d2a4a4cd7e056d5a5d20acb6ccbc3bb417eae9013b712f84855a2880"
+source_digest: "sha256:d835696017e49be98b96ebc289df3fa746e19d35ff1415bbd688bac1db8969fc"
 derived_from: ["[[system-architecture]]", "[[wiki-quality-and-provenance]]"]
-last_updated: 2026-12-14
+last_updated: 2026-12-18
 tags: [module, resource, concurrency, offline, provenance]
 status: active
 ---
@@ -53,7 +53,7 @@ status: active
 
 ## 檢查與結果
 
-`tests/wiki/test_resource_bounds.py` 覆蓋本機 promisor 缺 blob 無 fetch、時間／輸出限制、真正 bounded 目錄列舉、UTF-8 chunk 邊界、短讀取、微小檔案與大檔尾端配置，以及連續 invalid／binary／oversized 來源的實際累計 read bytes、額度耗盡後零開檔、EOF／成長衝突與 I/O 失敗計費。`tests/contracts/test_project_scanner.py` 核對新舊掃描設定的優先順序、範圍和快照。`tests/wiki/test_wiki_transaction.py` 覆蓋備妥寫入期間的頁面、日誌與其他檔案漂移、受保護路徑的別名、writer lock、失敗 rollback，以及清理中斷後重試。
+`tests/wiki/test_resource_bounds.py` 覆蓋本機 promisor 缺 blob 不觸發 fetch、時間／輸出限制、有界目錄列舉、短讀取下 UTF-8 與摘要一致、單檔／總量預算、invalid／binary／oversized／I/O 失敗的預算計費、耗盡後不再開檔，以及 EOF／成長邊界。測試檢查可觀察的文字、摘要、未完成狀態與預算上限，不固定讀取區塊大小或尾端探測策略。`tests/contracts/test_project_scanner.py` 核對新舊掃描設定的優先順序、範圍和快照。`tests/wiki/test_wiki_transaction.py` 覆蓋備妥寫入期間的頁面、日誌與其他檔案漂移、受保護路徑的別名、writer lock、失敗 rollback，以及清理中斷後重試。
 
 `tools/benchmark_resources.py` 的歷史 scanner 測量使用 in-memory file doubles，未包含實體磁碟 I/O；Windows Python 3.14.7 三次中位數 8,000 files 為 3.988 → 1.655 秒。Log 則使用實體暫存頁面，201 pages／1,000 links 為 3.084 → 0.0267 秒。後續實體 8,000 個 10-byte 檔案曾暴露舊候選串流配置退步；保留該失敗實測後修正起讀大小。另以五組交替、各自 fresh process 的修正前後微測，舊候選 5.991 秒 → 修正後 1.195 秒，每輪 snapshot、1,512,963-byte inventory 與 8,000 次來源開檔完全一致，原始 rows 與實作 SHA 存於 `docs/operations/validation/resource-benchmark.json`。這些是本機局部測量；正式 HEAD 配對、端到端與服務容量各自驗收。
 

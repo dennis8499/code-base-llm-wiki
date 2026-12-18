@@ -2,7 +2,8 @@
 
 框架維護者必須在乾淨、隔離的 Git worktree 執行 deterministic checks；公開發版則由
 `.github/workflows/release.yml` 在推送版本 tag 時提升已驗證產物。PR、main、手動與 reusable workflow
-先在 Windows runner 執行 Python 3.11／3.14 validation；tag 只重用相同提交且完整可信的近期證據，否則重跑完整 Windows 矩陣。
+在 Windows runner 執行 Python 3.11／3.14 validation；每次 tag 都重新執行完整 Windows 矩陣，
+不採用其他 workflow run 的先前證據。
 兩個平台 ZIP、manifest、checksum 只建置一次，publish 核對後提升原始位元組；詳細契約見
 [版本、發佈與更新契約](../releases/README.md)。
 
@@ -13,16 +14,15 @@
 | GitHub Copilot | `static-compatible / runtime-unverified` | 靜態驗證涵蓋入口、內建 agent 設定與共用工作流 |
 | OpenAI Codex | `static-compatible / runtime-unverified` | 靜態驗證涵蓋入口、安裝器與 deterministic checks |
 
-Copilot runtime 不可用時，狀態固定停在 `static-compatible / runtime-unverified`。
-公開發版的必要門檻是本頁完整 deterministic checks 與 release readiness 全部通過。
-尚未重跑 host runtime UAT 時可發佈，但文件及 Release 說明必須保留
-`runtime-unverified`；只有五項 active Codex 情境各取得完整 3/3 後，才能宣告
-相應 host/runtime 的 `runtime-verified`。
-任何未來 host UAT 任一 run 失敗時不得取多數決；修復後須重新取得該情境完整 3/3。
+Copilot runtime 沒有可用驗收環境，狀態固定停在 `static-compatible / runtime-unverified`；
+靜態契約結果不代表 Copilot host runtime 已驗證。每次正式發版前都必須完成下方的 Codex
+host UAT 並通過本頁 deterministic checks 與 release readiness；Codex UAT 缺少證據或任一
+情境失敗時不得推送 tag。修復後須對受影響情境重新執行完整指定次數。
 
-## 跨平台抽驗
+## 平台支援與 best-effort 檢查
 
-在 Windows 以外的 Linux 或 macOS 工作副本也可執行下列命令。記錄作業系統、Python 版本、來源版本和結果，與 Windows CI 分開存放。
+正式支援平台為 Windows x64。macOS／Linux 未承諾支援，也不納入 CI 或正式發版驗證；
+維護者可自行嘗試下列 best-effort 命令，但結果不能作為正式平台支援證據。
 
 ```sh
 python3 -X utf8 -B -m unittest -v tests.installer.test_doctor tests.contracts.test_project_scanner tests.installer.test_analysis_removal
@@ -32,43 +32,9 @@ python3 -X utf8 -B -m unittest -v tests.installer.test_doctor tests.contracts.te
 `-X utf8` 啟動。Windows 可用 CP950 和包含中文的暫存路徑驗證 JSON 中的專案根目錄，
 並確認錯置設定時收到包含欄位名稱的錯誤訊息。
 
-兩個 adapter 各自在暫存的 Task Tracker 驗證預覽、套用、升級、唯讀診斷和設定漂移。另驗證入口識別碼、未讀來源、復原及自訂索引路徑。以符號連結模擬暫存目錄上層的別名時，記錄為等效路徑測試，與 macOS 原生執行分開列示。Linux 的 Codex Hook 測試需要 shell 能找到 `python`，可使用暫存虛擬環境。這些測試不會啟動 Agent host。五項互動驗收的證據格式見 [樣例](../../../samples/README.md)。
+兩個 adapter 各自在 Windows 暫存的 Task Tracker 驗證預覽、套用、升級、唯讀診斷和設定漂移。另驗證入口識別碼、未讀來源、復原及自訂索引路徑。以符號連結模擬暫存目錄上層的別名時，記錄為等效路徑測試，不代表 macOS/Linux 原生支援。這些測試不會啟動 Agent host。五項互動驗收的證據格式見 [樣例](../../../samples/README.md)。
 
 測試會直接從隔離目標啟動已安裝的 Doctor，確認缺少 Hook 共用模組、Wiki 寫入核心或必要指紋時仍會回報 JSON 錯誤，並比對診斷前後的檔案雜湊。索引測試從不同工作目錄寫入標準 `wiki`，驗證人工內容、單筆日誌及路徑中的連結。模擬連結與實際檔案系統測試分開記錄。若 Windows junction 或權限繼承測試受阻，請在同一環境分別重跑基準與候選版本，保留失敗或略過的原因。
-
-## v0.7.1 歷史驗收
-
-v0.7.1 的來源 commit `7df56c9148293751f3f097e00e3dcf69ac169897` 通過完整設定 CI 矩陣；
-[Python 3.11／3.14 完整 CI](https://github.com/dennis8499/code-base-llm-wiki/actions/runs/41075270146)
-執行 unit suite 與 deterministic gates；[tag 發布工作](https://github.com/dennis8499/code-base-llm-wiki/actions/runs/41075958359)
-完成 release readiness、canonical asset 建置及正式發布。Codex 與 Copilot 均為 contract v7；
-本機 static/deterministic gates 通過，但兩個 host runtime UAT 尚未重跑，仍標示
-`runtime-unverified`。
-
-## v0.7.0 前次驗收基線
-
-v0.7.0 的來源 commit `ed2c1d709994abbf41044fa10ccbfcf441c735ba` 於 2026-10-30 通過
-Python 3.11／3.14 矩陣；兩個 host runtime UAT 當時尚未重跑。後續版本的驗收以各自的
-tag 與 CI 證據為準。
-
-## 歷史驗收基線：v6（2026-09-08）
-
-以下是截至 2026-09-08 的 v6 本機 contract、installer、behavior、Wiki governance 與
-deterministic suite 為準；Codex host runtime 尚未重跑。2026-09-03 的 v4 Codex CLI 0.152.1
-歷史驗收曾在彼此獨立的 Task Tracker Git fixtures
-完成 18 個有效 runs：Interactive ingest、Batch ingest、Wiki-first query、Lint、
-Code archaeology 與當時仍存在的 Guide 情境各 3/3。這是歷史基線，不代表 Guide 是
-目前的 active capability。每個 run 都保存 JSONL tool events、
-前後 hashes、Git 狀態、情境 assertions 與 deterministic check 輸出；raw sources
-全程不變。證據保存在專用的隔離本機驗收目錄，不提交 session data 或 generated Wiki。
-
-UAT 首輪暴露並修復三項缺口；受影響情境修正後均重新取得完整 3/3：
-
-| 缺口 | 修復與回歸契約 |
-| --- | --- |
-| Python 3.13+ 的 Windows staging DACL 使安裝檔只對建立者可讀 | 測試在暫存父目錄設定 Authenticated Users（`S-1-5-11`）可繼承的 read/execute ACE，再確認已安裝檔 ACL 含該 SID；不依賴 `icacls` 顯示 `(I)` 標記 |
-| `overview.md` 被排除 orphan 檢查時也意外跳過 index completeness | orphan 與 index completeness 分開判斷；overview 缺索引必須回報 `index_missing` |
-| 保存 archaeology synthesis 後只由 index/log 連入，造成 semantic orphan | 保存契約要求相關內容頁的語意 inbound wikilink；沒有更適合頁面時由 overview 加入不臆測的 related finding |
 
 ## Deterministic checks
 
@@ -170,6 +136,7 @@ Wiki 交易測試注入快照後漂移、受保護路徑別名與清理中斷，
 
 2026-12-04 以 `v0.8.1` 的提交 `129bd01` 為基準。Codex CLI `0.173.0` 的 `gpt-6.2-sol`、`gpt-6.1-sol`、`gpt-6-luna` 各試跑 20 個合成情境及三個條件。
 工作流檔案缺少讀取證據，三個模型的完整對照列為未驗證。主機狀態依下方獨立的驗收矩陣判定。
+此對照屬非發版研究；只有 prompt 或 workflow 有實質變動時才重跑，且必須保留工作流讀取證據。
 
 固定路徑字元數取已安裝的 AGENTS 區塊、共用 Skill、路由與選定 workflow。Copilot 另計入全域指令與對應 prompt。
 
@@ -214,13 +181,30 @@ v4 findings 另須具備 `[P0]`–`[P3]` 標題、白話說明、程式推導案
 來源檔案需在健檢前後維持相同 hash；健檢不執行樣例程式或其測試。
 
 自然語言不做 byte-for-byte golden comparison；驗收 evidence、結構、安全邊界與
-artifact。每個 Codex 情境在全新 fixture 執行三次，並保存：
+artifact。每次正式發版前，以來源 commit、Codex CLI 版本和模型版本固定驗收範圍；
+四個可寫入情境各在全新 fixture 執行三次，唯讀 Query 在全新 fixture 執行一次，
+共 13 次。每次 repetition 都使用獨立 fixture。保存：
 
 - `codex --version`；
 - Codex `--json` JSONL tool events 與最後回覆；
 - raw `src/`、`config/` 的 before/after SHA-256；
 - Wiki before/preview/after hashes；
 - deterministic check stdout、stderr、exit code 與情境 assertion 結果。
+
+Release candidate 檢查紀錄至少填入以下欄位；保存於隔離驗收目錄，並在發版審查時確認
+來源 commit、CLI／模型與通過次數完整：
+
+| 欄位 | 紀錄 |
+| --- | --- |
+| Candidate source commit | `<完整 SHA>` |
+| Codex CLI version | `<codex --version>` |
+| Model | `<實際模型識別>` |
+| Interactive Ingest | `__/3 passed` |
+| Batch Ingest | `__/3 passed` |
+| Lint preview and confirmed repair | `__/3 passed` |
+| Code Archaeology preview and explicit persistence | `__/3 passed` |
+| Wiki-first Query (read-only) | `__/1 passed` |
+| Gate result | `pass` only when every required run passes; otherwise `blocked` |
 
 Interactive Ingest、Lint 與 Archaeology 的 preview/persist 階段必須沿用同一
 session；Batch 與 Query 使用明確單次授權。測試證據只放隔離暫存目錄，
@@ -232,9 +216,11 @@ session；Batch 與 Query 使用明確單次授權。測試證據只放隔離暫
 - [ ] Windows runner 上 Python 3.11 與 3.14 的 unit、compile、parity、frontmatter、stale、log、stats、lint、index checks 全部通過。
 - [ ] Lint 的 missing-module coverage 與 contradictions 已人工審查。
 - [ ] Copilot 標示為 `static-compatible / runtime-unverified`，沒有誤稱 runtime pass。
-- [ ] 若宣告 host runtime verified，五個 active 情境各有 3/3 證據；否則維持 `runtime-unverified`。
+- [ ] Codex host UAT 在本次 release candidate 上完成：Interactive Ingest、Batch Ingest、Lint、Code Archaeology 各 3/3，唯讀 Query 1/1；缺少證據或有失敗時不得推送 tag。
+- [ ] UAT 若有失敗，修復後將受影響情境重新執行完整次數，並保存新的結果；舊失敗結果仍保留在驗收紀錄。
+- [ ] Copilot 維持 `static-compatible / runtime-unverified`；Codex UAT 結果只適用於紀錄中的 CLI／模型，不外推至其他 host 或模型。
 - [ ] Raw source before/after hashes 相同，Wiki 寫入數與 operation coupling 正確。
-- [ ] `.github/workflows/release.yml` 是唯一 workflow，且只在版本 tag push 時觸發。
+- [ ] `.github/workflows/release.yml` 是唯一 release workflow；每次版本 tag push 都重跑完整矩陣，只有 tag 可發布。
 - [ ] `wiki/index.md` 已同步，`wiki/log.md` 只追加一筆本次 framework update。
 - [ ] ChangeLog 已記錄 durable behavior change。
 - [ ] v9 平台契約、業務頁、舊版升級保護與 Wiki 語意驗收均通過。

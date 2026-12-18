@@ -14,9 +14,9 @@ sources:
   - .agents/skills/codebase-wiki/scripts/validate-code-audit.py
   - tests/tgrep/test_tgrep_search.py
   - ".agents/skills/codebase-wiki/bin/windows-x64/LICENSE.txt"
-source_digest: "sha256:bec2051c9ac710f734abddb5d7f8aeec1b6a5c7413dd8599d5512d313631e513"
+source_digest: "sha256:12bc6cd2abc6a19522bbfd4273d57c6ebb6e3bee305becee88f9aa8f36b3c5f5"
 derived_from: []
-last_updated: 2026-12-14
+last_updated: 2026-12-18
 tags: [framework, business-knowledge, wiki]
 status: active
 ---
@@ -69,6 +69,8 @@ tgrep wrapper 定位候選 source；結果必須重新讀取目前 source 才能
 `LICENSE` 與 tgrep 1.0.5 的 MIT `bin/windows-x64/LICENSE.txt` 分別授權框架與 tgrep；兩種 ZIP 和安裝目標都保留 tgrep 授權檔。
 
 ## 範圍與邊界
+
+正式支援平台為 Windows x64。macOS／Linux 未承諾支援，也未納入 CI 或正式發版驗證。
 
 [[installer-and-upgrade]] 說明安裝與升級如何保留目標專案知識。[[platform-hooks-and-guards]] 說明寫入邊界。
 [[wiki-quality-and-provenance]] 核對來源摘要、連結、索引與日誌。

@@ -11,6 +11,8 @@
 
 Installer 不需要 PyYAML、Node.js、資料庫、向量模型或其他第三方套件。
 
+正式支援的平台為 Windows x64。下方 macOS/Linux 命令僅供 best-effort 嘗試；該平台未納入持續驗證，亦不提供支援承諾。
+
 Windows x64 的共用 Skill 另隨附固定版本的 tgrep 1.0.5，僅作 Ingest 與 Code
 Archaeology 的選用來源定位器；macOS/Linux 或其他主機維持 host-native source
 exploration。tgrep 不是安裝必要條件，也不是常駐服務。
@@ -61,7 +63,7 @@ python .agents\skills\codebase-wiki\scripts\install-framework.py install --targe
 python .agents\skills\codebase-wiki\scripts\install-framework.py install --target C:\path\to\target --surface copilot --guard-mode wiki-only --apply --format json
 ```
 
-macOS / Linux：
+macOS / Linux（best effort；未承諾支援）：
 
 ```bash
 python3 .agents/skills/codebase-wiki/scripts/install-framework.py install --target /path/to/target --surface copilot --guard-mode wiki-only --format json
@@ -79,7 +81,7 @@ python .agents\skills\codebase-wiki\scripts\install-framework.py install --targe
 python .agents\skills\codebase-wiki\scripts\install-framework.py install --target C:\path\to\target --surface codex --guard-mode wiki-only --apply --format json
 ```
 
-macOS / Linux：
+macOS / Linux（best effort；未承諾支援）：
 
 ```bash
 python3 .agents/skills/codebase-wiki/scripts/install-framework.py install --target /path/to/target --surface codex --guard-mode wiki-only --format json

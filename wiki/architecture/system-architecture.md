@@ -21,9 +21,9 @@ sources:
   - ".agents/skills/codebase-wiki/references/visualization-workflow.md"
   - ".agents/skills/codebase-wiki/vendor/archify-manifest.json"
   - ".agents/skills/codebase-wiki/bin/windows-x64/LICENSE.txt"
-source_digest: "sha256:a6a3a429b84c89a934dce0691c6e27ca6794875f9660a7f0cc01581593ffc93b"
+source_digest: "sha256:3cd9ab4893d54f53db7bc14f915a768c2dc821e3a96d44e05a19db6739c7eff0"
 derived_from: ["[[overview]]"]
-last_updated: 2026-12-14
+last_updated: 2026-12-18
 tags: [architecture, framework, data-flow, safety]
 status: active
 ---
@@ -83,7 +83,7 @@ owner-only temporary DACL 使安裝檔無法由 Codex sandbox account 讀取；�
 ## Deployment
 
 
-框架沒有必須常駐的服務或資料庫。執行環境只需要 Python 標準函式庫，以及支援 Codex 或
+框架沒有必須常駐的服務或資料庫。正式支援平台為 Windows x64；macOS／Linux 未承諾支援，也未納入正式 CI 或發版驗證。執行環境只需要 Python 標準函式庫，以及支援 Codex 或
 GitHub Copilot 的專案入口；Windows x64 Skill 另帶 tgrep 1.0.5 及其獨立 MIT 授權檔，
 只供 Ingest／Archaeology 候選定位，不會自動執行 `index` 或 `serve`。Git 僅供獨立 Wiki freshness/history
 與發行證據使用。安裝後的 `.tgrep/` 與 hook logs 是本機產物，不進入 release。

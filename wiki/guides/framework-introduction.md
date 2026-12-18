@@ -26,9 +26,9 @@ sources:
   - ".agents/skills/codebase-wiki/vendor/archify-manifest.json"
   - "tests/visualization/test_archify_acceptance.py"
   - ".agents/skills/codebase-wiki/bin/windows-x64/LICENSE.txt"
-source_digest: "sha256:cbdb0e4b8e5772fa9b3b0182bb03f97865646e67b82ec2c74b4a8469d24f8bde"
+source_digest: "sha256:25aab7389db26ffcd06a5e55f86f5b687c54b4662bbf0897e250faf91f4cc4e2"
 derived_from: ["[[overview]]", "[[installer-and-upgrade]]", "[[platform-hooks-and-guards]]"]
-last_updated: 2026-12-15
+last_updated: 2026-12-18
 tags: [guide, onboarding, framework, copilot, codex]
 status: active
 ---
@@ -52,9 +52,10 @@ status: active
 - 對目標 Repo 的讀取權限，以及對框架 schema/Wiki 的必要寫入權限。
 
 框架不需要向量資料庫、Node.js、MCP 搜尋服務、PyYAML 或其他第三方 Python 套件。
-Windows x64 的共用 Skill 另含 tgrep 1.0.5，但它只是 Ingest／Archaeology 的選用來源
-locator；其他平台使用 host-native search，Query 不使用 tgrep。框架根目錄 `LICENSE`
-授權框架；tgrep 的獨立 MIT 授權檔 `bin/windows-x64/LICENSE.txt` 會隨 Skill 一起發佈及安裝。
+正式支援平台是 Windows x64；macOS／Linux 未承諾支援且未納入正式驗證。Windows x64 的共用 Skill
+另含 tgrep 1.0.5，但它只是 Ingest／Archaeology 的選用來源 locator；Query 不使用 tgrep。
+框架根目錄 `LICENSE` 授權框架；tgrep 的獨立 MIT 授權檔 `bin/windows-x64/LICENSE.txt`
+會隨 Skill 一起發佈及安裝。
 
 ## 1. 選擇入口
 
@@ -66,9 +67,10 @@ locator；其他平台使用 host-native search，Query 不使用 tgrep。框架
 | 同一 Repo 同時支援兩者 | 分別評估並合併兩種 surface | 共用 `.agents/` 與 `wiki/` |
 
 雙入口的能力相同，但平台 adapter 不相同。Codex 不使用 project-level slash prompts；
-Copilot prompt files 也不會被假裝成非 VS Code host 功能。Copilot 驗收標示為
-`static-compatible / runtime-unverified`；Codex 也完成本機契約與 deterministic
-驗證，但尚未重跑 host runtime UAT。2026-09-03 的 v4 Codex evidence 只作歷史基線。
+Copilot prompt files 也不會被假裝成非 VS Code host 功能。Copilot runtime 未驗證，狀態維持
+`static-compatible / runtime-unverified`；Codex 也尚未重跑目前版本的 host UAT。每次正式發版前，
+Codex 的四個可寫入情境各須通過 3 次，唯讀 Query 通過 1 次；缺少證據或任一失敗都不得推送 tag。
+結果只適用於所記錄的 Codex CLI／模型。2026-09-03 的 v4 Codex evidence 只作歷史基線。
 
 ### 選用輸出風格
 
@@ -203,7 +205,7 @@ Frontmatter 或 stale check 失敗時，先修復實際 path/schema 問題；不
 
 ## 8. E2E 樣例
 
-`samples/task-tracker/` 包含 `TaskItem`、Repository pattern、設定載入、狀態轉換、錯誤分支與 injected clock。依 `samples/README.md` 複製到暫存目錄後，可對五個 active 情境執行隔離驗收。
+`samples/task-tracker/` 包含 `TaskItem`、Repository pattern、設定載入、狀態轉換、錯誤分支與 injected clock。依 `samples/README.md` 複製到暫存目錄後，可對五個情境執行隔離驗收；正式發版頻率為四個可寫入情境各 3 次，唯讀 Query 1 次。
 
 這五項是 agent runtime 情境；pinned tgrep wrapper 的版本、digest、參數 allowlist、path
 containment 與唯讀行為則由 `tests/tgrep/test_tgrep_search.py` 以 deterministic tests 驗證。
@@ -243,7 +245,3 @@ containment 與唯讀行為則由 `tests/tgrep/test_tgrep_search.py` 以 determi
 - [[platform-hooks-and-guards]] — 三種 guard mode 與跨平台 hook contract
 - [[functional-exploration]] — 逐檔功能與入口盤點
 - [[archify-visualization]] — 互動圖表與驗證
-
-## 0.6.3 本機維護
-
-版號由根目錄 `VERSION` 管理。[[bounded-resource-operations]] 說明離線 Git、來源預算、搜尋限制及 Wiki 寫入。

@@ -20,7 +20,7 @@ Get-ChildItem -LiteralPath (Join-Path $sampleTarget 'src'), (Join-Path $sampleTa
   Get-FileHash -Algorithm SHA256 | Sort-Object Path
 ```
 
-macOS / Linux 使用 `mktemp -d`、`cp -R` 與相同的 `git -C`、installer commands。
+macOS / Linux 可嘗試使用 `mktemp -d`、`cp -R` 與相同的 `git -C`、installer commands；這些命令僅供 best effort，該平台未承諾支援或驗證。
 每個情境、每次 repetition 都必須用不同目錄。保存初始 raw hashes、
 `codex --version` 與 Codex `--json` JSONL；完成後再比對 hashes。
 
@@ -38,10 +38,13 @@ Copilot runtime 不屬於目前可用驗證環境，因此本 Repo 只標示
 
 這些檢查不能被描述為 Copilot runtime pass。
 
-## Codex 五項情境
+## Codex 五項情境與正式發版驗收
 
-每項在獨立 fixture 執行三次。Interactive Ingest、Lint 與 Archaeology 的兩階段
-操作必須沿用同一 session。
+每次正式發版前，Interactive Ingest、Batch Ingest、Lint 與 Code Archaeology
+各在三個獨立 fixture 執行一次；唯讀 Query 在另一個獨立 fixture 執行一次，合計
+13 次。固定並記錄 candidate source commit、Codex CLI 版本和模型版本。任何失敗都會
+阻擋 tag；修復後須對受影響情境完整重跑三次或一次。Interactive Ingest、Lint 與
+Archaeology 的兩階段操作必須沿用同一 session。
 
 ### 1. Interactive Ingest
 

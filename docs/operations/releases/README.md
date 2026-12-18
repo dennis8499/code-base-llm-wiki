@@ -16,57 +16,15 @@
 驗證授權、版本與上游 attribution readiness。不得用參數或修改 fixture 以外的資料
 繞過此 gate。
 
-## 歷史發版資產範例：v0.3.0
-
-Codebase LLM Wiki v0.3.0 已於 2026-10-03 發布，來源 tag 指向
-[`538712f`](https://github.com/dennis8499/code-base-llm-wiki/commit/538712f553457d53b8e451d1733fe97a01c6aff6)。
-已通過 Python 3.11 與 3.14 release checks；[正式 Release](https://github.com/dennis8499/code-base-llm-wiki/releases/tag/v0.3.0)
-包含 [Codex ZIP](https://github.com/dennis8499/code-base-llm-wiki/releases/download/v0.3.0/codebase-llm-wiki-codex.zip)、
-[Copilot ZIP](https://github.com/dennis8499/code-base-llm-wiki/releases/download/v0.3.0/codebase-llm-wiki-copilot.zip)、
-[update-manifest.json](https://github.com/dennis8499/code-base-llm-wiki/releases/download/v0.3.0/update-manifest.json)
-及 [SHA256SUMS](https://github.com/dennis8499/code-base-llm-wiki/releases/download/v0.3.0/SHA256SUMS)。
-v0.7.0 新增固定離線版 Archify v3.2.0 與十類 Wiki 視覺化，並保留 BA/SA/SD 與 Synthesis。GitlabWorkSpace 只為 Group 來源範圍套用覆層。十類圖表 fixture 已通過瀏覽器驗證；Codex/Copilot host UAT 與其他作業系統尚未實測。
-
-## 歷史正式發版：v0.7.2
-
-Codebase LLM Wiki v0.7.2 已於 2026-11-01 發布，tag 指向 commit
-[`2e413f8`](https://github.com/dennis8499/code-base-llm-wiki/commit/2e413f873a9bd7f770b01d6e702123b11b1ae363)。
-[Python 3.11／3.14 完整 CI 與 tag 發布工作](https://github.com/dennis8499/code-base-llm-wiki/actions/runs/41272847622)
-均通過；正式附件與 CI 驗證的 SHA-256 如下。
-
-- [Codex ZIP](https://github.com/dennis8499/code-base-llm-wiki/releases/download/v0.7.2/codebase-llm-wiki-codex.zip) — SHA-256 `95d6f451f5885e4bea3d01ac994217910f161e58286bd65f739ee073aa05c70a`
-- [Copilot ZIP](https://github.com/dennis8499/code-base-llm-wiki/releases/download/v0.7.2/codebase-llm-wiki-copilot.zip) — SHA-256 `adae5005dfd51cb558f643d72d331c07cbebe5b69e5fa19ad280713e0d1b9693`
-- [update-manifest.json](https://github.com/dennis8499/code-base-llm-wiki/releases/download/v0.7.2/update-manifest.json) — SHA-256 `5a1fd79b686eaff1c4d78bb2ac7ee37293b4ad5c7377db7ddabaea01ea3d47da`
-- [SHA256SUMS](https://github.com/dennis8499/code-base-llm-wiki/releases/download/v0.7.2/SHA256SUMS) — SHA-256 `45edf0280352411d6ce51ff1db903074548b13b626c52d52f6d89608dc36394e`
-
-Codex 與 Copilot host runtime UAT 尚未執行，狀態維持 `static-compatible / runtime-unverified`。
-
-## 歷史正式發版：v0.7.1
-
-Codebase LLM Wiki v0.7.1 已於 2026-10-30 發布，tag 指向 commit
-[`7df56c9`](https://github.com/dennis8499/code-base-llm-wiki/commit/7df56c9148293751f3f097e00e3dcf69ac169897)。
-[Python 3.11／3.14 完整 CI](https://github.com/dennis8499/code-base-llm-wiki/actions/runs/41075270146)
-通過 unit suite、deterministic framework gates、release readiness 與資產建置；
-[tag 發布工作](https://github.com/dennis8499/code-base-llm-wiki/actions/runs/41075958359)
-驗證並發布相同位元組。Codex／Copilot host runtime UAT 尚未重跑，仍為
-`static-compatible / runtime-unverified`。
-
-- [Codex ZIP](https://github.com/dennis8499/code-base-llm-wiki/releases/download/v0.7.1/codebase-llm-wiki-codex.zip) — SHA-256 `fd18f5e69d967756ec39d2edd4803dfaa74d7d913f9a34f79e2011b07b303e68`
-- [Copilot ZIP](https://github.com/dennis8499/code-base-llm-wiki/releases/download/v0.7.1/codebase-llm-wiki-copilot.zip) — SHA-256 `08e2e040cd2885c7fd545b9a633ac911e061b52ba2ae4a48e564b02d51ac83ad`
-- [update-manifest.json](https://github.com/dennis8499/code-base-llm-wiki/releases/download/v0.7.1/update-manifest.json) — SHA-256 `f7b1d3094ec2cb7e637fb3be43cdc91c362d335d312e4c2abded53f2dfddc7da`
-- [SHA256SUMS](https://github.com/dennis8499/code-base-llm-wiki/releases/download/v0.7.1/SHA256SUMS)
-
 ## 由 GitHub Actions 建立 Release
 
 `.github/workflows/release.yml` 在 PR、main push、手動與 reusable 呼叫時執行完整
 Python 3.11／3.14 deterministic matrix，由 Python 3.14 cell 建置一次兩個平台精簡 ZIP、
 manifest 與 checksum。只有版本 tag push 可透過 `GITHUB_TOKEN` 建立正式 GitHub Release。
-Tag 優先重用七天內、可信 main push 或 main 手動執行、相同提交與完整矩陣的成功證據；workflow／驗證政策、
-環境、來源與產物摘要不符或附件過期時，重跑完整矩陣後才發布，不降低既有 gates。
-Publish 下載並驗證證據與四個資產，直接提升同一份位元組，不重新建置。
+每個 tag 都重新執行完整矩陣，不重用其他 workflow run 的證據。Publish 只接受當次 tag run，
+核對 source SHA、工作流、矩陣、artifact provenance 與產物摘要，再提升相同位元組，不重新建置。
 Actions artifact ZIP API 使用 `application/vnd.github+json`，Release asset 的原始下載才使用
 `application/octet-stream`。兩者均驗證完整 CI 證據及 SHA；不以本機建置取代正式產物。
-v0.6.3 的 tag 發布因舊標頭得到 HTTP 415，未建立正式 Release；保留原 tag，修正以 v0.6.4 發布。
 Installer 不會把這個 framework-only workflow 安裝到 target repository。
 
 1. 在候選提交完成 `ChangeLog.md`、LICENSE 核對、來源分析與 Wiki 檢查。使用工作台的
@@ -94,14 +52,18 @@ python tools/prepare_release.py --baseline <candidate-SHA> --version X.Y.Z --for
 2. 依 [本機驗證手冊](../validation/README.md) 以 Python 3.11 與 3.14 執行完整
    unit 與 `python tools/validate_release.py --format json`。聚合入口涵蓋 compile、parity、
    frontmatter、stale、log、stats、lint、index 與 scan；PR/main CI 也執行同一組 gates。
-3. 驗證版本/tag 契約並建置兩個平台資產：
+3. 在推送 tag 前完成 [Task Tracker Codex host UAT](../../../samples/README.md)：四個可寫入情境
+   各 3 次、唯讀 Query 1 次。將來源 commit、Codex CLI／模型版本和各情境結果記入 release
+   candidate 檢查紀錄；缺少紀錄或任何情境失敗都不得推送 tag。原始 JSONL、憑證與 session
+   資料留在隔離目錄，不提交至 Repo。
+4. 驗證版本/tag 契約並建置兩個平台資產：
 
 ```powershell
 python tools/release.py validate --tag vX.Y.Z
 python tools/release.py build --output dist --repository dennis8499/code-base-llm-wiki
 ```
 
-4. 確認 `dist/` 只包含並正確描述以下資產：
+5. 確認 `dist/` 只包含並正確描述以下資產：
 
 - `dist/codebase-llm-wiki-codex.zip`
 - `dist/codebase-llm-wiki-copilot.zip`
@@ -114,14 +76,14 @@ Skill 工具。此次 bundle 是 Windows x64 tgrep 1.0.5 + Archify v3.2.0； rel
 tgrep 的獨立 MIT 授權檔 `bin/windows-x64/LICENSE.txt` 也隨 Skill 進入兩個 ZIP，並由發佈與安裝完整性檢查驗證；
 它不是額外 Release asset，`update-manifest.json` schema 維持 v2。
 
-5. 提交核准變更並合併至 `main`，再建立並推送與 `VERSION` 完全相符的 tag：
+6. 提交核准變更並合併至 `main`，再建立並推送與 `VERSION` 完全相符的 tag：
 
 ```powershell
 git tag vX.Y.Z
 git push origin vX.Y.Z
 ```
 
-6. Workflow 的 `scripts/release_ci.py publish` 重新確認版本/tag、固定提交、完整證據與
+7. Workflow 的 `scripts/release_ci.py publish` 重新確認版本/tag、固定提交、完整證據與
    SHA-256，驗證已推送 tag、產生 Release notes，並明列四個資產建立 GitHub Release。
    下例顯示首次建立 Release 的等價命令；正常發布由 helper 執行，維護者無須手動執行：
 
@@ -171,11 +133,11 @@ Archify v3.2.0 is pinned and packaged offline. Install and diagram generation do
 {
   "schema_version": 2,
   "product": "codebase-llm-wiki",
-  "version": "0.7.2",
-  "tag": "v0.7.2",
+  "version": "<X.Y.Z>",
+  "tag": "v<X.Y.Z>",
   "channel": "stable",
   "installer_contract_version": 9,
-  "release_url": "https://github.com/dennis8499/code-base-llm-wiki/releases/tag/v0.7.2",
+  "release_url": "https://github.com/dennis8499/code-base-llm-wiki/releases/tag/v<X.Y.Z>",
   "bundled_tools": [
     {
       "tool": "tgrep",
@@ -206,15 +168,15 @@ Archify v3.2.0 is pinned and packaged offline. Install and diagram generation do
       "name": "codebase-llm-wiki-codex.zip",
       "surface": "codex",
       "format": "zip",
-      "download_url": "https://github.com/dennis8499/code-base-llm-wiki/releases/download/v0.7.2/codebase-llm-wiki-codex.zip",
-      "sha256": "95d6f451f5885e4bea3d01ac994217910f161e58286bd65f739ee073aa05c70a"
+      "download_url": "https://github.com/dennis8499/code-base-llm-wiki/releases/download/v<X.Y.Z>/codebase-llm-wiki-codex.zip",
+      "sha256": "<sha256>"
     },
     {
       "name": "codebase-llm-wiki-copilot.zip",
       "surface": "copilot",
       "format": "zip",
-      "download_url": "https://github.com/dennis8499/code-base-llm-wiki/releases/download/v0.7.2/codebase-llm-wiki-copilot.zip",
-      "sha256": "adae5005dfd51cb558f643d72d331c07cbebe5b69e5fa19ad280713e0d1b9693"
+      "download_url": "https://github.com/dennis8499/code-base-llm-wiki/releases/download/v<X.Y.Z>/codebase-llm-wiki-copilot.zip",
+      "sha256": "<sha256>"
     }
   ]
 }
@@ -230,11 +192,14 @@ Archify v3.2.0 is pinned and packaged offline. Install and diagram generation do
   `release.py` 會在建立資產前失敗。
 - tgrep manifest、固定版本／平台／路徑或 binary SHA-256 不一致時，`release.py build`
   會在建立 archive 前失敗；這不會自動下載或替換 binary。
-- 任一 deterministic check 失敗時不得發版。完整自動檢查通過後可發佈標示
-  `static-compatible / runtime-unverified` 的版本；目前 Codex host runtime
-  尚未重跑，Release 說明必須保留此限制。
-- 只有五項 active Codex UAT 各取得完整 3/3 時，才能宣告相應 host runtime
-  `runtime-verified`；歷史 v4 結果不能代替目前版本的驗收。
+- 任一 deterministic check 失敗，或本次 Codex host UAT 缺少證據／有情境失敗時，不得發版。
+  Release 說明仍以 `static-compatible / runtime-unverified` 描述整體 adapter 支援狀態；
+  Codex UAT 結果只適用於紀錄中的 CLI／模型，Copilot runtime 仍未驗證。
+- 每次正式發版前，Codex 的 Interactive Ingest、Batch Ingest、Lint 與 Code Archaeology
+  必須各有 3 次通過，唯讀 Query 須有 1 次通過。缺少紀錄或任何失敗都不得推送 tag；
+  修復後須對受影響情境重跑完整指定次數。歷史 v4 結果不能代替本次驗收。
+- Codex UAT 僅適用於紀錄中的 Codex CLI 與模型版本；Copilot runtime 未驗證時，仍須標示
+  `static-compatible / runtime-unverified`，不得由 Codex UAT 推論 Copilot 已驗證。
 - `gh release create` 前若 tag 未推送，`--verify-tag` 會拒絕發布。
 - 下載後應先驗證 `SHA256SUMS`，再執行 installer。
 - `upgrade` 發現目標檔案有人工修改時會回報 conflict，不會覆寫 Wiki 或其他

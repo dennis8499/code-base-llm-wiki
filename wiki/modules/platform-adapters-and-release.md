@@ -52,9 +52,9 @@ sources:
   - "tests/contracts/test_project_scanner.py"
   - "tests/samples/test_sample_contract.py"
   - "tests/contracts/test_functional_exploration.py"
-source_digest: "sha256:1c8934dcc8084af46d233b77ccf4ecae194565170f9d08ebe316523d6205af5e"
+source_digest: "sha256:ae2facae4b0879f20b2102d3f832b369c03985148a39dd12771c72371db5e57e"
 derived_from: ["[[system-architecture]]"]
-last_updated: 2026-12-14
+last_updated: 2026-12-18
 tags: [module, adapters, validation, release, parity]
 status: active
 ---
@@ -67,7 +67,7 @@ status: active
 
 `doctor.py` 在框架檢查雙平台，在目標專案依安裝狀態檢查單一入口、守衛、版本與 Wiki。退出碼 0、1、2 分別代表必要檢查正常、警告及錯誤。Node.js 與 tgrep 的確認範圍限於本機可用性或清單比對。
 
-兩個 ZIP 從根版本產生相同的 Skill 版號，詳見 [[release-and-update]]。Windows CI、跨平台暫存安裝驗證和主機實際對話的證據分開記錄，發布說明保留 `static-compatible / runtime-unverified`。
+兩個 ZIP 從根版本產生相同的 Skill 版號，詳見 [[release-and-update]]。正式支援與 CI 驗證範圍是 Windows x64；macOS／Linux 不承諾支援，也不納入正式驗證。Codex host UAT 與 Copilot 靜態契約分開記錄；發布說明保留 `static-compatible / runtime-unverified`，避免將單一 host 實測外推。
 
 ## 查詢與功能盤點
 
@@ -116,8 +116,11 @@ Concise 規則，涵蓋進度、問答及新增或更新文件。首句直接給
   `git log`／`git show`／`git blame` 讀取 commit 完整內文與 diff。不呼叫 tgrep、不執行目標程式或
   測試，並將 `BUG-*`、`RISK-*` 與 `BIZ-*` 分列。明確健檢要求預設保存 synthesis 報告，使用者
   指定只回報時維持零寫入，持久化後通過 `validate-code-audit.py`。
-- Copilot 與 Codex 具備本機 contract/deterministic 驗證結果；host runtime UAT
-  尚未重跑。2026-09-03 的 Codex v4 evidence 是歷史基線，不外推到目前 contract。
+- Codex host runtime UAT 尚未重跑；每次正式發版前，Interactive Ingest、Batch Ingest、Lint、
+  Code Archaeology 各須 3 次通過，唯讀 Query 須 1 次通過。缺少本次候選版本證據或任何失敗都阻擋 tag；
+  修正後完整重跑受影響情境。結果僅適用於紀錄中的 Codex CLI／模型。Copilot runtime 目前不可用，
+  只保留 static contract 驗證並標示 `static-compatible / runtime-unverified`。2026-09-03 的 Codex v4
+  evidence 是歷史基線，不外推到目前 contract。
 - 以根 `VERSION` 作為產品版號唯一來源；`.github/workflows/release.yml` 在 PR、main、手動及 reusable
   呼叫時以 Python 3.11／3.14 完成 validation；只有版本 tag push 可發布，明列
   `codebase-llm-wiki-codex.zip`、`codebase-llm-wiki-copilot.zip`、
@@ -150,16 +153,17 @@ The `visualize` intent is shared by both hosts and runs only after an explicit d
 - Codex v4 的 18 個歷史 Task Tracker fixture runs 保存 JSONL tool events、前後 hashes、
   Git 狀態、情境 assertions 與 deterministic outputs；受修復影響的情境皆捨棄首輪
   結果後重新取得完整 3/3，證據只留在隔離且不提交的本機驗收目錄。
-- 本機驗證以 Python 3.11 與 3.14 執行 unit、compile、parity、frontmatter、stale、
+- Windows x64 CI 以 Python 3.11 與 3.14 執行 unit、compile、parity、frontmatter、stale、
   log、stats、lint 與 index check；`tools/validate_release.py` 共用同次 component 結果，
   保留獨立 gate 的診斷與退出碼。Lint 的兩項語意檢查另由人工完成。
-- 正式 tag 只重用七天內、可信 main push 或 main 手動執行、相同提交、完整矩陣與來源／環境／workflow／政策
-  摘要相符的驗證證據；失效時重跑全矩陣。單一 cell 建置 assets，publish 核對後提升同份 bytes。
+- 每個正式 tag 都執行當次完整 Windows Python 3.11／3.14 CI 矩陣，不重用其他 workflow run 的證據。
+  Publish 只核對當次 tag run 的提交、矩陣、workflow、tag ref、artifact provenance 與 SHA-256，
+  再提升同一份已驗證 bytes。
 - `scripts/release_ci.py` 驗證固定提交及附件 SHA，重試時保留相同附件、補缺漏，
   拒絕同名不同內容，完成後重新下載正式資產核對；PR 驗證不能作為可信發布證據。
 - 發版檢查與套件建置使用乾淨 Git checkout 的 canonical LF bytes；來源摘要與
-  掃描快照須對應相同來源。完整 deterministic gates 通過後
-  可發佈標示 `runtime-unverified` 的版本，host runtime 保證另須取得 active UAT 3/3。
+  掃描快照須對應相同來源。每次發版須同時通過 deterministic gates 與本次 Codex host UAT；
+  Copilot runtime 仍標示 `static-compatible / runtime-unverified`，Codex UAT 不代表其他 host／模型已驗證。
 - `tools/release.py` 在 validate/build 時呼叫 readiness gate，驗證版本、tag、框架 root `LICENSE`、
   bundled tgrep MIT 授權檔、repository name、surface package allowlist、資產邊界與 checksum。
 - 掃描整合測試解析暫存目錄的實際路徑。掃描、功能盤點與雙平台範例的測試子程序明確使用

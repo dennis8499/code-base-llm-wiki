@@ -2,7 +2,7 @@
 title: Wiki Activity Log
 type: log
 sources: []
-last_updated: 2026-12-15
+last_updated: 2026-12-18
 tags: [log]
 status: active
 ---
@@ -1210,3 +1210,39 @@ Affected pages: [[codebase-functional-coverage]], [[index]]
 
 - Checked `697145e10882956ba2891192e18cacff3b17ca59` and refreshed only VERSION/README fingerprints.
 - Affected pages: [[framework-introduction]], [[release-and-update]]
+
+
+## [2026-12-18] update | Remove obsolete release snapshots
+
+- Affected pages: [[framework-introduction]], [[release-and-update]], [[index]]
+
+
+## [2026-12-18] update | Refresh release-module source evidence
+
+- Affected pages: [[platform-adapters-and-release]], [[index]]
+
+
+## [2026-12-18] update | Finalize release documentation cleanup
+
+- Affected pages: [[framework-introduction]], [[release-and-update]], [[index]]
+
+
+## [2026-12-18] update | Align release and host validation gates
+
+- 每次版本 tag 都重新執行完整 Windows Python 3.11／3.14 矩陣，發布只接受當次 tag run 的證據。
+- Codex 發版前驗收為四個可寫入情境各 3 次、唯讀 Query 1 次；缺少證據或失敗會阻擋 tag，結果只適用於記錄的 CLI／模型。
+- 正式支援平台限定為 Windows x64；macOS／Linux 不承諾支援或正式驗證。
+- Affected pages: [[framework-introduction]], [[release-and-update]], [[platform-adapters-and-release]], [[index]]
+
+
+## [2026-12-18] update | Refresh source-linked release and resource evidence
+
+- 同步受 release workflow、README、setup 文件與 scanner regression coverage 變更影響的來源摘要。
+- 更新 Wiki 對 Windows x64 支援範圍與 scanner 可觀察測試行為的說明。
+- Affected pages: [[overview]], [[system-architecture]], [[release-and-update]], [[installer-and-upgrade]], [[bounded-resource-operations]], [[platform-adapters-and-release]], [[index]]
+
+
+## [2026-12-18] update | Refresh release policy source fingerprints
+
+- 對齊正式發版必須通過 deterministic checks 與本次 Codex host UAT 的門檻，刷新對應 Wiki 來源摘要。
+- Affected pages: [[release-and-update]], [[platform-adapters-and-release]], [[index]]

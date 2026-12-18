@@ -30,9 +30,9 @@ sources:
   - ".agents/skills/codebase-wiki/scripts/wiki-visualize.py"
   - ".agents/skills/codebase-wiki/vendor/archify-manifest.json"
   - ".agents/skills/codebase-wiki/bin/windows-x64/LICENSE.txt"
-source_digest: "sha256:4312ad7bb7a8f4772374a2a3a5092228845f8ee291a2cb247806b0c25f21b1af"
+source_digest: "sha256:3f0e1f63228d8f8715c2e5a1d452f9a38af9096c73dbd36fd139aac2f84a8885"
 derived_from: ["[[overview]]", "[[platform-adapters-and-release]]"]
-last_updated: 2026-12-15
+last_updated: 2026-12-18
 tags: [guide, release, version, extension]
 status: active
 ---
@@ -41,26 +41,6 @@ status: active
 
 > 本指南給框架維護者與未來 Extension 作者，說明版號來源、GitHub Release
 > 資產與更新 manifest。相關安裝背景請先閱讀 [[framework-introduction]]。
-
-## 0.7.4 選用風格修正的發布準備
-
-主要 Skill 與 README 將 `output-style` 改為使用者明確要求或選取時才載入，並新增不隱式載入的契約回歸。0.7.4 發行說明已定稿，產品版號以根目錄 `VERSION` 為準，正式 tag 與附件由 release manager 後續驗證及發布；installer contract、既有 BA／SA／SD 及匯出契約不變，host runtime UAT 仍未驗證。
-
-## 0.6.1 Skills 修正版
-
-本版同步雙平台的 Concise 輸出、集中式意圖路由與逐分支完成條件，重新建置 Codex／Copilot 安裝包及更新資訊。產品版號為 0.6.1，installer contract 維持 v6。Host runtime 保留 `runtime-unverified`。
-
-## 0.7.2 tgrep 授權修正與發布
-
-v0.7.2 已於 2026-11-01 發布，tag 指向 `2e413f873a9bd7f770b01d6e702123b11b1ae363`。Python 3.11／3.14 完整 CI 與正式 tag 發布工作均通過；隨框架發佈的 tgrep 1.0.5 已在 Codex／Copilot ZIP 內附獨立 MIT License。四項正式資產與 SHA-256 見 [[platform-adapters-and-release]]。
-
-## 0.7.1 文件核對與發版
-
-v0.7.1 已於 2026-10-30 發布，tag 指向 `7df56c9148293751f3f097e00e3dcf69ac169897`。本版整理現行 framework 文件與 Wiki，更新 Changelog、發版驗收證據及既有 coverage metadata；未改變 runtime 行為或 installer contract v7。Python 3.11／3.14 完整 CI 與正式資產驗證通過，Codex／Copilot host runtime UAT 仍為 `runtime-unverified`。正式附件及 SHA-256 見 [[platform-adapters-and-release]]。
-
-## 0.7.0 Archify 視覺化
-
-v0.7.0 將 Archify v3.2.0 納入 Codex 與 Copilot 套件，並將 installer/capability contract 升為 v7。release manifest 記錄 Archify 來源 commit、官方 ZIP SHA-256、逐檔 manifest、MIT 授權與 Node.js 需求；套件不在安裝時下載更新。十類互動圖表只在使用者明確要求時產生，必須通過四項原生驗證，並以 Wiki CAS 同步提交 UUID 產物、伴隨頁、索引及一筆日誌。Windows browser fixtures 已完成；兩個 host 的 runtime UAT 與其他作業系統仍未實測。詳細設計見 [[archify-visualization]]。
 
 ## v9 安裝與發版契約
 
@@ -105,17 +85,19 @@ v0.7.0 將 Archify v3.2.0 納入 Codex 與 Copilot 套件，並將 installer/cap
    `python tools/validate_release.py --format json`，涵蓋 compile、parity、frontmatter、stale、
    log、stats、lint、index 及 scan，並完成人工 semantic review。
    來源摘要與快照以這份乾淨 checkout 的 LF 檔案內容為準。
-   完整自動檢查通過後可發佈；尚未重跑的 Codex／Copilot host runtime 在文件與
-   Release 說明保留 `runtime-unverified`。只有五項 active Codex 情境各取得完整
-   3/3 後，才宣告相應 host/runtime 的 `runtime-verified`。
+   每次正式發版前都須完成 Codex host UAT：Interactive Ingest、Batch Ingest、
+   Lint、Code Archaeology 各 3/3，唯讀 Query 1/1。缺少本次候選版本的證據或
+   任一情境失敗，不得推送 tag；修正後受影響情境須重跑完整指定次數。此驗收只
+   適用紀錄中的 Codex CLI／模型；Copilot 沒有可用 runtime 環境，維持
+   `static-compatible / runtime-unverified`。
 3. 執行 `python tools/release.py validate --tag vX.Y.Z` 與
    `python tools/release.py build --output dist --repository OWNER/NAME`，確認
    `codebase-llm-wiki-codex.zip`、`codebase-llm-wiki-copilot.zip`、
    `update-manifest.json`、`SHA256SUMS` 四個資產及 checksum。
 4. 將變更合併到 `main`，建立並推送對應 `vX.Y.Z` tag。
-5. `.github/workflows/release.yml` 的 `scripts/release_ci.py` 只重用七天內可信 main push／main 手動執行、相同提交、
-   完整 Python 3.11／3.14 矩陣及來源／workflow／政策／環境一致的證據；缺漏即重跑全部 gates。
-   Publish 核對附件 SHA 後提升已建置資產，不重建；以下是首次發布的等價命令，正常由 helper 執行：
+5. `.github/workflows/release.yml` 每次 tag 都重新執行完整 Python 3.11／3.14 Windows 矩陣，
+   不重用其他 workflow run 的證據。Publish 只接受本次 tag run，核對 source SHA、workflow、所有矩陣 cell、
+   artifact provenance、tag ref 與 SHA-256 後提升已建置資產，不重建；以下是首次發布的等價命令，正常由 helper 執行：
 
 ```yaml
 # scripts/release_ci.py 首次發布的等價命令
@@ -177,11 +159,3 @@ UI 或更新套用邏輯。
 - [[framework-introduction]] — 安裝、升級與驗收
 - [[platform-adapters-and-release]] — 平台 parity、本機驗證與 release readiness 實作
 - [[wiki-quality-and-provenance]] — 摘要、索引和日誌檢查
-
-## 0.6.3 維護驗證
-
-本機候選 0.6.3 加入 [[bounded-resource-operations]]。核心變更在原生 framework／Skill 維護，通過單元、parity、frontmatter、stale、index、log 及 readiness 後再交給外層組合包重建。`tools/benchmark_resources.py` 可比較 HEAD 與目前 scanner／log 的本機微型基準；保存結果不代表真 GitLab 壓測或正式發布。
-
-## 0.6.4 附件下載相容性
-
-Actions artifact ZIP API 使用 `application/vnd.github+json`，Release asset raw GET 才使用 `application/octet-stream`；錯用後者會使 artifact 下載回傳 HTTP 415。修正保留來源、完整 CI 矩陣及 SHA 驗證。失敗的 v0.6.3 tag 保持原值且不發布未完成資產，以 0.6.4 重新走完整 CI 與正式發版流程。Root／Skill 版本及發布文件已同步。

@@ -19,7 +19,7 @@ import urllib.request
 import zipfile
 
 SCHEMA = "release-ci-proof/v1"
-MAX_AGE = dt.timedelta(days=7)
+MAX_RUN_AGE = dt.timedelta(days=7)
 NUMERIC = r"(?:0|[1-9][0-9]*)"
 PRODUCT = "code-base-llm-wiki"
 SPECS = {
@@ -216,21 +216,20 @@ class GitHub:
             require(page <= 1000, "GitHub pagination limit exceeded")
 
 
-def validate_run(run, source, *, fallback=False, current_run=None, tag=None, now=None):
+def validate_run(run, source, *, current_run, tag, now=None):
     now = now or utcnow()
     require(run and run.get("head_sha") == source["sha"], "Run SHA differs")
     require(run.get("head_repository", {}).get("full_name") == source["repository"], "Run source repository differs")
     require(run.get("path", "").split("@", 1)[0] == source["workflow"], "Run workflow differs")
     age = now - timestamp(run["created_at"])
-    require(dt.timedelta(minutes=-5) <= age <= MAX_AGE, "CI proof is expired or future-dated")
-    if fallback:
-        require(str(run["id"]) == str(current_run), "Fallback must use the current release run")
-        require(run["event"] == "push" and run["head_branch"] == tag, "Fallback must be the matching pushed tag")
-        require(run["status"] in {"in_progress", "completed"}, "Fallback run is not active/completed")
-        require(run.get("conclusion") in {None, "success"}, "Fallback run failed")
+    require(dt.timedelta(minutes=-5) <= age <= MAX_RUN_AGE, "CI proof is expired or future-dated")
+    require(current_run and str(run["id"]) == str(current_run), "Proof must belong to the current release run")
+    require(run["event"] == "push" and run["head_branch"] == tag, "Proof must be for the matching pushed tag")
+    if run["status"] == "in_progress":
+        require(run.get("conclusion") is None, "In-progress release run has a conclusion")
     else:
-        require(run["event"] in {"push", "workflow_dispatch"} and run["head_branch"] == "main", "Only main CI proof is trusted")
-        require(run["status"] == "completed" and run["conclusion"] == "success", "CI run did not succeed")
+        require(run["status"] == "completed" and run.get("conclusion") == "success",
+                "Release run is not successfully completed or active")
 
 
 def matrix_jobs(jobs, cells):
@@ -263,7 +262,7 @@ def unpack_artifact(raw):
     return result
 
 
-def verify_artifacts(api, run, source, jobs, *, fallback=False):
+def verify_artifacts(api, run, source, jobs, *, tag):
     artifacts = api.pages(f"actions/runs/{run['id']}/artifacts", "artifacts")
     canonical = {}
     for cell, job in jobs.items():
@@ -285,7 +284,9 @@ def verify_artifacts(api, run, source, jobs, *, fallback=False):
         require(proof.get("environment") == source["matrix"][cell], "Proof environment differs")
         if source.get("fixed_dependencies") and not cell.startswith("source-"):
             require(proof.get("runtime", {}).get("fixed_dependencies") == source["fixed_dependencies"], "Proof integration dependency differs")
-        require(proof.get("event") == run["event"] and proof.get("ref") == ("refs/tags/" + run["head_branch"] if fallback else "refs/heads/main"), "Proof event/ref differs")
+        require(proof.get("event") == "push" and run["event"] == "push" and
+                proof.get("ref") == "refs/tags/" + tag and run["head_branch"] == tag,
+                "Proof event/ref differs")
         require(timestamp(run["created_at"]) - dt.timedelta(minutes=5) <= timestamp(proof["created_at"]) <= utcnow() + dt.timedelta(minutes=5), "Invalid proof timestamp")
         expected = asset_names(source["repository"], source["version"]) if cell == source["canonical"] else []
         require(set(files) == set(expected) == set(proof["files"]), "Artifact file inventory differs")
@@ -298,9 +299,9 @@ def verify_artifacts(api, run, source, jobs, *, fallback=False):
     return canonical
 
 
-def verified_run(api, run_id, source, **options):
+def verified_run(api, run_id, source, *, current_run, tag):
     run = api.request(f"actions/runs/{run_id}")
-    validate_run(run, source, **options)
+    validate_run(run, source, current_run=current_run, tag=tag)
     attempts = int(run.get("run_attempt", 1))
     require(1 <= attempts <= 100, "Unexpected workflow attempt count")
     # Jobs do not reliably expose run_attempt. Fetch each attempt explicitly;
@@ -310,18 +311,7 @@ def verified_run(api, run_id, source, **options):
         for job in api.pages(f"actions/runs/{run_id}/attempts/{attempt}/jobs", "jobs"):
             history.append(dict(job, run_attempt=attempt))
     jobs = matrix_jobs(history, source["matrix"])
-    return verify_artifacts(api, run, source, jobs, fallback=options.get("fallback", False))
-
-
-def select(api, source):
-    path = f"actions/workflows/{Path(source['workflow']).name}/runs?head_sha={source['sha']}&branch=main&status=success"
-    for run in api.pages(path, "workflow_runs"):
-        try:
-            verified_run(api, run["id"], source)
-            return str(run["id"])
-        except (ProofError, KeyError, ValueError, zipfile.BadZipFile):
-            continue
-    return ""
+    return verify_artifacts(api, run, source, jobs, tag=tag)
 
 
 def tag_commit(api, tag):
@@ -391,15 +381,13 @@ def publish_assets(api, tag, source, files, *, proof_run_id=None):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["record", "select", "publish", "describe"])
+    parser.add_argument("command", choices=["record", "publish", "describe"])
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument("--repository", default=os.environ.get("GITHUB_REPOSITORY", ""))
     parser.add_argument("--cell")
     parser.add_argument("--artifact-dir", type=Path)
     parser.add_argument("--tag", default=os.environ.get("GITHUB_REF_NAME", ""))
     parser.add_argument("--output", type=Path)
-    parser.add_argument("--run-id", default="")
-    parser.add_argument("--fallback-current-run", action="store_true")
     args = parser.parse_args(argv)
     try:
         if args.command == "describe":
@@ -413,22 +401,12 @@ def main(argv=None):
             token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
             require(token, "GitHub token missing")
             api = GitHub(args.repository, token)
-            if args.command == "select":
-                validate_tag_target(api, args.tag, source)
-                selected = select(api, source)
-                if args.output:
-                    with args.output.open("a", encoding="utf-8") as stream:
-                        stream.write("reuse_run_id=" + selected + "\n")
-                result = {"reuse_run_id": selected}
-            else:
-                fallback = not args.run_id and args.fallback_current_run
-                run_id = args.run_id or os.environ.get("GITHUB_RUN_ID")
-                require(run_id and (args.run_id or fallback), "No validated run selected")
-                files = verified_run(api, run_id, source, fallback=fallback,
-                                     current_run=os.environ.get("GITHUB_RUN_ID"), tag=args.tag)
-                result = publish_assets(api, args.tag, source, files, proof_run_id=run_id)
-                if args.output:
-                    args.output.write_text(json.dumps(result, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+            run_id = os.environ.get("GITHUB_RUN_ID")
+            require(run_id, "Current GitHub Actions run ID missing")
+            files = verified_run(api, run_id, source, current_run=run_id, tag=args.tag)
+            result = publish_assets(api, args.tag, source, files, proof_run_id=run_id)
+            if args.output:
+                args.output.write_text(json.dumps(result, sort_keys=True, indent=2) + "\n", encoding="utf-8")
         print(json.dumps(result, sort_keys=True))
         return 0
     except (ProofError, KeyError, ValueError, OSError, subprocess.SubprocessError, zipfile.BadZipFile) as error:

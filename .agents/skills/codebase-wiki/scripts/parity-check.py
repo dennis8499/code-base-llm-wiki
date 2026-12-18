@@ -164,12 +164,10 @@ RELEASE_WORKFLOW_REQUIRED_TOKENS = (
     'tools/release.py validate --tag "${GITHUB_REF_NAME}"',
     'tools/release.py build --output dist --repository "${GITHUB_REPOSITORY}"',
     'GH_TOKEN: ${{ github.token }}',
-    "scripts/release_ci.py select",
     "scripts/release_ci.py record",
-    "scripts/release_ci.py publish",
-    "--fallback-current-run",
+    "scripts/release_ci.py publish --output release-publication.json",
     "retention-days: 14",
-    "needs: [select, build]",
+    "needs: [build]",
 )
 RELEASE_WORKFLOW_ALLOWED_PERMISSION_NAMES = {"contents", "actions"}
 TGREP_INTEGRATION = {
@@ -623,6 +621,9 @@ def main() -> int:
         for token in RELEASE_WORKFLOW_REQUIRED_TOKENS:
             if token not in workflow_text:
                 issues.append(f"release workflow contract missing {token!r}")
+        for token in ("release_ci.py select", "reuse_run_id", "--run-id", "--fallback-current-run"):
+            if token in workflow_text:
+                issues.append(f"release workflow must use only the current run: {token!r}")
         permission_names = {
             match.group(1)
             for match in re.finditer(
