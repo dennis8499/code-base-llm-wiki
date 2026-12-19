@@ -6,6 +6,8 @@
 
 ## Unreleased
 
+## 0.9.1 - 2026-12-19
+
 ### Changed
 
 - 每次版本 tag 都重新執行完整 Windows Python 3.11／3.14 CI 矩陣；發布只接受當次 tag run 的證據。
