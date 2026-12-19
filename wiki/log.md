@@ -2,7 +2,7 @@
 title: Wiki Activity Log
 type: log
 sources: []
-last_updated: 2026-12-18
+last_updated: 2026-12-19
 tags: [log]
 status: active
 ---
@@ -1246,3 +1246,9 @@ Affected pages: [[codebase-functional-coverage]], [[index]]
 
 - 對齊正式發版必須通過 deterministic checks 與本次 Codex host UAT 的門檻，刷新對應 Wiki 來源摘要。
 - Affected pages: [[release-and-update]], [[platform-adapters-and-release]], [[index]]
+
+
+## [2026-12-19] update | Prepare release v0.9.1 metadata
+
+- Checked `a934d9950f5ace9dc0832ffea77a821e9d5a69a9` and refreshed only VERSION/README fingerprints.
+- Affected pages: [[framework-introduction]], [[release-and-update]]
