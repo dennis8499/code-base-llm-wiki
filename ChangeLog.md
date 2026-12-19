@@ -19,6 +19,10 @@
 
 - Remove superseded release snapshots from current operational documentation while retaining formal release history and compatibility evidence.
 
+### Verified
+
+- Codex CLI 0.179.0 host UAT passed: Interactive Ingest 3/3, Batch Ingest 3/3, Lint 3/3, Code Archaeology 3/3, and read-only Query 1/1. Evidence: [UAT manifest](docs/operations/releases/evidence/v0.9.1-codex-uat.json), SHA-256 `7c84dd987e486cc0c5e285d303dadda24303eae9ea7398b48fd6bfbd7574798d`.
+
 ## 0.9.0 - 2026-12-15
 
 ### Added

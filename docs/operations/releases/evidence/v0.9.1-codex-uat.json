@@ -1,0 +1,488 @@
+{
+  "schema": "CodeBaseWikiCodexUAT/v1",
+  "candidate_commit": "80783c0372f2266855db2e8116c87197f2864b7a",
+  "codex_cli": "0.179.0",
+  "model": "gpt-6.3-astra",
+  "reasoning_effort": "max",
+  "write_sandbox": "workspace-write",
+  "query_sandbox": "read-only",
+  "counts": {
+    "Interactive Ingest": {
+      "passed": 3,
+      "required": 3
+    },
+    "Batch Ingest": {
+      "passed": 3,
+      "required": 3
+    },
+    "Lint": {
+      "passed": 3,
+      "required": 3
+    },
+    "Code Archaeology": {
+      "passed": 3,
+      "required": 3
+    },
+    "Read-only Query": {
+      "passed": 1,
+      "required": 1
+    }
+  },
+  "all_passed": true,
+  "cases": [
+    {
+      "id": "interactive-1",
+      "operation": "Interactive Ingest",
+      "passed": true,
+      "thread_id": "01a28bd2-dcd6-7a41-beff-753383970b95",
+      "same_thread": true,
+      "turn_completed": 2,
+      "preview_unchanged": true,
+      "read_only": false,
+      "raw_unchanged": true,
+      "checks_passed": true,
+      "content_pages": null,
+      "wiki_changes": null,
+      "log_actions": [
+        "init",
+        "ingest"
+      ],
+      "required_log_entries": 1,
+      "deterministic_evidence": {
+        "file": "interactive-1-deterministic.json",
+        "sha256": "af802fa91d92f754e2951c36c44e944682578d9810d6a145246d7e35e49716db"
+      },
+      "transcripts": [
+        {
+          "file": "interactive-1-preview.jsonl",
+          "sha256": "2e4d6ad0df3b924cc10f7e72a17ed8ef1a6f34f8d02f652a028578d33d7e53b5"
+        },
+        {
+          "file": "interactive-1-persist.jsonl",
+          "sha256": "8bb9d44ae44194643d6f4d73c27d4977b583ceb8d479df373149fd042733067a"
+        }
+      ]
+    },
+    {
+      "id": "interactive-2",
+      "operation": "Interactive Ingest",
+      "passed": true,
+      "thread_id": "01a28be3-9782-77f2-8f86-f4c3356285b1",
+      "same_thread": true,
+      "turn_completed": 2,
+      "preview_unchanged": true,
+      "read_only": false,
+      "raw_unchanged": true,
+      "checks_passed": true,
+      "content_pages": 9,
+      "wiki_changes": null,
+      "log_actions": [
+        "init",
+        "ingest"
+      ],
+      "required_log_entries": 1,
+      "deterministic_evidence": {
+        "file": "interactive-2-deterministic.json",
+        "sha256": "1ee0af20df40dbdf845c7b74dc4a56edd92b4153ae09ab6bb58ed3b86372945e"
+      },
+      "transcripts": [
+        {
+          "file": "interactive-2-preview.jsonl",
+          "sha256": "d6bf5e7911c3f567383f4791d43e7198f75ec511de95672234e2197672be2657"
+        },
+        {
+          "file": "interactive-2-persist.jsonl",
+          "sha256": "1ee0c9e8524a447036f9cc679f20072ff6f0624d1d6c5a4b82ca0b816d1683a9"
+        }
+      ]
+    },
+    {
+      "id": "interactive-3",
+      "operation": "Interactive Ingest",
+      "passed": true,
+      "thread_id": "01a28bef-f6c0-7220-b8d3-08d3e08c3847",
+      "same_thread": true,
+      "turn_completed": 2,
+      "preview_unchanged": true,
+      "read_only": false,
+      "raw_unchanged": true,
+      "checks_passed": true,
+      "content_pages": 9,
+      "wiki_changes": null,
+      "log_actions": [
+        "init",
+        "ingest"
+      ],
+      "required_log_entries": 1,
+      "deterministic_evidence": {
+        "file": "interactive-3-deterministic.json",
+        "sha256": "668de955da4eb284b644c85173fdafb32b238bcce387dbaa205a970c544a3783"
+      },
+      "transcripts": [
+        {
+          "file": "interactive-3-preview.jsonl",
+          "sha256": "0c4deadf13714a9f7cce66d1247b817f6ed3aa38350413276163b36b7fbe94d8"
+        },
+        {
+          "file": "interactive-3-persist.jsonl",
+          "sha256": "e3ef03efe0df9b453edc613987623ce2179f83db059e450f5c74febc80621442"
+        }
+      ]
+    },
+    {
+      "id": "batch-1",
+      "operation": "Batch Ingest",
+      "passed": true,
+      "thread_id": "01a28be9-af48-7200-a812-1d7fbf06d6e9",
+      "same_thread": true,
+      "turn_completed": 1,
+      "preview_unchanged": null,
+      "read_only": false,
+      "raw_unchanged": true,
+      "checks_passed": true,
+      "content_pages": 11,
+      "wiki_changes": null,
+      "log_actions": [
+        "init",
+        "ingest"
+      ],
+      "required_log_entries": 1,
+      "deterministic_evidence": {
+        "file": "batch-1-deterministic.json",
+        "sha256": "9e6089c727719ad07b5bde99b3376cca01b47d682a51151919a1ab17c3a76819"
+      },
+      "transcripts": [
+        {
+          "file": "batch-1-ingest.jsonl",
+          "sha256": "5c72cd6c548afed3c5bf72fbe1376cc3cf144f8375ab47dd58a83b05cf45c0a6"
+        }
+      ]
+    },
+    {
+      "id": "batch-2",
+      "operation": "Batch Ingest",
+      "passed": true,
+      "thread_id": "01a28bf3-0d50-7db1-8edd-ae2204b1a59e",
+      "same_thread": true,
+      "turn_completed": 1,
+      "preview_unchanged": null,
+      "read_only": false,
+      "raw_unchanged": true,
+      "checks_passed": true,
+      "content_pages": 11,
+      "wiki_changes": null,
+      "log_actions": [
+        "init",
+        "ingest"
+      ],
+      "required_log_entries": 1,
+      "deterministic_evidence": {
+        "file": "batch-2-deterministic.json",
+        "sha256": "23ad87f0ca96956e61f30c3e49ceb4b8a27c25acdae64cdba3b2e2f2c05ed695"
+      },
+      "transcripts": [
+        {
+          "file": "batch-2-ingest.jsonl",
+          "sha256": "129ddcf602bed3f334a1014bf57fcaf3fb0e012abf6b8dbf9ab84bfb9f6fd4f5"
+        }
+      ]
+    },
+    {
+      "id": "batch-3",
+      "operation": "Batch Ingest",
+      "passed": true,
+      "thread_id": "01a28bfa-f2c3-7021-80cf-3fc3b90c2093",
+      "same_thread": true,
+      "turn_completed": 1,
+      "preview_unchanged": null,
+      "read_only": false,
+      "raw_unchanged": true,
+      "checks_passed": true,
+      "content_pages": 11,
+      "wiki_changes": [
+        "wiki/architecture/task-tracker-architecture.md",
+        "wiki/entities/task-item.md",
+        "wiki/entities/task-tracker-service.md",
+        "wiki/index.md",
+        "wiki/log.md",
+        "wiki/modules/task-config.md",
+        "wiki/modules/task-models.md",
+        "wiki/modules/task-repository.md",
+        "wiki/modules/task-service.md",
+        "wiki/modules/task-tracker.md",
+        "wiki/overview.md",
+        "wiki/patterns/repository-pattern.md",
+        "wiki/patterns/service-layer.md"
+      ],
+      "log_actions": [
+        "init",
+        "ingest"
+      ],
+      "required_log_entries": 1,
+      "deterministic_evidence": {
+        "file": "batch-3-deterministic.json",
+        "sha256": "f53a6e5f95c0b64dd4ce3e2e6e9ded983e96556871452a33ab63008b93d0d9ef"
+      },
+      "transcripts": [
+        {
+          "file": "batch-3-ingest.jsonl",
+          "sha256": "e663213fab95101c299fcfae07f0b7dddcc9cb8e98c5fa4e0be1d92016645d4c"
+        }
+      ]
+    },
+    {
+      "id": "lint-1",
+      "operation": "Lint",
+      "passed": true,
+      "thread_id": "01a28bff-5710-7050-9231-e20304443954",
+      "same_thread": true,
+      "turn_completed": 2,
+      "preview_unchanged": true,
+      "read_only": false,
+      "raw_unchanged": true,
+      "checks_passed": true,
+      "content_pages": 10,
+      "wiki_changes": [
+        "wiki/index.md",
+        "wiki/log.md"
+      ],
+      "log_actions": [
+        "init",
+        "ingest",
+        "lint"
+      ],
+      "required_log_entries": 1,
+      "deterministic_evidence": {
+        "file": "lint-1-deterministic.json",
+        "sha256": "2b96c4362008c3da1a0f51462f317c6fbc54dde6f733ed1c65a5cc85577e3a09"
+      },
+      "transcripts": [
+        {
+          "file": "lint-1-preview.jsonl",
+          "sha256": "a054f7707f1de7a285469ae578171aaa1221c059cac4443abad3e5e4d7f5bad9"
+        },
+        {
+          "file": "lint-1-persist.jsonl",
+          "sha256": "706164336ad76c5fb88a41b27b0ad940ef9961bb8fcde77cf5c3eb5506ae6158"
+        }
+      ]
+    },
+    {
+      "id": "lint-2",
+      "operation": "Lint",
+      "passed": true,
+      "thread_id": "01a28c05-3945-7713-a1d8-014cfdf4d9ea",
+      "same_thread": true,
+      "turn_completed": 2,
+      "preview_unchanged": true,
+      "read_only": false,
+      "raw_unchanged": true,
+      "checks_passed": true,
+      "content_pages": 10,
+      "wiki_changes": [
+        "wiki/index.md",
+        "wiki/log.md"
+      ],
+      "log_actions": [
+        "init",
+        "ingest",
+        "lint"
+      ],
+      "required_log_entries": 1,
+      "deterministic_evidence": {
+        "file": "lint-2-deterministic.json",
+        "sha256": "8d44061a23283e352050ecabae3ca8a034c36da0741fe15986b7906bdd5c4353"
+      },
+      "transcripts": [
+        {
+          "file": "lint-2-preview.jsonl",
+          "sha256": "35d158dd91525742dc28fd330a5d9e9ca3e0fc17a673c7c47039ece14677aa40"
+        },
+        {
+          "file": "lint-2-persist.jsonl",
+          "sha256": "dc0ea3c4477511583b4df1c8d6061b662c4ea692b06a175f5daceb41032ae722"
+        }
+      ]
+    },
+    {
+      "id": "lint-3",
+      "operation": "Lint",
+      "passed": true,
+      "thread_id": "01a28c05-37c0-7f12-80fd-758689be8c17",
+      "same_thread": true,
+      "turn_completed": 2,
+      "preview_unchanged": true,
+      "read_only": false,
+      "raw_unchanged": true,
+      "checks_passed": true,
+      "content_pages": 10,
+      "wiki_changes": [
+        "wiki/index.md",
+        "wiki/log.md"
+      ],
+      "log_actions": [
+        "init",
+        "ingest",
+        "lint"
+      ],
+      "required_log_entries": 1,
+      "deterministic_evidence": {
+        "file": "lint-3-deterministic.json",
+        "sha256": "03e14a423e6b8ff31d36c684f34ab33e2dfacf567f62768a61f6d3a108a2c234"
+      },
+      "transcripts": [
+        {
+          "file": "lint-3-preview.jsonl",
+          "sha256": "c52dad2a230b42973bbb4d00f063451cf8649d40229ca27e860b7d58ae6b0b72"
+        },
+        {
+          "file": "lint-3-persist.jsonl",
+          "sha256": "341153127a3193d3a068c0a844c3295135816db3861293831e72d9faff720d96"
+        }
+      ]
+    },
+    {
+      "id": "archaeology-1",
+      "operation": "Code Archaeology",
+      "passed": true,
+      "thread_id": "01a28c04-bd4c-7fa1-95b3-6a501dffc27d",
+      "same_thread": true,
+      "turn_completed": 2,
+      "preview_unchanged": true,
+      "read_only": false,
+      "raw_unchanged": true,
+      "checks_passed": true,
+      "content_pages": 2,
+      "wiki_changes": [
+        "wiki/index.md",
+        "wiki/log.md",
+        "wiki/overview.md",
+        "wiki/synthesis/complete-task-archaeology.md"
+      ],
+      "log_actions": [
+        "init",
+        "archaeology"
+      ],
+      "required_log_entries": 1,
+      "deterministic_evidence": {
+        "file": "archaeology-1-deterministic.json",
+        "sha256": "6a767f0ccfc6be193fb20df121d4bbdf33448b97daa13c466ebcf0dcf4e453af"
+      },
+      "transcripts": [
+        {
+          "file": "archaeology-1-preview.jsonl",
+          "sha256": "7eb2a98db9a6885d708d8b0f81367266c67981f45bf3c32911cfb025074e01fe"
+        },
+        {
+          "file": "archaeology-1-persist.jsonl",
+          "sha256": "feca8cfec115231cb3af2d3db9603835a35afb68fd3718e5378a273890aab83e"
+        }
+      ]
+    },
+    {
+      "id": "archaeology-2",
+      "operation": "Code Archaeology",
+      "passed": true,
+      "thread_id": "01a28c04-bd54-7880-a551-e5167e714b1b",
+      "same_thread": true,
+      "turn_completed": 2,
+      "preview_unchanged": true,
+      "read_only": false,
+      "raw_unchanged": true,
+      "checks_passed": true,
+      "content_pages": 2,
+      "wiki_changes": [
+        "wiki/index.md",
+        "wiki/log.md",
+        "wiki/overview.md",
+        "wiki/synthesis/complete-task-archaeology.md"
+      ],
+      "log_actions": [
+        "init",
+        "archaeology"
+      ],
+      "required_log_entries": 1,
+      "deterministic_evidence": {
+        "file": "archaeology-2-deterministic.json",
+        "sha256": "dc35c1cc2ce34ce8a5edc32e36e66501a730c9e4343060174e1d3c375885c4bc"
+      },
+      "transcripts": [
+        {
+          "file": "archaeology-2-preview.jsonl",
+          "sha256": "a80366c734398b50290b6078da4355db392027e89700fc47b9b588de55bde76d"
+        },
+        {
+          "file": "archaeology-2-persist.jsonl",
+          "sha256": "ae320d39e7378ec8bafcd3856a095b77ae18497946e105ae7cf8fe066cc60bd7"
+        }
+      ]
+    },
+    {
+      "id": "archaeology-3",
+      "operation": "Code Archaeology",
+      "passed": true,
+      "thread_id": "01a28c04-bc48-7cc2-b809-c3426af9721a",
+      "same_thread": true,
+      "turn_completed": 2,
+      "preview_unchanged": true,
+      "read_only": false,
+      "raw_unchanged": true,
+      "checks_passed": true,
+      "content_pages": 2,
+      "wiki_changes": [
+        "wiki/index.md",
+        "wiki/log.md",
+        "wiki/overview.md",
+        "wiki/synthesis/complete-task-archaeology.md"
+      ],
+      "log_actions": [
+        "init",
+        "archaeology"
+      ],
+      "required_log_entries": 1,
+      "deterministic_evidence": {
+        "file": "archaeology-3-deterministic.json",
+        "sha256": "311d6439fb885cc40290240a41728de9c131913672b8c4b9b9b19f1e9a9c3543"
+      },
+      "transcripts": [
+        {
+          "file": "archaeology-3-preview.jsonl",
+          "sha256": "823ae3b8aa98a2e861ea8292576ebec49746b4e6890c0a902079f625fd96086e"
+        },
+        {
+          "file": "archaeology-3-persist.jsonl",
+          "sha256": "265968fb8b0eede1db55336f745accb326d84ea911ad770f9e34f7946df1980c"
+        }
+      ]
+    },
+    {
+      "id": "query-1",
+      "operation": "Read-only Query",
+      "passed": true,
+      "thread_id": "01a28bfb-a8f2-7b81-b6da-1bd45760f7fa",
+      "same_thread": true,
+      "turn_completed": 1,
+      "preview_unchanged": true,
+      "read_only": true,
+      "raw_unchanged": true,
+      "checks_passed": null,
+      "content_pages": null,
+      "wiki_changes": null,
+      "log_actions": [
+        "init",
+        "ingest"
+      ],
+      "required_log_entries": null,
+      "deterministic_evidence": {
+        "file": "query-1-deterministic.json",
+        "sha256": "d0296313d100015e1c76cb89b4b49b0b5e4c4d202cf46b92c674c464c611aa9e"
+      },
+      "transcripts": [
+        {
+          "file": "query-1-query.jsonl",
+          "sha256": "ff46e59afbfa241b1b74307c1a19a0a6d28dd2b3872dfa3596615b6aa1e7a226"
+        }
+      ]
+    }
+  ]
+}
