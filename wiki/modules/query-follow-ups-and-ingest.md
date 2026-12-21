@@ -9,7 +9,7 @@ sources:
   - .agents/skills/codebase-wiki/scripts/ingest_coverage.py
   - .agents/skills/codebase-wiki/scripts/ingest-coverage.py
   - tests/contracts/test_ingest_coverage.py
-source_digest: "sha256:654d58628b126f631fa5e705b6ee8b4a17daa1aee9c23f98c2639bc6c65285f5"
+source_digest: "sha256:7b8c5ce4191bda4738d5e3768a6fed21bed0ddcf6aab4e64a584b49d5d4cc06c"
 last_updated: 2026-12-21
 tags: [module, query, ingest, coverage, authorization]
 status: active
@@ -26,6 +26,10 @@ status: active
 來源摘要、頁面、索引、單筆日誌與品質檢查；新增／重大更新頁面的 `source_digest` 使用
 `check-stale.py --source-digest` 產生。必要決策未答、範圍擴大或來源實質改變使
 預覽失效時才再詢問；來源本身永遠唯讀。這是 Agent 工作流程契約，並非自動執行器。
+
+Interactive Ingest 的單一路徑限制 raw source 探索範圍，不會限縮必要的 Wiki cross-reference。
+新增頂層模組時，將 overview、模組、index 與關聯頁面一起預覽及更新；一個 Ingest 操作
+只追加一筆 log，不可因此略過 overview 連結。
 
 ## 個別建立與維護業務頁面
 

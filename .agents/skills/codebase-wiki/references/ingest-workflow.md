@@ -52,6 +52,11 @@ Interactive／Batch 流程；「Ingest 全部／全量」預設目前專案，�
 頁面與索引寫入、單筆日誌及適用檢查；不要只回報打算進行的步驟或要求第二次確認。
 只有來源實質改變、範圍需要擴大或必要決策仍未回答時才停止並重新預覽。
 
+單一路徑只限制 raw source 的探索範圍，不會省略完成 Wiki 關聯所需的頁面更新。
+新增頂層模組時，將 `overview.md` 的模組連結、模組頁、`index.md` 與全部關聯頁面列入
+同一份 preview；確認後一併完成。一次 Ingest 操作只追加一筆 `ingest` log，頁面數量
+不會增加 log 筆數，也不能以保留單筆 log 為由略過必要的 cross-reference。
+
 ### Batch 模式（Codex recipe: `請依照 Batch Ingest 流程掃描 {path}`）
 
 適用於初始化、大規模攝入。
@@ -191,6 +196,8 @@ Ingest.
 
 ## Cross-Reference 更新策略
 
+預覽要列出 Ingest 來源範圍、所有需要寫入的 Wiki 頁面與交叉連結。單一路徑的來源
+範圍不限制必要的 Wiki 連結維護；所有預覽頁面、index 與一筆日誌都屬於同一交易。
 Ingest 一個模組時，需檢查並更新以下頁面的 cross-references：
 
 1. **被新模組 import 的模組**：在「被依賴」段落加入 `[[new-module]]`

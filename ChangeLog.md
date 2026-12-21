@@ -9,6 +9,7 @@
 ### Added
 
 - 新增 `check-stale.py --source-digest` CLI，讓 Ingest 以共用演算法產生可驗證的來源摘要。
+- 明確要求單一路徑 Ingest 一併預覽及更新必要的 overview／cross-reference，並以單筆操作日誌完成交易。
 
 ### Changed
 

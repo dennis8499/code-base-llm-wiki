@@ -1297,3 +1297,10 @@ Affected pages: [[codebase-functional-coverage]], [[index]]
 - Added an exact source digest CLI and same-turn completion guidance for confirmed Ingest previews.
 - Refreshed source fingerprints for pages that cite the changed workflow, checker, and test evidence.
 - Affected pages: [[system-architecture]], [[framework-introduction]], [[platform-adapters-and-release]], [[query-follow-ups-and-ingest]], [[wiki-quality-and-provenance]], [[overview]]
+
+
+## [2026-12-21] update | Clarify Ingest cross-reference completion
+
+- Clarified that single-path Ingest constrains raw-source scope while required overview and Wiki cross-references remain in the preview and transaction.
+- Refreshed evidence fingerprints for pages citing the Ingest workflow.
+- Affected pages: [[system-architecture]], [[framework-introduction]], [[query-follow-ups-and-ingest]], [[overview]]
