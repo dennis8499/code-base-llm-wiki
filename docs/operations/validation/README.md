@@ -91,7 +91,7 @@ deterministic tool checks，不增加五項 active agent runtime 情境。
 `agent_review_required`；維護者另行完成人工語意審查並保存結論。另須確認：
 
 - `.github/workflows/release.yml` 是唯一 workflow，完整 validation 支援 PR、main、手動及 reusable 呼叫；只有版本 tag push 可發布；
-- release workflow 的 select、validation 與 publish jobs 都使用 Windows runner；先驗證兩個 Windows Python matrix cells 與來源／環境／workflow 證據，再由 canonical cell 建置 ZIP、manifest 與 checksum；publish 使用 `GITHUB_TOKEN` 提升已驗證產物，不重新建置；
+- release workflow 的 `build` job 在 Windows runner 執行 Python 3.11 與 3.14 matrix cells，完成單元測試、deterministic framework gates，並保存來源／環境／workflow 證據；canonical cell 建置 ZIP、manifest 與 checksum。tag push 且 `build` 成功後，`publish` job 使用 `GITHUB_TOKEN` 提升已驗證產物，不重新建置；
 - 所有保留的 Copilot prompts 都使用 built-in `agent` metadata，且 Repo 不含 Wiki
   custom-agent profiles；
 - Codex 三個 hooks 可從 repo root、Git 子目錄，以及非 Git 安裝 root 啟動；
