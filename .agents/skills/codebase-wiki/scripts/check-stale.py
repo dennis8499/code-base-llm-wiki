@@ -372,11 +372,38 @@ def main(argv: list[str] | None = None):
     configure_utf8_stdio()
     parser = argparse.ArgumentParser(
         prog="check-stale.py",
-        description="Check Wiki sources for missing or stale raw files.",
+        description="Check Wiki sources or compute their aggregate source digest.",
     )
     parser.add_argument("wiki_dir", nargs="?", type=pathlib.Path, default=pathlib.Path("wiki"))
     parser.add_argument("repo_root", nargs="?", type=pathlib.Path, default=pathlib.Path("."))
+    parser.add_argument(
+        "--source-digest",
+        nargs="+",
+        metavar="SOURCE",
+        help="Print the source_digest for one or more repo-relative files/directories.",
+    )
+    parser.add_argument(
+        "--root",
+        type=pathlib.Path,
+        default=pathlib.Path("."),
+        help="Repository root used with --source-digest.",
+    )
     args = parser.parse_args(argv)
+    if args.source_digest is not None:
+        if args.wiki_dir != pathlib.Path("wiki") or args.repo_root != pathlib.Path("."):
+            parser.error("positional Wiki arguments cannot be combined with --source-digest")
+        try:
+            cache = SourceCache(args.root, use_git=True)
+            for source in args.source_digest:
+                if not cache.source_files(source):
+                    raise ValueError(f"source contains no regular files: {source}")
+            print(compute_source_digest(args.root, args.source_digest, cache=cache))
+        except (OSError, UnicodeError, RuntimeError, ValueError) as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            sys.exit(2)
+        return
+    if args.root != pathlib.Path("."):
+        parser.error("--root can only be used with --source-digest")
     wiki_dir = args.wiki_dir
     repo_root = args.repo_root
 

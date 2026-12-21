@@ -6,6 +6,10 @@
 
 ## Unreleased
 
+### Added
+
+- 新增 `check-stale.py --source-digest` CLI，讓 Ingest 以共用演算法產生可驗證的來源摘要。
+
 ### Changed
 
 - 發布建置重用兩份 ZIP 的 SHA-256，同步寫入更新清單與 SHA256SUMS。

@@ -19,7 +19,7 @@ sources:
   - ".agents/skills/codebase-wiki/references/frontmatter-spec.md"
   - ".agents/skills/codebase-wiki/references/lint-checklist.md"
   - ".agents/skills/codebase-wiki/scripts/wiki_links.py"
-source_digest: "sha256:cb25de9c5c5bdf3e4c2866c767e92619fe25a857f0ddebafba8fb244ae53fc4a"
+source_digest: "sha256:bd841511dfb3ee6c6ecf1c0d409963188b0165f9409ccb0f4fd6659ca50c0c38"
 derived_from: ["[[system-architecture]]"]
 last_updated: 2026-12-21
 tags: [module, lint, provenance, frontmatter, freshness]
@@ -47,7 +47,7 @@ Wiki 和發行測試共用符號連結與 Windows Junction 的測試資料建立
 - 建立業務頁面無須填寫任何匯出欄位。舊欄位可保留，`standards_profile` 和 `coverage_status` 仍檢查各自的格式。
 - 退役頁保留原路徑、類型、共用欄位與筆記，以 `status: retired` 列入 History。新索引只在有退役頁時建立該區。
   首頁、索引和日誌不能退役。
-- 分離 raw `sources` 與 Wiki `derived_from`，並以 `source_digest` 偵測內容變更。
+- 分離 raw `sources` 與 Wiki `derived_from`，並以 `source_digest` 偵測內容變更；`check-stale.py --source-digest` 可輸出精確摘要供 Ingest 寫入。
 - 檢查 missing/stale sources、broken/ambiguous wikilinks、真正 orphan 與 index completeness。
 - 檢查 `sources` 的實際解析路徑仍位於 repo root 內，拒絕 drive-qualified path 或逃逸到
   repo 外的 symlink。

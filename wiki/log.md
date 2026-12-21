@@ -1290,3 +1290,10 @@ Affected pages: [[codebase-functional-coverage]], [[index]]
 
 - Refreshed the fingerprints for current release guidance and adapter release evidence.
 - Affected pages: [[release-and-update]], [[platform-adapters-and-release]]
+
+
+## [2026-12-21] update | Refresh Ingest source digest guidance
+
+- Added an exact source digest CLI and same-turn completion guidance for confirmed Ingest previews.
+- Refreshed source fingerprints for pages that cite the changed workflow, checker, and test evidence.
+- Affected pages: [[system-architecture]], [[framework-introduction]], [[platform-adapters-and-release]], [[query-follow-ups-and-ingest]], [[wiki-quality-and-provenance]], [[overview]]

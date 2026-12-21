@@ -99,6 +99,36 @@ class StaleTests(unittest.TestCase):
             self.assertEqual(missing.returncode, 1)
             self.assertIn("wiki directory not found", missing.stderr)
 
+    def test_check_stale_cli_computes_source_digest_for_files_and_directories(self) -> None:
+        script = str(SCRIPTS / "check-stale.py")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            source_dir = root / "src"
+            source_dir.mkdir()
+            source = source_dir / "service.py"
+            source.write_text("return 1\n", encoding="utf-8")
+            expected = check_stale_module.compute_source_digest(root, ["src"], use_git=False)
+
+            result = subprocess.run(
+                [sys.executable, script, "--root", str(root), "--source-digest", "src"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout.strip(), expected)
+
+            missing = subprocess.run(
+                [sys.executable, script, "--root", str(root), "--source-digest", "missing.py"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=False,
+            )
+            self.assertEqual(missing.returncode, 2)
+            self.assertIn("no regular files", missing.stderr)
+
     def test_check_stale_cli_fails_closed_on_unsafe_tree_error(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             wiki = Path(directory) / "wiki"

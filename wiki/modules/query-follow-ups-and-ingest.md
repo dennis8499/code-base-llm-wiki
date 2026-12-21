@@ -9,7 +9,7 @@ sources:
   - .agents/skills/codebase-wiki/scripts/ingest_coverage.py
   - .agents/skills/codebase-wiki/scripts/ingest-coverage.py
   - tests/contracts/test_ingest_coverage.py
-source_digest: "sha256:347dc132a66bbff359dfd1165bbb944e009be72921d34ea43ca4b1307f768409"
+source_digest: "sha256:654d58628b126f631fa5e705b6ee8b4a17daa1aee9c23f98c2639bc6c65285f5"
 last_updated: 2026-12-21
 tags: [module, query, ingest, coverage, authorization]
 status: active
@@ -22,8 +22,9 @@ status: active
 每個選項列出理由、來源證據、目標頁面及具體變更預覽，最多三個動作另加暫不處理。
 單純查詢、未選擇或暫不處理均零寫入，包括 index、log 與處置清單。
 
-選擇已預覽動作即授權該範圍。Ingest 或 Synthesis 不再重複確認，完成保留人工內容、
-來源摘要、索引、各子流程日誌與品質檢查。必要決策未答、範圍擴大或來源實質改變使
+選擇已預覽動作即授權該範圍。Ingest 或 Synthesis 不再重複確認，並在同一回合完成
+來源摘要、頁面、索引、單筆日誌與品質檢查；新增／重大更新頁面的 `source_digest` 使用
+`check-stale.py --source-digest` 產生。必要決策未答、範圍擴大或來源實質改變使
 預覽失效時才再詢問；來源本身永遠唯讀。這是 Agent 工作流程契約，並非自動執行器。
 
 ## 個別建立與維護業務頁面
