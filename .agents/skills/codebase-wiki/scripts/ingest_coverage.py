@@ -5,7 +5,6 @@ import hashlib
 import json
 from dataclasses import replace
 from pathlib import Path, PurePosixPath
-import subprocess
 from offline_git import run_git
 
 from frontmatter import is_reparse_point

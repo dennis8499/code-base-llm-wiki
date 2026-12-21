@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 import zipfile
 
 
@@ -276,11 +277,12 @@ class ReleaseTests(unittest.TestCase):
             add_bundled_tgrep(source_root)
             add_release_package_surfaces(source_root)
             (source_root / ".agents/skills/codebase-wiki/VERSION").write_bytes(b"0.0.1\n")
-            payload = release.build_release(
-                output,
-                root=source_root,
-                repository="owner/example",
-            )
+            with mock.patch.object(release, "sha256", wraps=release.sha256) as hash_file:
+                payload = release.build_release(
+                    output,
+                    root=source_root,
+                    repository="owner/example",
+                )
 
             self.assertEqual(payload["version"], "0.2.0")
             self.assertEqual(payload["tag"], "v0.2.0")
@@ -340,15 +342,18 @@ class ReleaseTests(unittest.TestCase):
 
             checksum_lines = (output / "SHA256SUMS").read_text(encoding="utf-8").splitlines()
             self.assertEqual(len(checksum_lines), 3)
-            for asset in manifest["assets"]:
+            for index, asset in enumerate(manifest["assets"]):
                 asset_path = output / asset["name"]
                 self.assertTrue(asset_path.is_file())
+                self.assertEqual(1, hash_file.call_args_list.count(mock.call(asset_path)))
                 self.assertEqual(asset["sha256"], release.sha256(asset_path))
-                self.assertIn(asset["sha256"], checksum_lines[0] + checksum_lines[1])
+                self.assertEqual(f"{asset['sha256']}  {asset['name']}", checksum_lines[index])
                 self.assertIn(
                     "https://github.com/owner/example/releases/download/v0.2.0/",
                     asset["download_url"],
                 )
+            self.assertEqual(f"{release.sha256(output / 'update-manifest.json')}  update-manifest.json",
+                             checksum_lines[2])
 
             zip_names_by_surface = {
                 surface: zipfile.ZipFile(output / f"codebase-llm-wiki-{surface}.zip").namelist()

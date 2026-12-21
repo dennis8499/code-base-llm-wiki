@@ -1,6 +1,5 @@
 """Aggregate validation keeps standalone gate results without duplicate work."""
 import importlib.util
-import json
 from pathlib import Path
 import subprocess
 import sys

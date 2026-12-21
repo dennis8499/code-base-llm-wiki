@@ -1277,3 +1277,10 @@ Affected pages: [[codebase-functional-coverage]], [[index]]
 
 - 更新平台 adapter Wiki 對 Copilot sample contract 測試的 source digest。
 - Affected pages: [[platform-adapters-and-release]], [[index]]
+
+
+## [2026-12-21] update | 發布 ZIP 校驗共用結果
+
+- 建置時每份 ZIP 計算一次 SHA-256。更新清單與校驗檔使用同一結果。
+- 同步發版測試及移除未使用匯入後的來源摘要。
+- Affected pages: [[system-architecture]], [[framework-introduction]], [[release-and-update]], [[archify-visualization]], [[code-audit]], [[installer-and-upgrade]], [[platform-adapters-and-release]], [[query-follow-ups-and-ingest]], [[wiki-quality-and-provenance]], [[overview]], [[index]]

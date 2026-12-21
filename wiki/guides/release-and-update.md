@@ -30,7 +30,7 @@ sources:
   - ".agents/skills/codebase-wiki/scripts/wiki-visualize.py"
   - ".agents/skills/codebase-wiki/vendor/archify-manifest.json"
   - ".agents/skills/codebase-wiki/bin/windows-x64/LICENSE.txt"
-source_digest: "sha256:34890141c918bf73b4c50db2e67a1f8f4b7d48a7c0bb72c3bfa98b508a86cf01"
+source_digest: "sha256:8b7f62665373d896c498afb0dc831f31dcb97f2948971955d1f6c4e30a404044"
 derived_from: ["[[overview]]", "[[platform-adapters-and-release]]"]
 last_updated: 2026-12-21
 tags: [guide, release, version, extension]
@@ -94,6 +94,7 @@ status: active
    `python tools/release.py build --output dist --repository OWNER/NAME`，確認
    `codebase-llm-wiki-codex.zip`、`codebase-llm-wiki-copilot.zip`、
    `update-manifest.json`、`SHA256SUMS` 四個資產及 checksum。
+   每份 ZIP 的 SHA-256 計算一次，由更新清單與校驗檔共用。
 4. 將變更合併到 `main`，建立並推送對應 `vX.Y.Z` tag。
 5. `.github/workflows/release.yml` 先驗證 tag target。若同 SHA 有完整成功、workflow/repository/ref 相符且
    14 天內 artifacts 仍有效的 main push 或手動 run，Publish 重用該 proof；否則 tag 執行完整 Python

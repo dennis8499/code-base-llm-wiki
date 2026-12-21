@@ -22,7 +22,6 @@ import datetime as _datetime
 import json
 from pathlib import Path, PurePosixPath
 import re
-import sys
 from typing import Any
 
 from frontmatter import configure_utf8_stdio, parse_frontmatter_text

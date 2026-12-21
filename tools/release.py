@@ -676,8 +676,8 @@ def build_release(
         newline="\n",
     )
 
-    checksum_paths = [archive_paths[surface] for surface in SURFACES] + [manifest_path]
-    checksum_text = "".join(f"{sha256(path)}  {path.name}\n" for path in checksum_paths)
+    checksum_text = "".join(f"{asset['sha256']}  {asset['name']}\n" for asset in assets)
+    checksum_text += f"{sha256(manifest_path)}  {manifest_path.name}\n"
     (output / CHECKSUMS_NAME).write_text(checksum_text, encoding="utf-8", newline="\n")
     return {
         "product": PRODUCT_ID,

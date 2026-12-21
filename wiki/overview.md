@@ -14,7 +14,7 @@ sources:
   - .agents/skills/codebase-wiki/scripts/validate-code-audit.py
   - tests/tgrep/test_tgrep_search.py
   - ".agents/skills/codebase-wiki/bin/windows-x64/LICENSE.txt"
-source_digest: "sha256:0fdb315386a2562aa8656656a4ed634838eac1c0f800e4a13b343776e4ee5dad"
+source_digest: "sha256:4df4d784e4bde63f4774253674ee3a3590abc22ddb48feb242774a33fb8f1ed0"
 derived_from: []
 last_updated: 2026-12-21
 tags: [framework, business-knowledge, wiki]

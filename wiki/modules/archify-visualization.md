@@ -10,9 +10,9 @@ sources:
   - ".agents/skills/codebase-wiki/scripts/install-framework.py"
   - "tests/visualization/test_wiki_visualize.py"
   - "tests/visualization/test_archify_acceptance.py"
-source_digest: "sha256:846f3142bba0fa7c2884c21dfa1ef1dd402ac3fa44429fe875451598169555cc"
+source_digest: "sha256:fccb18dc7c8e647a2704caa48683b4ae0ec74bc42c2736bdaab9945c3def2df2"
 derived_from: ["[[system-architecture]]", "[[installer-and-upgrade]]", "[[platform-adapters-and-release]]"]
-last_updated: 2026-12-14
+last_updated: 2026-12-21
 tags: [module, visualization, archify, provenance]
 status: active
 ---

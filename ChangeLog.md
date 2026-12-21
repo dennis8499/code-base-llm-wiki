@@ -8,6 +8,7 @@
 
 ### Changed
 
+- 發布建置重用兩份 ZIP 的 SHA-256，同步寫入更新清單與 SHA256SUMS。
 - Tag 發布先核對 tag target；若同一 SHA 有完整成功且 14 天內 artifacts 有效的 main CI proof，則重用該證據與產物，否則照常執行完整 tag 矩陣。
 
 ### Fixed
