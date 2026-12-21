@@ -1321,3 +1321,9 @@ Affected pages: [[codebase-functional-coverage]], [[index]]
 ## [2026-12-22] update | Refresh Wiki source fingerprints
 
 - Affected pages: [[modules/wiki-quality-and-provenance]], [[index]]
+
+
+## [2026-12-22] update | Prepare release v0.9.2 metadata
+
+- Checked `58183c91dff2f07b2010d42c7acc1728bcd5f8eb` and refreshed only VERSION/README fingerprints.
+- Affected pages: [[framework-introduction]], [[release-and-update]]
