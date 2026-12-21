@@ -345,7 +345,12 @@ class ReleaseTests(unittest.TestCase):
             for index, asset in enumerate(manifest["assets"]):
                 asset_path = output / asset["name"]
                 self.assertTrue(asset_path.is_file())
-                self.assertEqual(1, hash_file.call_args_list.count(mock.call(asset_path)))
+                matching_hash_calls = [
+                    call
+                    for call in hash_file.call_args_list
+                    if Path(call.args[0]).resolve() == asset_path.resolve()
+                ]
+                self.assertEqual(1, len(matching_hash_calls))
                 self.assertEqual(asset["sha256"], release.sha256(asset_path))
                 self.assertEqual(f"{asset['sha256']}  {asset['name']}", checksum_lines[index])
                 self.assertIn(
