@@ -232,7 +232,7 @@ Copilot prompt files 是 VS Code 本機 Agent 入口，不是 GitHub Copilot cod
 - **單一 Hook 實作**：兩平台設定共用 Skill 下的 canonical hooks。
 - **可驗證**：以 Python 3.11/3.14 在隔離 worktree 執行 unit、compile、parity、
   frontmatter、digest freshness、log/index 與唯讀 lint；推送版本 tag 後，
-  `.github/workflows/release.yml` 會在相同矩陣重新驗證並發布 Codex／Copilot 精簡 Release assets。
+  `.github/workflows/release.yml` 會重用符合條件的 14 天內 main proof，否則執行完整矩陣，再發布 Codex／Copilot 精簡 Release assets。
 
 ---
 

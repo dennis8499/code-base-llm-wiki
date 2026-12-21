@@ -52,9 +52,9 @@ sources:
   - "tests/contracts/test_project_scanner.py"
   - "tests/samples/test_sample_contract.py"
   - "tests/contracts/test_functional_exploration.py"
-source_digest: "sha256:ae2facae4b0879f20b2102d3f832b369c03985148a39dd12771c72371db5e57e"
+source_digest: "sha256:2873f976b92c42eb246f5fa5a6ad0f3f521cc6a4195880e06310d960b7800b24"
 derived_from: ["[[system-architecture]]"]
-last_updated: 2026-12-18
+last_updated: 2026-12-21
 tags: [module, adapters, validation, release, parity]
 status: active
 ---
@@ -156,9 +156,10 @@ The `visualize` intent is shared by both hosts and runs only after an explicit d
 - Windows x64 CI 以 Python 3.11 與 3.14 執行 unit、compile、parity、frontmatter、stale、
   log、stats、lint 與 index check；`tools/validate_release.py` 共用同次 component 結果，
   保留獨立 gate 的診斷與退出碼。Lint 的兩項語意檢查另由人工完成。
-- 每個正式 tag 都執行當次完整 Windows Python 3.11／3.14 CI 矩陣，不重用其他 workflow run 的證據。
-  Publish 只核對當次 tag run 的提交、矩陣、workflow、tag ref、artifact provenance 與 SHA-256，
-  再提升同一份已驗證 bytes。
+- Tag 先通過獨立 tag-target check。若同一 SHA 的 main push／手動 run 完成整個 Windows Python
+  3.11／3.14 矩陣，workflow、repository、main ref 相符且 14 天內 proof artifacts 仍有效，tag Publish
+  可重用該 proof 與 canonical assets；缺 proof、過期或無法驗證時執行完整 tag 矩陣。Publish
+  核對來源提交、矩陣、workflow、artifact provenance、tag ref 與 SHA-256，再提升同一份已驗證 bytes。
 - `scripts/release_ci.py` 驗證固定提交及附件 SHA，重試時保留相同附件、補缺漏，
   拒絕同名不同內容，完成後重新下載正式資產核對；PR 驗證不能作為可信發布證據。
 - 發版檢查與套件建置使用乾淨 Git checkout 的 canonical LF bytes；來源摘要與

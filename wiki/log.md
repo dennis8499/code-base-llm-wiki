@@ -2,7 +2,7 @@
 title: Wiki Activity Log
 type: log
 sources: []
-last_updated: 2026-12-19
+last_updated: 2026-12-21
 tags: [log]
 status: active
 ---
@@ -1252,3 +1252,28 @@ Affected pages: [[codebase-functional-coverage]], [[index]]
 
 - Checked `a934d9950f5ace9dc0832ffea77a821e9d5a69a9` and refreshed only VERSION/README fingerprints.
 - Affected pages: [[framework-introduction]], [[release-and-update]]
+
+
+## [2026-12-21] update | Reuse validated main CI proofs
+
+- 修正發版文件中 tag 矩陣與 main proof 的條件，記錄 14 天 artifact 有效期與完整矩陣 fallback。
+- 刷新三頁 source digest，讓 prepare_release preflight 可到達預期的回歸檢查。
+- Affected pages: [[framework-introduction]], [[release-and-update]], [[platform-adapters-and-release]], [[index]]
+
+
+## [2026-12-21] update | Finalize release proof source fingerprints
+
+- 依最終 workflow 與 regression contract 更新 release Wiki source digest。
+- Affected pages: [[framework-introduction]], [[release-and-update]], [[platform-adapters-and-release]], [[index]]
+
+
+## [2026-12-21] update | Refresh final release source evidence
+
+- 同步 main proof workflow 與 parity contract 變更影響的來源摘要，解除 prepare_release preflight stale/lint 阻擋。
+- Affected pages: [[system-architecture]], [[framework-introduction]], [[release-and-update]], [[installer-and-upgrade]], [[platform-adapters-and-release]], [[overview]], [[index]]
+
+
+## [2026-12-21] update | Refresh sample contract source fingerprint
+
+- 更新平台 adapter Wiki 對 Copilot sample contract 測試的 source digest。
+- Affected pages: [[platform-adapters-and-release]], [[index]]

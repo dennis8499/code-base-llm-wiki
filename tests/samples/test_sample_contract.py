@@ -259,7 +259,13 @@ class SampleContractTests(unittest.TestCase):
                             self.assertNotIn("$(", command)
                             self.assertNotIn("git rev-parse", command)
                             if os.name == "nt":
-                                command = ["cmd.exe", "/d", "/s", "/c", command]
+                                command = [
+                                    "powershell.exe",
+                                    "-NoProfile",
+                                    "-NonInteractive",
+                                    "-Command",
+                                    command,
+                                ]
                             else:
                                 command = ["/bin/sh", "-lc", command]
                             command_result = subprocess.run(

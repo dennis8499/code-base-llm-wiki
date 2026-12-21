@@ -6,6 +6,14 @@
 
 ## Unreleased
 
+### Changed
+
+- Tag 發布先核對 tag target；若同一 SHA 有完整成功且 14 天內 artifacts 有效的 main CI proof，則重用該證據與產物，否則照常執行完整 tag 矩陣。
+
+### Fixed
+
+- Refresh release Wiki source fingerprints so `prepare_release` preflight no longer masks its expected regression diagnostics.
+
 ## 0.9.1 - 2026-12-19
 
 ### Changed

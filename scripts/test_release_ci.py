@@ -25,28 +25,30 @@ class ProofTests(unittest.TestCase):
                        "matrix": {"windows-py3.14": ["Windows", "3.14"]}, "canonical": "windows-py3.14"}
         self.run = {"id": 10, "head_sha": self.source["sha"], "head_repository": {"full_name": "owner/code-base-llm-wiki"},
                     "path": self.source["workflow"], "created_at": self.now.isoformat(), "event": "push",
-                    "head_branch": "v1.2.3", "status": "in_progress", "conclusion": None}
+                    "head_branch": "main", "status": "completed", "conclusion": "success"}
         self.job = {"name": "Validate [windows-py3.14]", "status": "completed", "conclusion": "success", "run_attempt": 1}
 
-    def test_only_current_matching_tag_run_is_trusted(self):
-        ci.validate_run(self.run, self.source, current_run="10", tag="v1.2.3")
-        ci.validate_run(dict(self.run, status="completed", conclusion="success"), self.source,
-                        current_run="10", tag="v1.2.3")
-        mutations = (("id", 11), ("event", "workflow_dispatch"), ("head_branch", "main"),
-                     ("head_branch", "v1.2.4"), ("head_sha", "b" * 40), ("path", "other.yml"),
+    def test_matching_main_proof_and_current_tag_fallback_are_trusted(self):
+        ci.validate_run(self.run, self.source)
+        ci.validate_run(dict(self.run, event="workflow_dispatch"), self.source)
+        mutations = (("event", "schedule"), ("head_branch", "feature"), ("head_branch", "v1.2.3"),
+                     ("head_sha", "b" * 40), ("path", "other.yml"),
                      ("head_repository", {"full_name": "attacker/code-base-llm-wiki"}),
-                     ("status", "queued"), ("status", "completed"),
-                     ("conclusion", "success"), ("conclusion", "failure"))
+                     ("status", "queued"), ("status", "in_progress"), ("conclusion", "failure"))
         for field, value in mutations:
             with self.subTest(field=field), self.assertRaises(ci.ProofError):
-                ci.validate_run(dict(self.run, **{field: value}), self.source,
-                                current_run="10", tag="v1.2.3")
+                ci.validate_run(dict(self.run, **{field: value}), self.source)
+        tag_run = dict(self.run, head_branch="v1.2.3", status="in_progress", conclusion=None)
+        ci.validate_run(tag_run, self.source, fallback=True, current_run="10", tag="v1.2.3")
+        with self.assertRaises(ci.ProofError):
+            ci.validate_run(dict(tag_run, id=11), self.source,
+                            fallback=True, current_run="10", tag="v1.2.3")
 
     def test_expired_future_and_naive_timestamps_are_rejected(self):
-        for value in ((self.now - dt.timedelta(days=8)).isoformat(), (self.now + dt.timedelta(hours=1)).isoformat(), "2026-10-16T00:00:00"):
+        for value in ((self.now - dt.timedelta(days=15)).isoformat(), (self.now + dt.timedelta(hours=1)).isoformat(), "2026-10-16T00:00:00"):
             with self.assertRaises(ci.ProofError):
                 ci.validate_run(dict(self.run, created_at=value), self.source,
-                                current_run="10", tag="v1.2.3")
+                                now=self.now)
 
     def test_matrix_requires_each_cell_success_latest_attempt_and_no_duplicates(self):
         self.assertEqual(set(ci.matrix_jobs([self.job], self.source["matrix"])), {"windows-py3.14"})
@@ -73,7 +75,7 @@ class ProofTests(unittest.TestCase):
         files = self.release_assets()
         proof = {"schema": ci.SCHEMA, "identity": copy.deepcopy(self.source), "cell": "windows-py3.14",
                  "environment": ["Windows", "3.14"], "run_id": 10, "run_attempt": 1,
-                 "event": "push", "ref": "refs/tags/v1.2.3", "created_at": self.now.isoformat(),
+                 "event": "push", "ref": "refs/heads/main", "created_at": self.now.isoformat(),
                  "files": {name: {"sha256": ci.digest(data), "bytes": len(data)} for name, data in files.items()}}
         if mutate:
             mutate(proof)
@@ -93,7 +95,7 @@ class ProofTests(unittest.TestCase):
         return api, row
 
     def verify(self, api):
-        return ci.verify_artifacts(api, self.run, self.source, {"windows-py3.14": self.job}, tag="v1.2.3")
+        return ci.verify_artifacts(api, self.run, self.source, {"windows-py3.14": self.job})
 
     def test_exact_canonical_bytes_and_complete_artifact_inventory(self):
         api, row = self.artifact()
@@ -180,7 +182,7 @@ class ProofTests(unittest.TestCase):
             return [dict(self.job, conclusion="failure")] if "/attempts/1/" in path else [self.job]
         api.pages.side_effect = pages
         with mock.patch.object(ci, "verify_artifacts", return_value={"asset": b"bytes"}) as verify:
-            ci.verified_run(api, 10, self.source, current_run="10", tag="v1.2.3")
+            ci.verified_run(api, 10, self.source)
             self.assertEqual(verify.call_args.args[3]["windows-py3.14"]["run_attempt"], 2)
 
     def test_github_pagination_accepts_actual_release_array_and_actions_envelope(self):
@@ -359,18 +361,15 @@ class WorkflowContractTests(unittest.TestCase):
                       'tools/release.py validate --tag "${GITHUB_REF_NAME}"',
                       'tools/release.py build --output dist --repository "${GITHUB_REPOSITORY}"',
                       "if: matrix.cell == 'windows-py3.14'",
-                      "release_ci.py record", "release_ci.py publish", "retention-days: 14",
-                      "include-hidden-files: true", "needs: [build]",
+                      "release_ci.py record", "release_ci.py select", "release_ci.py publish", "retention-days: 14",
+                      "include-hidden-files: true", "needs: [select, tag_check, build]",
+                      "--fallback-current-run", "reuse_run_id", "tag_check:",
                       "github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')"):
             self.assertIn(token, text)
-        self.assertNotIn("release_ci.py select", text)
-        self.assertNotIn("reuse_run_id", text)
-        self.assertNotIn("REUSE_RUN_ID", text)
-        self.assertNotIn("--run-id", text)
-        self.assertNotIn("--fallback-current-run", text)
         before_publish, publish = text.split("\n  publish:\n", 1)
         build = before_publish.split("\n  build:\n", 1)[1]
-        self.assertNotIn("\n    if:", build)
+        self.assertIn("reuse_run_id", build)
+        self.assertIn("\n    if:", build)
         self.assertNotIn("contents: write", before_publish)
         self.assertIn("contents: write", publish)
         self.assertNotIn("--clobber", text)

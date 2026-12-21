@@ -19,7 +19,44 @@ permissions:
   actions: read
 
 jobs:
+  tag_check:
+    name: Validate release tag target
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+      - name: Validate release readiness and tag
+        shell: bash
+        run: python -X utf8 -B tools/release.py validate --tag "${GITHUB_REF_NAME}"
+
+  select:
+    name: Select exact main CI proof
+    needs: [tag_check]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') && needs.tag_check.result == 'success'
+    runs-on: windows-latest
+    outputs:
+      reuse_run_id: ${{ steps.proof.outputs.reuse_run_id }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+      - name: Reuse only complete main proof with valid fourteen-day artifacts
+        id: proof
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -X utf8 -B scripts/release_ci.py select --output "$env:GITHUB_OUTPUT"
+
   build:
+    needs: [select, tag_check]
+    if: ${{ !cancelled() && (needs.tag_check.result == 'skipped' || needs.tag_check.result == 'success') && (needs.select.result != 'success' || needs.select.outputs.reuse_run_id == '') }}
     name: Validate [${{ matrix.cell }}]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
@@ -46,10 +83,6 @@ jobs:
         run: python -X utf8 -B -m unittest discover -s tests -v
       - name: Run full deterministic framework gates
         run: python -X utf8 -B tools/validate_release.py --format json
-      - name: Validate release readiness and tag
-        if: startsWith(github.ref, 'refs/tags/')
-        shell: bash
-        run: python -X utf8 -B tools/release.py validate --tag "${GITHUB_REF_NAME}"
       - name: Build canonical release assets
         if: matrix.cell == 'windows-py3.14'
         shell: bash
@@ -69,8 +102,8 @@ jobs:
 
   publish:
     name: Promote verified bytes to formal Release
-    needs: [build]
-    if: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') && needs.build.result == 'success' }}
+    needs: [select, tag_check, build]
+    if: ${{ always() && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') && needs.tag_check.result == 'success' && (needs.build.result == 'success' || (needs.build.result == 'skipped' && needs.select.result == 'success' && needs.select.outputs.reuse_run_id != '')) }}
     runs-on: windows-latest
     permissions:
       contents: write
@@ -82,10 +115,11 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.14'
-      - name: Verify proof and publish idempotently without rebuilding
+      - name: Verify selected proof or complete tag fallback and publish idempotently
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python -X utf8 -B scripts/release_ci.py publish --output release-publication.json
+          REUSE_RUN_ID: ${{ needs.select.outputs.reuse_run_id }}
+        run: python -X utf8 -B scripts/release_ci.py publish --fallback-current-run --output release-publication.json
       - name: Save verified formal asset digests
         uses: actions/upload-artifact@v7
         with:

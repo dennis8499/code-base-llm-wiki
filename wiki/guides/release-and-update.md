@@ -30,9 +30,9 @@ sources:
   - ".agents/skills/codebase-wiki/scripts/wiki-visualize.py"
   - ".agents/skills/codebase-wiki/vendor/archify-manifest.json"
   - ".agents/skills/codebase-wiki/bin/windows-x64/LICENSE.txt"
-source_digest: "sha256:ee6c48488a835cb23e3f6497d60a2c6d53c9147e402821c286f4b93bf496c30e"
+source_digest: "sha256:34890141c918bf73b4c50db2e67a1f8f4b7d48a7c0bb72c3bfa98b508a86cf01"
 derived_from: ["[[overview]]", "[[platform-adapters-and-release]]"]
-last_updated: 2026-12-19
+last_updated: 2026-12-21
 tags: [guide, release, version, extension]
 status: active
 ---
@@ -95,9 +95,10 @@ status: active
    `codebase-llm-wiki-codex.zip`、`codebase-llm-wiki-copilot.zip`、
    `update-manifest.json`、`SHA256SUMS` 四個資產及 checksum。
 4. 將變更合併到 `main`，建立並推送對應 `vX.Y.Z` tag。
-5. `.github/workflows/release.yml` 每次 tag 都重新執行完整 Python 3.11／3.14 Windows 矩陣，
-   不重用其他 workflow run 的證據。Publish 只接受本次 tag run，核對 source SHA、workflow、所有矩陣 cell、
-   artifact provenance、tag ref 與 SHA-256 後提升已建置資產，不重建；以下是首次發布的等價命令，正常由 helper 執行：
+5. `.github/workflows/release.yml` 先驗證 tag target。若同 SHA 有完整成功、workflow/repository/ref 相符且
+   14 天內 artifacts 仍有效的 main push 或手動 run，Publish 重用該 proof；否則 tag 執行完整 Python
+   3.11／3.14 Windows 矩陣。Publish 核對 source SHA、workflow、所有矩陣 cell、artifact provenance、tag ref
+   與 SHA-256 後提升已驗證資產，不重建；以下是首次發布的等價命令，正常由 helper 執行：
 
 ```yaml
 # scripts/release_ci.py 首次發布的等價命令

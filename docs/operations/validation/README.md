@@ -2,8 +2,8 @@
 
 框架維護者必須在乾淨、隔離的 Git worktree 執行 deterministic checks；公開發版則由
 `.github/workflows/release.yml` 在推送版本 tag 時提升已驗證產物。PR、main、手動與 reusable workflow
-在 Windows runner 執行 Python 3.11／3.14 validation；每次 tag 都重新執行完整 Windows 矩陣，
-不採用其他 workflow run 的先前證據。
+在 Windows runner 執行 Python 3.11／3.14 validation；tag 只有在同 SHA 的完整 main proof 與 14 天內有效 artifacts
+都通過驗證時才重用，否則執行完整 Windows 矩陣。
 兩個平台 ZIP、manifest、checksum 只建置一次，publish 核對後提升原始位元組；詳細契約見
 [版本、發佈與更新契約](../releases/README.md)。
 
@@ -91,7 +91,7 @@ deterministic tool checks，不增加五項 active agent runtime 情境。
 `agent_review_required`；維護者另行完成人工語意審查並保存結論。另須確認：
 
 - `.github/workflows/release.yml` 是唯一 workflow，完整 validation 支援 PR、main、手動及 reusable 呼叫；只有版本 tag push 可發布；
-- release workflow 的 `build` job 在 Windows runner 執行 Python 3.11 與 3.14 matrix cells，完成單元測試、deterministic framework gates，並保存來源／環境／workflow 證據；canonical cell 建置 ZIP、manifest 與 checksum。tag push 且 `build` 成功後，`publish` job 使用 `GITHUB_TOKEN` 提升已驗證產物，不重新建置；
+- release workflow 的 `build` job 在 Windows runner 執行 Python 3.11 與 3.14 matrix cells，完成單元測試、deterministic framework gates，並保存來源／環境／workflow 證據；canonical cell 建置 ZIP、manifest 與 checksum。Tag target 先獨立驗證；有效 main proof 可略過 tag 矩陣，無 proof 時執行完整 tag 矩陣，`publish` job 只提升通過 checksum 驗證的原始 bytes；
 - 所有保留的 Copilot prompts 都使用 built-in `agent` metadata，且 Repo 不含 Wiki
   custom-agent profiles；
 - Codex 三個 hooks 可從 repo root、Git 子目錄，以及非 Git 安裝 root 啟動；
@@ -220,7 +220,7 @@ session；Batch 與 Query 使用明確單次授權。測試證據只放隔離暫
 - [ ] UAT 若有失敗，修復後將受影響情境重新執行完整次數，並保存新的結果；舊失敗結果仍保留在驗收紀錄。
 - [ ] Copilot 維持 `static-compatible / runtime-unverified`；Codex UAT 結果只適用於紀錄中的 CLI／模型，不外推至其他 host 或模型。
 - [ ] Raw source before/after hashes 相同，Wiki 寫入數與 operation coupling 正確。
-- [ ] `.github/workflows/release.yml` 是唯一 release workflow；每次版本 tag push 都重跑完整矩陣，只有 tag 可發布。
+- [ ] `.github/workflows/release.yml` 是唯一 release workflow；版本 tag 只重用同 SHA、完整成功且 14 天 artifacts 仍有效的 main proof，否則重跑完整矩陣，只有 tag 可發布。
 - [ ] `wiki/index.md` 已同步，`wiki/log.md` 只追加一筆本次 framework update。
 - [ ] ChangeLog 已記錄 durable behavior change。
 - [ ] v9 平台契約、業務頁、舊版升級保護與 Wiki 語意驗收均通過。

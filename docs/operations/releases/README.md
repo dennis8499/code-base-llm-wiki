@@ -21,8 +21,9 @@
 `.github/workflows/release.yml` 在 PR、main push、手動與 reusable 呼叫時執行完整
 Python 3.11／3.14 deterministic matrix，由 Python 3.14 cell 建置一次兩個平台精簡 ZIP、
 manifest 與 checksum。只有版本 tag push 可透過 `GITHUB_TOKEN` 建立正式 GitHub Release。
-每個 tag 都重新執行完整矩陣，不重用其他 workflow run 的證據。Publish 只接受當次 tag run，
-核對 source SHA、工作流、矩陣、artifact provenance 與產物摘要，再提升相同位元組，不重新建置。
+Tag 先核對 tag target；若同 SHA 有完整成功且 14 天內 artifact 有效的 main push 或手動 run，
+Publish 會重用該 proof 與已驗證資產。找不到或無法驗證 proof 時，tag 照常執行完整矩陣，
+再核對 source SHA、工作流、矩陣、artifact provenance 與產物摘要並提升相同位元組，不重新建置。
 Actions artifact ZIP API 使用 `application/vnd.github+json`，Release asset 的原始下載才使用
 `application/octet-stream`。兩者均驗證完整 CI 證據及 SHA；不以本機建置取代正式產物。
 Installer 不會把這個 framework-only workflow 安裝到 target repository。
