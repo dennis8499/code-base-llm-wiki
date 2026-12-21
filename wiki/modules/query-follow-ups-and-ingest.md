@@ -9,7 +9,7 @@ sources:
   - .agents/skills/codebase-wiki/scripts/ingest_coverage.py
   - .agents/skills/codebase-wiki/scripts/ingest-coverage.py
   - tests/contracts/test_ingest_coverage.py
-source_digest: "sha256:7b8c5ce4191bda4738d5e3768a6fed21bed0ddcf6aab4e64a584b49d5d4cc06c"
+source_digest: "sha256:60598a9896e78a09d27c5ed474b3d381e0b507ebf2bddc15eaf573331496c674"
 last_updated: 2026-12-21
 tags: [module, query, ingest, coverage, authorization]
 status: active
@@ -29,7 +29,8 @@ status: active
 
 Interactive Ingest 的單一路徑限制 raw source 探索範圍，不會限縮必要的 Wiki cross-reference。
 新增頂層模組時，將 overview、模組、index 與關聯頁面一起預覽及更新；一個 Ingest 操作
-只追加一筆 log，不可因此略過 overview 連結。
+只用一份 writer/CAS transaction 提交，並只追加一筆 `ingest` log，不可另加 `update` log。
+發生 snapshot conflict 時重建完整計畫再提交，不得分次寫入或略過 overview 連結。
 
 ## 個別建立與維護業務頁面
 

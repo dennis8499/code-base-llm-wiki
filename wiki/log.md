@@ -2,7 +2,7 @@
 title: Wiki Activity Log
 type: log
 sources: []
-last_updated: 2026-12-21
+last_updated: 2026-12-22
 tags: [log]
 status: active
 ---
@@ -1303,4 +1303,11 @@ Affected pages: [[codebase-functional-coverage]], [[index]]
 
 - Clarified that single-path Ingest constrains raw-source scope while required overview and Wiki cross-references remain in the preview and transaction.
 - Refreshed evidence fingerprints for pages citing the Ingest workflow.
+- Affected pages: [[system-architecture]], [[framework-introduction]], [[query-follow-ups-and-ingest]], [[overview]]
+
+
+## [2026-12-22] update | Enforce single Ingest transaction
+
+- Required one writer/CAS transaction and exactly one ingest log for every confirmed Ingest operation.
+- Clarified full-plan retry after a snapshot conflict and prohibited a second update log for the same operation.
 - Affected pages: [[system-architecture]], [[framework-introduction]], [[query-follow-ups-and-ingest]], [[overview]]

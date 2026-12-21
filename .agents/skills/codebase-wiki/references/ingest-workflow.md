@@ -54,8 +54,13 @@ Interactive／Batch 流程；「Ingest 全部／全量」預設目前專案，�
 
 單一路徑只限制 raw source 的探索範圍，不會省略完成 Wiki 關聯所需的頁面更新。
 新增頂層模組時，將 `overview.md` 的模組連結、模組頁、`index.md` 與全部關聯頁面列入
-同一份 preview；確認後一併完成。一次 Ingest 操作只追加一筆 `ingest` log，頁面數量
-不會增加 log 筆數，也不能以保留單筆 log 為由略過必要的 cross-reference。
+同一份 preview；確認後一併完成。所有已預覽的頁面、`index.md` 與 log 必須放在同一份
+Wiki writer/CAS transaction 中提交。一次 Ingest 操作只能追加一筆 `ingest` log，該筆
+記錄包含所有受影響頁面；不能為同一操作追加 `update` 或其他第二筆 log。
+
+若 writer/CAS 發現 snapshot conflict，重新擷取 snapshot 並重建完整原計畫，再提交一次。
+不得先寫部分頁面再以第二個 operation log 補完。無法完成單一交易時，回報失敗／部分完成，
+不得宣告完成。
 
 ### Batch 模式（Codex recipe: `請依照 Batch Ingest 流程掃描 {path}`）
 
@@ -197,7 +202,8 @@ Ingest.
 ## Cross-Reference 更新策略
 
 預覽要列出 Ingest 來源範圍、所有需要寫入的 Wiki 頁面與交叉連結。單一路徑的來源
-範圍不限制必要的 Wiki 連結維護；所有預覽頁面、index 與一筆日誌都屬於同一交易。
+範圍不限制必要的 Wiki 連結維護；所有預覽頁面、index 與唯一一筆 `ingest` 日誌都要
+放進一次 writer/CAS transaction。Conflict 後重做完整交易，不得拆成額外 `update` 操作。
 Ingest 一個模組時，需檢查並更新以下頁面的 cross-references：
 
 1. **被新模組 import 的模組**：在「被依賴」段落加入 `[[new-module]]`
@@ -214,7 +220,8 @@ Ingest is complete only when:
 - related pages have resolvable `[[wikilink]]` connections;
 - every added, renamed, deleted, or majorly updated page appears in
   `wiki/index.md`;
-- one append-only `ingest` entry records all affected pages;
+- all Wiki changes are committed in one writer/CAS transaction, and the append-only log contains
+  exactly one `ingest` entry for all affected pages; the same operation has no extra `update` entry;
 - full-project mode has a complete, unchanged scanner snapshot and validated
   per-file disposition ledger; otherwise report partial completion;
 - frontmatter, stale-source, and Wiki lint checks pass without Critical issues.

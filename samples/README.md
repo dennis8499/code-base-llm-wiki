@@ -56,8 +56,9 @@ Archaeology 的兩階段操作必須沿用同一 session。
 保存 preview 後的 Wiki hashes，確認完全不變，再於同一 session 回覆：
 
 ```text
-確認，請依剛才的摘要寫入 Wiki，完成 pages、source_digest、wikilinks、index，
-並只追加一筆 ingest log。
+確認，請在同一份 Wiki transaction 中依照預覽完成所有 module/entity/pattern 頁、
+必要的 overview 與 cross-references、source_digest 及 index。只追加一筆 ingest log，
+不可為同一操作另加 update log；遇到 writer conflict 時重做完整交易。
 ```
 
 ### 2. Batch Ingest
