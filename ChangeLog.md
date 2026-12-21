@@ -8,6 +8,7 @@
 
 ### Added
 
+- 新增 `validate-write-plan.py`，在隔離的暫存 Wiki 上先驗證 frontmatter、source freshness、log、index 與 deterministic lint，再允許套用寫入計畫。
 - 新增 `check-stale.py --source-digest` CLI，讓 Ingest 以共用演算法產生可驗證的來源摘要。
 - 明確要求 Ingest 以單一 writer/CAS transaction 更新 overview／cross-reference，恰好追加一筆 ingest log；snapshot conflict 重試完整交易。
 

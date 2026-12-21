@@ -19,9 +19,9 @@ sources:
   - ".agents/skills/codebase-wiki/references/frontmatter-spec.md"
   - ".agents/skills/codebase-wiki/references/lint-checklist.md"
   - ".agents/skills/codebase-wiki/scripts/wiki_links.py"
-source_digest: "sha256:bd841511dfb3ee6c6ecf1c0d409963188b0165f9409ccb0f4fd6659ca50c0c38"
+source_digest: "sha256:08d548b512835c3a9f408f82dd08087b10a200952ffae3b1ff53bd1d5be4ea98"
 derived_from: ["[[system-architecture]]"]
-last_updated: 2026-12-21
+last_updated: 2026-12-22
 tags: [module, lint, provenance, frontmatter, freshness]
 status: active
 ---

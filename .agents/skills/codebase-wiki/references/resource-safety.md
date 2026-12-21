@@ -78,8 +78,21 @@ an incomplete tree as a successful snapshot or installation inventory.
    The transaction appends one operation, preserving the entire existing log
    body; only its frontmatter date advances. An initial missing log receives
    the standard log header.
-3. Apply the bounded authorized plan with `wiki-write.py apply --root . --plan
-   <temporary-plan.json>`, then run the routed deterministic and semantic checks.
+3. Validate the complete proposed Wiki without touching the real Wiki:
+
+   ```powershell
+   python .agents/skills/codebase-wiki/scripts/validate-write-plan.py --root . --plan <temporary-plan.json>
+   ```
+
+   This stages the plan in an isolated temporary directory and checks frontmatter,
+   source freshness, the appended log, index consistency and deterministic lint.
+   Every check must pass before writing. If any check fails, correct the complete
+   plan and validate it again; do not apply a partial plan or append a second log
+   to repair the same operation.
+4. Apply the validated plan with `wiki-write.py apply --root . --plan
+   <temporary-plan.json>`, then run the routed semantic review and verify the
+   committed result. If the snapshot changed, refresh the preview and rebuild the
+   complete plan.
    Raw sources stay outside the write surface. The helper does not authorize
    additional content or replace review of the staged page text.
 

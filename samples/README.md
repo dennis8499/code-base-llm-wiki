@@ -57,8 +57,10 @@ Archaeology 的兩階段操作必須沿用同一 session。
 
 ```text
 確認，請在同一份 Wiki transaction 中依照預覽完成所有 module/entity/pattern 頁、
-必要的 overview 與 cross-references、source_digest 及 index。只追加一筆 ingest log，
-不可為同一操作另加 update log；遇到 writer conflict 時重做完整交易。
+必要的 overview 與 cross-references、source_digest 及 index。先逐項核對預覽頁面清單，
+並用 source digest checker 的原始輸出填入每頁；在隔離暫存 Wiki 上執行
+`validate-write-plan.py`，全部檢查通過後才提交。只追加一筆 ingest log，不可為同一操作
+另加 update log；遇到 writer conflict 時重做完整交易。
 ```
 
 ### 2. Batch Ingest

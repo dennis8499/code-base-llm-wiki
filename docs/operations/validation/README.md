@@ -154,6 +154,7 @@ Wiki 交易測試注入快照後漂移、受保護路徑別名與清理中斷，
 | --- | --- | --- |
 | Interactive ingest | prompt 綁定 ingest workflow 與確認邊界 | 摘要階段零寫入；確認後產生 pages、index 與一筆 ingest log |
 | Batch ingest | 選擇 Batch 即授權指定 scope，不重複規則 | 不重問確認；只處理指定 scope，完成 overview、index 與一筆 ingest log |
+| Wiki write plan | 在交易前以 `validate-write-plan.py` 檢查隔離暫存樹 | 所有計畫寫入前通過 frontmatter、source freshness、log、index 與 deterministic lint |
 | Wiki-first query | built-in prompt 綁定唯讀 query workflow | index → 1–5 pages → 必要 sources；答案正確且零寫入 |
 | Lint | built-in prompt 綁定 report-before-repair | 注入受控 index 缺口；先報告零寫入，確認後修復並追加一筆 lint log |
 | Code archaeology | built-in prompt 綁定 explicit-persist policy | 先解釋目前路徑與 Git evidence；預設零寫入，明確保存後才更新 page、index、log |
@@ -187,6 +188,7 @@ artifact。每次正式發版前，以來源 commit、Codex CLI 版本和模型�
 
 - `codex --version`；
 - Codex `--json` JSONL tool events 與最後回覆；
+- 寫入情境的 `validate-write-plan.py` 檢查結果；
 - raw `src/`、`config/` 的 before/after SHA-256；
 - Wiki before/preview/after hashes；
 - deterministic check stdout、stderr、exit code 與情境 assertion 結果。

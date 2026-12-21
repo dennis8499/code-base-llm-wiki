@@ -36,6 +36,7 @@ Interactive／Batch 流程；「Ingest 全部／全量」預設目前專案，�
      - 相依關係（import 了哪些模組、被誰 import）
      - 使用的設計模式
      - 潛在問題或特殊邏輯
+   - 列出本次預覽會建立或更新的每個 Wiki 頁面名稱，讓確認範圍可逐項核對。
    - 等待使用者確認或補充指示
      （已選擇查詢後續預覽的同一範圍，沿用既有確認）
 4. **寫入階段**：
@@ -43,9 +44,15 @@ Interactive／Batch 流程；「Ingest 全部／全量」預設目前專案，�
    - 建立新發現的 entity 頁面（`wiki/entities/`）
    - 建立新發現的 pattern 頁面（`wiki/patterns/`）
    - 更新已存在的相關頁面（新增 cross-references）
+   - 對照預覽清單逐項確認頁面已納入交易；不得省略或合併清單中的具名 entity/pattern。
+   - 每個有 `sources` 的新頁或重大更新頁面，都要以 checker 產生的完整 digest 寫入 frontmatter。
+     依 `sources` 集合執行 `check-stale.py --root . --source-digest ...`，將 stdout 原樣複製，
+     不手動計算、略改字元或從另一頁複製 digest。
 5. **收尾階段**：
    - 更新 `wiki/index.md`（新增條目）
    - 追加 `wiki/log.md` 條目
+   - 執行 `validate-write-plan.py --root . --plan <temporary-plan.json>`；frontmatter、
+     source freshness、log、index 與 deterministic lint 全通過後，才用 writer/CAS apply。
    - 向使用者報告建立/更新的頁面清單
 
 使用者在摘要後確認時，該確認授權本次已預覽的範圍。接著在同一回合完成來源摘要、
@@ -57,6 +64,10 @@ Interactive／Batch 流程；「Ingest 全部／全量」預設目前專案，�
 同一份 preview；確認後一併完成。所有已預覽的頁面、`index.md` 與 log 必須放在同一份
 Wiki writer/CAS transaction 中提交。一次 Ingest 操作只能追加一筆 `ingest` log，該筆
 記錄包含所有受影響頁面；不能為同一操作追加 `update` 或其他第二筆 log。
+
+套用交易前，將 preview 的頁面清單和交易 `writes` 逐項核對，並以
+`validate-write-plan.py` 在隔離暫存樹驗證整份計畫。任何頁面漏列、digest 不符、索引不一致
+或 deterministic lint 失敗，都先修正同一份計畫；通過前不可寫入真實 Wiki。
 
 若 writer/CAS 發現 snapshot conflict，重新擷取 snapshot 並重建完整原計畫，再提交一次。
 不得先寫部分頁面再以第二個 operation log 補完。無法完成單一交易時，回報失敗／部分完成，

@@ -52,9 +52,9 @@ sources:
   - "tests/contracts/test_project_scanner.py"
   - "tests/samples/test_sample_contract.py"
   - "tests/contracts/test_functional_exploration.py"
-source_digest: "sha256:a4e85d97c31300c5afab6de7ce7efe6a03b082cef0f7e474317903f66a74fe0a"
+source_digest: "sha256:4178522fc1f6d96b6e099056f0b4a8bff4837378a5a20ea5df93ba653be91249"
 derived_from: ["[[system-architecture]]"]
-last_updated: 2026-12-21
+last_updated: 2026-12-22
 tags: [module, adapters, validation, release, parity]
 status: active
 ---

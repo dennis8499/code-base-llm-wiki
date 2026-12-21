@@ -9,8 +9,8 @@ sources:
   - .agents/skills/codebase-wiki/scripts/ingest_coverage.py
   - .agents/skills/codebase-wiki/scripts/ingest-coverage.py
   - tests/contracts/test_ingest_coverage.py
-source_digest: "sha256:60598a9896e78a09d27c5ed474b3d381e0b507ebf2bddc15eaf573331496c674"
-last_updated: 2026-12-21
+source_digest: "sha256:c25786d2b437b1a1092155e34de1df83f65a97d427a3fc88c0f6c6dd5ffdfe8b"
+last_updated: 2026-12-22
 tags: [module, query, ingest, coverage, authorization]
 status: active
 ---

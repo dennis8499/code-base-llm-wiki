@@ -1311,3 +1311,13 @@ Affected pages: [[codebase-functional-coverage]], [[index]]
 - Required one writer/CAS transaction and exactly one ingest log for every confirmed Ingest operation.
 - Clarified full-plan retry after a snapshot conflict and prohibited a second update log for the same operation.
 - Affected pages: [[system-architecture]], [[framework-introduction]], [[query-follow-ups-and-ingest]], [[overview]]
+
+
+## [2026-12-22] update | Refresh Wiki source fingerprints
+
+- Affected pages: [[architecture/system-architecture]], [[guides/framework-introduction]], [[guides/release-and-update]], [[modules/bounded-resource-operations]], [[modules/code-audit]], [[modules/platform-adapters-and-release]], [[modules/query-follow-ups-and-ingest]], [[modules/wiki-quality-and-provenance]], [[overview]], [[index]]
+
+
+## [2026-12-22] update | Refresh Wiki source fingerprints
+
+- Affected pages: [[modules/wiki-quality-and-provenance]], [[index]]

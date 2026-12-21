@@ -21,9 +21,9 @@ sources:
   - .agents/skills/codebase-wiki/scripts/rebuild-index.py
   - ".agents/skills/codebase-wiki/references/resource-safety.md"
   - "docs/operations/setup/README.md"
-source_digest: "sha256:d835696017e49be98b96ebc289df3fa746e19d35ff1415bbd688bac1db8969fc"
+source_digest: "sha256:32a7159d7b3aac7b4e0de288ff6b64e8beb586d256077654c57af877ac8b1da0"
 derived_from: ["[[system-architecture]]", "[[wiki-quality-and-provenance]]"]
-last_updated: 2026-12-18
+last_updated: 2026-12-22
 tags: [module, resource, concurrency, offline, provenance]
 status: active
 ---

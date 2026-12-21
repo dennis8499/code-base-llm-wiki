@@ -54,14 +54,16 @@ def _baseline_body(log_path: Path, repo_root: Path) -> str | None:
 
 
 def validate_log(
-    log_path: Path, repo_root: Path, *, use_git: bool = True
+    log_path: Path, repo_root: Path, *, use_git: bool = True, wiki_root: Path | None = None
 ) -> dict[str, Any]:
     errors: list[str] = []
     warnings: list[str] = []
     try:
         validate_regular_tree(log_path.parent)
-        log_path.resolve(strict=False).relative_to(repo_root.resolve(strict=False))
-        wiki = repo_root / "wiki"
+        wiki = wiki_root if wiki_root is not None else repo_root / "wiki"
+        validate_regular_tree(wiki)
+        allowed_root = wiki if wiki_root is not None else repo_root
+        log_path.resolve(strict=False).relative_to(allowed_root.resolve(strict=False))
         pages = WikiLinks(wiki, (path for path in iter_regular_tree_files(wiki) if path.match("*.md")))
     except (OSError, ValueError) as exc:
         return {
@@ -161,12 +163,13 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("log_path", nargs="?", type=Path, default=Path("wiki/log.md"))
     parser.add_argument("--repo-root", type=Path, default=Path("."))
+    parser.add_argument("--wiki-root", type=Path, help="Wiki tree used to resolve log links")
     parser.add_argument("--format", choices=("text", "json"), default="text")
     args = parser.parse_args(argv)
     # Preserve the caller-provided lexical log path until validate_log() has
     # checked its parent tree; resolving first would hide a symlink/reparse
     # parent from the append-only boundary check.
-    result = validate_log(args.log_path, args.repo_root)
+    result = validate_log(args.log_path, args.repo_root, wiki_root=args.wiki_root)
     if args.format == "json":
         print(json.dumps(result, ensure_ascii=False, indent=2))
     else:

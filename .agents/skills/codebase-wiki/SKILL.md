@@ -15,7 +15,9 @@ description: >-
    Cite `[[wiki-page]]` or repo-relative `source paths` and mark inference, intent and gaps.
 3. For authorized Wiki writes, select the [page template](references/page-types.md),
    follow the [frontmatter rules](references/frontmatter-spec.md), and preserve user-authored notes.
-   Commit pages, synchronized index and one [log operation](references/log-operations.md) together.
+   Verify that every previewed page is represented, then run the staged-plan checks in
+   [resource safety](references/resource-safety.md). Commit pages, synchronized index and one
+   [log operation](references/log-operations.md) together only after those checks pass.
    Report changed files, checks and remaining gaps.
 
 ## Output style

@@ -166,7 +166,8 @@ def lint_wiki(
             )
 
     log_result = (precomputed["log"] if precomputed is not None
-                  else log_validator.validate_log(wiki_dir / "log.md", repo_root, use_git=use_git))
+                  else log_validator.validate_log(wiki_dir / "log.md", repo_root, use_git=use_git,
+                                                  wiki_root=wiki_dir))
     if components is not None:
         components.update(frontmatter={"errors": frontmatter_errors, "pages": len(pages)},
                           stale=stale_results, log=log_result)
