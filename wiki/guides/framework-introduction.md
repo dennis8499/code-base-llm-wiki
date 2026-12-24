@@ -1,7 +1,7 @@
 ---
 title: Codebase LLM Wiki — 使用指南
 type: guide
-summary: 從安裝、Wiki-first 操作、source-first Codebase 健檢，到驗證及升級的框架使用路線
+summary: "從安裝、Wiki-first 操作、source-first 健檢，到 UAT gate、雙版本驗證與升級的框架使用路線"
 sources:
   - .agents/skills/codebase-wiki/references/ingest-workflow.md
   - "README.md"
@@ -26,9 +26,9 @@ sources:
   - ".agents/skills/codebase-wiki/vendor/archify-manifest.json"
   - "tests/visualization/test_archify_acceptance.py"
   - ".agents/skills/codebase-wiki/bin/windows-x64/LICENSE.txt"
-source_digest: "sha256:250b4b2b58b36368f69d2058c2b0238cb2cedc6bdbff1b3e3b2dc20e571aa512"
+source_digest: "sha256:22fa00a5109b0393aa28414ee921715e0215a40e6372319f18be389101766aaa"
 derived_from: ["[[overview]]", "[[installer-and-upgrade]]", "[[platform-hooks-and-guards]]"]
-last_updated: 2026-12-22
+last_updated: 2026-12-23
 tags: [guide, onboarding, framework, copilot, codex]
 status: active
 ---
@@ -68,9 +68,12 @@ status: active
 
 雙入口的能力相同，但平台 adapter 不相同。Codex 不使用 project-level slash prompts；
 Copilot prompt files 也不會被假裝成非 VS Code host 功能。Copilot runtime 未驗證，狀態維持
-`static-compatible / runtime-unverified`；Codex 也尚未重跑目前版本的 host UAT。每次正式發版前，
-Codex 的四個可寫入情境各須通過 3 次，唯讀 Query 通過 1 次；缺少證據或任一失敗都不得推送 tag。
-結果只適用於所記錄的 Codex CLI／模型。2026-09-03 的 v4 Codex evidence 只作歷史基線。
+`static-compatible / runtime-unverified`。每次正式發版前，Codex host UAT 的四個可寫入情境各須通過 3 次，
+唯讀 Query 通過 1 次。版本化 `CodeBaseWikiCodexUAT/v1` 摘要由 tag validation 核對 13 個案例、
+candidate commit 與 Changelog pinned digest；其 operation keys、案例形狀與 Changelog 記錄格式固定於
+`docs/operations/releases/README.md`。候選後只能新增 UAT manifest 和 Changelog。
+UAT 欄位骨架見 [UAT manifest 範本](../../docs/operations/releases/evidence/codex-uat-template.json)；範本預設為 blocked，需填入實測結果。
+結果只適用於所記錄的 Codex CLI／模型。Raw transcripts、credentials 與 session 資料留在隔離目錄。
 
 ### 選用輸出風格
 
@@ -94,7 +97,9 @@ Wiki。只有沒有 `conflicts` 時才 apply，且不會自動刪除 legacy
 `vX.Y.Z`。安裝或升級後，可在目標 Repo 的
 `.agents/skills/codebase-wiki/VERSION` 查看已安裝版本。
 
-推送與 `VERSION` 相符的版本 tag 後，GitHub Actions 會建立包含 Codex／Copilot
+Tag workflow 先要求版本化 Codex UAT manifest 和對應 Changelog SHA-256 通過 gate；validation 也要求
+乾淨工作樹，並確認 checkout 對應 tag target（tag 尚未建立時以 `HEAD` 為 target），再執行完整
+Python 3.11／3.14 release proof 與發布。通過後，GitHub Actions 會建立包含 Codex／Copilot
 精簡 ZIP、`SHA256SUMS` 與 `update-manifest.json` 的 GitHub Release。未來
 Extension 可比較本地版本與 manifest 版本，驗證 checksum 後呼叫 `upgrade`；
 目前 Extension updater 尚未包含在框架內。完整 tag、發佈與 manifest 契約請看

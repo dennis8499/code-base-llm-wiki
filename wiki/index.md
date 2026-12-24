@@ -2,7 +2,7 @@
 title: Wiki Index
 type: index
 sources: []
-last_updated: 2026-12-21
+last_updated: 2026-12-23
 tags: [index]
 status: active
 ---
@@ -57,7 +57,7 @@ _（尚無頁面）_
 | [[development-specification]] | 保留歷史 Wiki 連結，記錄開發規格入口已移除及既有文件的保留方式 |
 | [[functional-exploration]] | 依當前來源逐檔與逐入口盤點功能、流程、依賴及缺口 |
 | [[installer-and-upgrade]] | Installer v9 以預覽、安裝清單、檔案指紋與原子交易部署雙平台框架，升級時保留使用者的 Wiki。 |
-| [[platform-adapters-and-release]] | 共用 Skill 以 v9 契約對齊十項操作、雙平台入口、安裝包及發布檢查。 |
+| [[platform-adapters-and-release]] | 共用 Skill 以 v9 契約對齊雙平台入口，tag 發佈受 Codex UAT manifest gate 與完整 Python 矩陣證明保護。 |
 | [[platform-hooks-and-guards]] | 共用 canonical hooks 以 Git-root 定位與三種 guard modes 維持跨 cwd 寫入邊界 |
 | [[query-follow-ups-and-ingest]] | 查詢先提供具體預覽，選擇一次後完成更新或保存；全量 Ingest 用安全快照與逐檔處置驗證完成性 |
 | [[wiki-quality-and-provenance]] | 以安全來源解析、內容摘要、受管索引與 append-only log 建立可稽核的 Markdown 知識層 |
@@ -82,8 +82,8 @@ _（尚無頁面）_
 
 | 頁面 | 摘要 |
 |------|------|
-| [[framework-introduction]] | 從安裝、Wiki-first 操作、source-first Codebase 健檢，到驗證及升級的框架使用路線 |
-| [[release-and-update]] | 以 VERSION、本機驗證、surface-specific ZIP、tag-triggered GitHub Actions 與授權 gate 管理框架發布，並驗證內含 tgrep 的獨立 MIT 授權 |
+| [[framework-introduction]] | 從安裝、Wiki-first 操作、source-first 健檢，到 UAT gate、雙版本驗證與升級的框架使用路線 |
+| [[release-and-update]] | 以 VERSION、本機驗證、Codex UAT manifest gate、雙版本 tag CI 與 surface-specific ZIP 管理框架發佈 |
 
 ## Synthesis
 

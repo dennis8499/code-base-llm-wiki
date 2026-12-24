@@ -11,9 +11,11 @@
 - 新增 `validate-write-plan.py`，在隔離的暫存 Wiki 上先驗證 frontmatter、source freshness、log、index 與 deterministic lint，再允許套用寫入計畫。
 - 新增 `check-stale.py --source-digest` CLI，讓 Ingest 以共用演算法產生可驗證的來源摘要。
 - 明確要求 Ingest 以單一 writer/CAS transaction 更新 overview／cross-reference，恰好追加一筆 ingest log；snapshot conflict 重試完整交易。
+- 新增 Codex UAT manifest 範本，預置 13 個案例欄位並以 blocked 狀態等待實測結果。
 
 ### Changed
 
+- Tag validation now requires a versioned Codex UAT manifest with all 13 cases passing, a matching Changelog digest, and a release target that contains no post-UAT source changes. Release CI proof tests exercise both Windows Python 3.11 and 3.14 matrix cells through artifact verification.
 - 發布建置重用兩份 ZIP 的 SHA-256，同步寫入更新清單與 SHA256SUMS。
 - Tag 發布先核對 tag target；若同一 SHA 有完整成功且 14 天內 artifacts 有效的 main CI proof，則重用該證據與產物，否則照常執行完整 tag 矩陣。
 

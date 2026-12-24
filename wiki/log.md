@@ -2,7 +2,7 @@
 title: Wiki Activity Log
 type: log
 sources: []
-last_updated: 2026-12-22
+last_updated: 2026-12-23
 tags: [log]
 status: active
 ---
@@ -1327,3 +1327,38 @@ Affected pages: [[codebase-functional-coverage]], [[index]]
 
 - Checked `58183c91dff2f07b2010d42c7acc1728bcd5f8eb` and refreshed only VERSION/README fingerprints.
 - Affected pages: [[framework-introduction]], [[release-and-update]]
+
+
+## [2026-12-23] update | Enforce Codex UAT release gate and matrix proof
+
+- Added the versioned Codex UAT manifest gate, candidate-source checks and Changelog digest verification.
+- Added offline integration coverage for both Windows Python release matrix cells.
+- Affected pages: [[framework-introduction]], [[release-and-update]], [[platform-adapters-and-release]], [[index]]
+
+
+## [2026-12-23] update | Require clean UAT release checkout
+
+- Require a clean worktree and an exact checked-out release target when validating UAT evidence.
+- Refreshed release Wiki source digests after finalizing the tag gate contract.
+- Affected pages: [[framework-introduction]], [[release-and-update]], [[platform-adapters-and-release]], [[index]]
+
+
+## [2026-12-23] update | Specify UAT manifest record format
+
+- Documented the exact UAT operation keys, case pass fields and Changelog digest reference format.
+- Refreshed Wiki source digests for the release contract documentation.
+- Affected pages: [[framework-introduction]], [[release-and-update]], [[platform-adapters-and-release]], [[index]]
+
+
+## [2026-12-23] update | UAT manifest template
+
+Affected pages: [[release-and-update]], [[framework-introduction]], [[platform-adapters-and-release]], [[index]]
+
+- Added a reusable 13-case UAT manifest template in blocked state and documented its release workflow use.
+
+
+## [2026-12-23] update | Expand UAT manifest template fields
+
+Affected pages: [[release-and-update]], [[index]]
+
+- Expanded the per-case JSON fields to make the reusable UAT template easier to fill in.

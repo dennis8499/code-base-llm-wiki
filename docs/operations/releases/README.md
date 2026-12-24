@@ -53,10 +53,27 @@ python tools/prepare_release.py --baseline <candidate-SHA> --version X.Y.Z --for
 2. 依 [本機驗證手冊](../validation/README.md) 以 Python 3.11 與 3.14 執行完整
    unit 與 `python tools/validate_release.py --format json`。聚合入口涵蓋 compile、parity、
    frontmatter、stale、log、stats、lint、index 與 scan；PR/main CI 也執行同一組 gates。
-3. 在推送 tag 前完成 [Task Tracker Codex host UAT](../../../samples/README.md)：四個可寫入情境
-   各 3 次、唯讀 Query 1 次。將來源 commit、Codex CLI／模型版本和各情境結果記入 release
-   candidate 檢查紀錄；缺少紀錄或任何情境失敗都不得推送 tag。原始 JSONL、憑證與 session
+3. 在候選 commit 上完成 [Task Tracker Codex host UAT](../../../samples/README.md)：四個可寫入情境
+   各 3 次、唯讀 Query 1 次。先複製 [UAT manifest 範本](evidence/codex-uat-template.json)，
+   另存為本次版本的檔案，再以實測資料完整取代所有 placeholder：
+   `docs/operations/releases/evidence/vX.Y.Z-codex-uat.json`，使用
+   `CodeBaseWikiCodexUAT/v1`，記錄候選 commit、Codex CLI／模型、13 個案例結果及各項證據 SHA-256。
+   範本的 `passed: false`、零通過次數與 `all_passed: false` 是刻意的 blocked 初始狀態；
+   只有實際完成並通過 UAT 的結果才能改為通過，不可只把範本欄位批次改成 true。
+   `counts` 的 operation key 固定為 `Interactive Ingest`、`Batch Ingest`、`Lint`、
+   `Code Archaeology`、`Read-only Query`，且 `cases` 中 13 個 ID 唯一、每項 `passed: true`。
+   該版本的 `ChangeLog.md` UAT 項目須記錄 manifest SHA-256，格式如下：
+
+   ```text
+   Evidence: [UAT manifest](docs/operations/releases/evidence/vX.Y.Z-codex-uat.json), SHA-256 `<64 lowercase hex>`
+   ```
+
+   原始 JSONL、憑證與 session
    資料留在隔離目錄，不提交至 Repo。
+   UAT 後到 tag target 只允許新增／更新這份 manifest 與 `ChangeLog.md`；其餘程式或文件有變更時，
+   必須以新候選 commit 重跑 UAT。缺少 manifest、摘要雜湊不符、候選 commit 不在 tag 歷史或有失敗案例時，
+   `release.py validate --tag` 與 tag workflow 的 `tag_check` 都會阻擋發版。Validation 需要乾淨工作樹；
+   tag 尚未建立時以 `HEAD` 作為 release target，已有 tag ref 時則要求 checkout commit 與 tag target 相同。
 4. 驗證版本/tag 契約並建置兩個平台資產：
 
 ```powershell

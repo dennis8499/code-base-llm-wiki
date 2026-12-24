@@ -22,11 +22,13 @@ class ProofTests(unittest.TestCase):
         self.now = ci.utcnow()
         self.source = {"repository": "owner/code-base-llm-wiki", "sha": "a" * 40,
                        "workflow": ".github/workflows/release.yml", "version": "1.2.3",
-                       "matrix": {"windows-py3.14": ["Windows", "3.14"]}, "canonical": "windows-py3.14"}
+                       "matrix": {"windows-py3.11": ["Windows", "3.11"],
+                                  "windows-py3.14": ["Windows", "3.14"]}, "canonical": "windows-py3.14"}
         self.run = {"id": 10, "head_sha": self.source["sha"], "head_repository": {"full_name": "owner/code-base-llm-wiki"},
                     "path": self.source["workflow"], "created_at": self.now.isoformat(), "event": "push",
                     "head_branch": "main", "status": "completed", "conclusion": "success"}
         self.job = {"name": "Validate [windows-py3.14]", "status": "completed", "conclusion": "success", "run_attempt": 1}
+        self.job_311 = {"name": "Validate [windows-py3.11]", "status": "completed", "conclusion": "success", "run_attempt": 1}
 
     def test_matching_main_proof_and_current_tag_fallback_are_trusted(self):
         ci.validate_run(self.run, self.source)
@@ -51,13 +53,17 @@ class ProofTests(unittest.TestCase):
                                 now=self.now)
 
     def test_matrix_requires_each_cell_success_latest_attempt_and_no_duplicates(self):
-        self.assertEqual(set(ci.matrix_jobs([self.job], self.source["matrix"])), {"windows-py3.14"})
-        for jobs in ([], [dict(self.job, conclusion="skipped")], [dict(self.job, conclusion="cancelled")],
-                     [self.job, self.job], [self.job, dict(self.job, run_attempt=2, conclusion="failure")]):
+        self.assertEqual(set(ci.matrix_jobs([self.job_311, self.job], self.source["matrix"])),
+                         {"windows-py3.11", "windows-py3.14"})
+        for jobs in ([], [self.job], [dict(self.job_311, conclusion="skipped"), self.job],
+                     [dict(self.job_311, conclusion="cancelled"), self.job],
+                     [self.job_311, self.job, self.job],
+                     [self.job_311, self.job, dict(self.job_311, run_attempt=2, conclusion="failure")]):
             with self.assertRaises(ci.ProofError):
                 ci.matrix_jobs(jobs, self.source["matrix"])
         retry = dict(self.job, run_attempt=2)
-        self.assertEqual(ci.matrix_jobs([dict(self.job, conclusion="failure"), retry], self.source["matrix"])["windows-py3.14"], retry)
+        resolved = ci.matrix_jobs([self.job_311, dict(self.job, conclusion="failure"), retry], self.source["matrix"])
+        self.assertEqual(resolved["windows-py3.14"], retry)
 
     def release_assets(self):
         names = ci.asset_names(self.source["repository"], self.source["version"])
@@ -71,10 +77,10 @@ class ProofTests(unittest.TestCase):
                 files[name] = f"{ci.digest(files[asset])}  {asset}\n".encode()
         return files
 
-    def artifact(self, mutate=None, extra=None):
-        files = self.release_assets()
-        proof = {"schema": ci.SCHEMA, "identity": copy.deepcopy(self.source), "cell": "windows-py3.14",
-                 "environment": ["Windows", "3.14"], "run_id": 10, "run_attempt": 1,
+    def artifact(self, mutate=None, extra=None, *, cell="windows-py3.14", artifact_id=20):
+        files = self.release_assets() if cell == self.source["canonical"] else {}
+        proof = {"schema": ci.SCHEMA, "identity": copy.deepcopy(self.source), "cell": cell,
+                 "environment": self.source["matrix"][cell], "run_id": 10, "run_attempt": 1,
                  "event": "push", "ref": "refs/heads/main", "created_at": self.now.isoformat(),
                  "files": {name: {"sha256": ci.digest(data), "bytes": len(data)} for name, data in files.items()}}
         if mutate:
@@ -87,7 +93,7 @@ class ProofTests(unittest.TestCase):
             if extra:
                 stream.writestr(extra, b"unexpected")
         raw = buffer.getvalue()
-        row = {"id": 20, "name": f"release-ci-{self.source['sha']}-windows-py3.14-1", "expired": False,
+        row = {"id": artifact_id, "name": f"release-ci-{self.source['sha']}-{cell}-1", "expired": False,
                "digest": "sha256:" + ci.digest(raw), "workflow_run": {"id": 10, "head_sha": self.source["sha"]}}
         api = mock.Mock()
         api.pages.return_value = [row]
@@ -96,6 +102,49 @@ class ProofTests(unittest.TestCase):
 
     def verify(self, api):
         return ci.verify_artifacts(api, self.run, self.source, {"windows-py3.14": self.job})
+
+    def two_cell_api(self, jobs=None, mutate_311=None):
+        artifact_311, row_311 = self.artifact(mutate=mutate_311, cell="windows-py3.11", artifact_id=31)
+        artifact_314, row_314 = self.artifact(cell="windows-py3.14", artifact_id=32)
+        raw_by_id = {31: artifact_311.request.return_value, 32: artifact_314.request.return_value}
+        api = mock.Mock()
+        job_rows = jobs or [self.job_311, self.job]
+
+        def pages(path, key):
+            if path == "actions/runs/10/attempts/1/jobs":
+                return job_rows
+            if path == "actions/runs/10/artifacts":
+                return [row_311, row_314]
+            raise AssertionError((path, key))
+
+        def request(path, method="GET", data=None, raw=False, **kwargs):
+            if path == "actions/runs/10":
+                return dict(self.run, run_attempt=1)
+            if path.startswith("actions/artifacts/"):
+                return raw_by_id[int(path.split("/")[2])]
+            raise AssertionError((path, method))
+
+        api.pages.side_effect = pages
+        api.request.side_effect = request
+        return api
+
+    def test_verified_run_integrates_both_python_matrix_cells_and_canonical_assets(self):
+        api = self.two_cell_api()
+        verified_assets = ci.verified_run(api, 10, self.source)
+        self.assertEqual(verified_assets, self.release_assets())
+        self.assertEqual(
+            [call.args[0] for call in api.pages.call_args_list],
+            ["actions/runs/10/attempts/1/jobs", "actions/runs/10/artifacts"],
+        )
+
+    def test_verified_run_rejects_missing_failed_or_invalid_python_cell(self):
+        for jobs in ([self.job], [dict(self.job_311, conclusion="failure"), self.job]):
+            with self.subTest(jobs=jobs), self.assertRaises(ci.ProofError):
+                ci.verified_run(self.two_cell_api(jobs=jobs), 10, self.source)
+
+        invalid_api = self.two_cell_api(mutate_311=lambda proof: proof.update(environment=["Windows", "3.14"]))
+        with self.assertRaisesRegex(ci.ProofError, "Proof environment differs"):
+            ci.verified_run(invalid_api, 10, self.source)
 
     def test_exact_canonical_bytes_and_complete_artifact_inventory(self):
         api, row = self.artifact()
@@ -179,11 +228,14 @@ class ProofTests(unittest.TestCase):
         api = mock.Mock()
         api.request.return_value = dict(self.run, run_attempt=2)
         def pages(path, key):
-            return [dict(self.job, conclusion="failure")] if "/attempts/1/" in path else [self.job]
+            if "/attempts/1/" in path:
+                return [dict(self.job_311, conclusion="failure"), dict(self.job, conclusion="failure")]
+            return [self.job_311, self.job]
         api.pages.side_effect = pages
         with mock.patch.object(ci, "verify_artifacts", return_value={"asset": b"bytes"}) as verify:
             ci.verified_run(api, 10, self.source)
             self.assertEqual(verify.call_args.args[3]["windows-py3.14"]["run_attempt"], 2)
+            self.assertEqual(verify.call_args.args[3]["windows-py3.11"]["run_attempt"], 2)
 
     def test_github_pagination_accepts_actual_release_array_and_actions_envelope(self):
         api = ci.GitHub("owner/code-base-llm-wiki", "never-sent")

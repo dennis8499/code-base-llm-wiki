@@ -1,7 +1,7 @@
 ---
 title: 平台 Adapter 與 GitHub Release
 type: module
-summary: 共用 Skill 以 v9 契約對齊十項操作、雙平台入口、安裝包及發布檢查。
+summary: "共用 Skill 以 v9 契約對齊雙平台入口，tag 發佈受 Codex UAT manifest gate 與完整 Python 矩陣證明保護。"
 sources:
   - ".agents/skills/codebase-wiki/SKILL.md"
   - ".agents/skills/codebase-wiki/references/intent-routing.md"
@@ -52,9 +52,9 @@ sources:
   - "tests/contracts/test_project_scanner.py"
   - "tests/samples/test_sample_contract.py"
   - "tests/contracts/test_functional_exploration.py"
-source_digest: "sha256:4178522fc1f6d96b6e099056f0b4a8bff4837378a5a20ea5df93ba653be91249"
+source_digest: "sha256:38593d46b67d73e309ecd17d2d468ddb0f647487cf3d01d97d7be4fc22b3db73"
 derived_from: ["[[system-architecture]]"]
-last_updated: 2026-12-22
+last_updated: 2026-12-23
 tags: [module, adapters, validation, release, parity]
 status: active
 ---
@@ -116,11 +116,14 @@ Concise 規則，涵蓋進度、問答及新增或更新文件。首句直接給
   `git log`／`git show`／`git blame` 讀取 commit 完整內文與 diff。不呼叫 tgrep、不執行目標程式或
   測試，並將 `BUG-*`、`RISK-*` 與 `BIZ-*` 分列。明確健檢要求預設保存 synthesis 報告，使用者
   指定只回報時維持零寫入，持久化後通過 `validate-code-audit.py`。
-- Codex host runtime UAT 尚未重跑；每次正式發版前，Interactive Ingest、Batch Ingest、Lint、
-  Code Archaeology 各須 3 次通過，唯讀 Query 須 1 次通過。缺少本次候選版本證據或任何失敗都阻擋 tag；
-  修正後完整重跑受影響情境。結果僅適用於紀錄中的 Codex CLI／模型。Copilot runtime 目前不可用，
-  只保留 static contract 驗證並標示 `static-compatible / runtime-unverified`。2026-09-03 的 Codex v4
-  evidence 是歷史基線，不外推到目前 contract。
+- 每次正式發版前，Codex host UAT 的 Interactive Ingest、Batch Ingest、Lint、Code Archaeology 各須 3 次通過，
+  唯讀 Query 須 1 次通過。版本化摘要使用 `CodeBaseWikiCodexUAT/v1`；operation keys 固定為
+  `Interactive Ingest`、`Batch Ingest`、`Lint`、`Code Archaeology`、`Read-only Query`。Tag validation
+  檢查 13 個唯一且全通過的 cases、CLI／模型、candidate commit、VERSION、候選後變更範圍與 Changelog pinned
+  digest；任一不符都阻擋 tag。
+  UAT 填寫可從 [manifest 範本](../../docs/operations/releases/evidence/codex-uat-template.json) 開始；範本初始狀態會阻擋 tag。
+  UAT 結果只適用紀錄中的 Codex CLI／模型。Copilot runtime 維持 `static-compatible / runtime-unverified`；
+  2026-09-03 的 Codex v4 evidence 是歷史基線，不外推到目前 contract。
 - 以根 `VERSION` 作為產品版號唯一來源；`.github/workflows/release.yml` 在 PR、main、手動及 reusable
   呼叫時以 Python 3.11／3.14 完成 validation；只有版本 tag push 可發布，明列
   `codebase-llm-wiki-codex.zip`、`codebase-llm-wiki-copilot.zip`、
@@ -160,13 +163,18 @@ The `visualize` intent is shared by both hosts and runs only after an explicit d
   3.11／3.14 矩陣，workflow、repository、main ref 相符且 14 天內 proof artifacts 仍有效，tag Publish
   可重用該 proof 與 canonical assets；缺 proof、過期或無法驗證時執行完整 tag 矩陣。Publish
   核對來源提交、矩陣、workflow、artifact provenance、tag ref 與 SHA-256，再提升同一份已驗證 bytes。
+- `scripts/test_release_ci.py` 以 mocked GitHub API 讓 `verified_run` 同時驗證 Windows Python 3.11／3.14
+  jobs、artifact provenance、proof ZIP 與完整清單；Python 3.11 artifact 不含正式資產，canonical Python 3.14
+  artifact 提供發佈 bytes。缺少或失敗 cell、proof environment 不符均由整合測試固定為阻擋結果。
 - `scripts/release_ci.py` 驗證固定提交及附件 SHA，重試時保留相同附件、補缺漏，
   拒絕同名不同內容，完成後重新下載正式資產核對；PR 驗證不能作為可信發布證據。
 - 發版檢查與套件建置使用乾淨 Git checkout 的 canonical LF bytes；來源摘要與
   掃描快照須對應相同來源。每次發版須同時通過 deterministic gates 與本次 Codex host UAT；
   Copilot runtime 仍標示 `static-compatible / runtime-unverified`，Codex UAT 不代表其他 host／模型已驗證。
-- `tools/release.py` 在 validate/build 時呼叫 readiness gate，驗證版本、tag、框架 root `LICENSE`、
-  bundled tgrep MIT 授權檔、repository name、surface package allowlist、資產邊界與 checksum。
+- `tools/release.py validate --tag` 驗證版本、tag、Codex UAT manifest 與摘要 digest，再檢查框架 root `LICENSE`、
+  bundled tgrep MIT 授權檔、repository name、surface package allowlist、資產邊界與 checksum；`build` 仍驗證
+  readiness 與套件內容。UAT validation 要求乾淨工作樹，且 checkout 須對應 tag target（tag 尚未建立時以
+  `HEAD` 為 target）；Tag workflow 的 `tag_check` 呼叫該 validation，失敗時 select／publish 不會執行。
 - 掃描整合測試解析暫存目錄的實際路徑。掃描、功能盤點與雙平台範例的測試子程序明確使用
   `-X utf8`，讓含中文路徑的 JSON 可以在 Windows CP950 環境中正確讀回。
 - `tools/prepare_release.py` 核對基準提交的來源和 Wiki，再檢查版本變更與來源快照。

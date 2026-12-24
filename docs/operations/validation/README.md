@@ -209,8 +209,23 @@ Release candidate 檢查紀錄至少填入以下欄位；保存於隔離驗收�
 | Gate result | `pass` only when every required run passes; otherwise `blocked` |
 
 Interactive Ingest、Lint 與 Archaeology 的 preview/persist 階段必須沿用同一
-session；Batch 與 Query 使用明確單次授權。測試證據只放隔離暫存目錄，
-不得提交 generated Wiki、hook logs、credentials 或 Codex session data。
+session；Batch 與 Query 使用明確單次授權。只提交版本化 UAT 摘要
+`docs/operations/releases/evidence/vX.Y.Z-codex-uat.json` 和對應 Changelog 中的
+manifest SHA-256。Manifest 使用固定 operation keys `Interactive Ingest`、`Batch Ingest`、
+`Lint`、`Code Archaeology`、`Read-only Query`；Changelog 該版本區段須有
+以下格式的 UAT evidence line：
+
+可從 [`codex-uat-template.json`](../releases/evidence/codex-uat-template.json) 複製欄位骨架。
+該範本保留 13 個案例 ID 與必需 operation keys，但所有案例預設失敗、通過次數為零；
+請以真實結果填寫後另存成版本化 manifest。範本本身不能通過 tag gate。
+
+```text
+Evidence: [UAT manifest](docs/operations/releases/evidence/vX.Y.Z-codex-uat.json), SHA-256 `<64 lowercase hex>`
+```
+
+原始 JSONL、generated Wiki、hook logs、credentials 與 Codex session data
+只放隔離暫存目錄，不提交至 Repo。Tag validation 會檢查摘要 schema、13 個案例與必需通過次數、
+候選 commit／版本關係、候選後變更範圍、乾淨工作樹與 checkout/tag target 一致性，以及 Changelog 所 pin 的摘要 SHA-256。
 
 ## 發佈前清單
 
@@ -219,6 +234,7 @@ session；Batch 與 Query 使用明確單次授權。測試證據只放隔離暫
 - [ ] Lint 的 missing-module coverage 與 contradictions 已人工審查。
 - [ ] Copilot 標示為 `static-compatible / runtime-unverified`，沒有誤稱 runtime pass。
 - [ ] Codex host UAT 在本次 release candidate 上完成：Interactive Ingest、Batch Ingest、Lint、Code Archaeology 各 3/3，唯讀 Query 1/1；缺少證據或有失敗時不得推送 tag。
+- [ ] 本版本 UAT manifest 位於 `docs/operations/releases/evidence/vX.Y.Z-codex-uat.json`，Changelog pin 對應 SHA-256；tag validation 確認 candidate commit 是 tag target 祖先，且候選後只改 manifest 與 `ChangeLog.md`。
 - [ ] UAT 若有失敗，修復後將受影響情境重新執行完整次數，並保存新的結果；舊失敗結果仍保留在驗收紀錄。
 - [ ] Copilot 維持 `static-compatible / runtime-unverified`；Codex UAT 結果只適用於紀錄中的 CLI／模型，不外推至其他 host 或模型。
 - [ ] Raw source before/after hashes 相同，Wiki 寫入數與 operation coupling 正確。

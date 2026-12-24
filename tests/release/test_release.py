@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import importlib.util
+import copy
+import hashlib
 import json
 import os
 import shutil
@@ -120,6 +122,218 @@ def load_release():
     return module
 
 
+def run_git(root: Path, *arguments: str) -> str:
+    result = subprocess.run(
+        ["git", "-C", str(root), *arguments],
+        capture_output=True,
+        check=True,
+        text=True,
+        encoding="utf-8",
+    )
+    return result.stdout.strip()
+
+
+def init_git_repo(root: Path) -> str:
+    run_git(root, "init", "--quiet")
+    run_git(root, "config", "core.autocrlf", "false")
+    run_git(root, "config", "user.name", "Release Test")
+    run_git(root, "config", "user.email", "release-test@example.invalid")
+    run_git(root, "add", "-A")
+    run_git(root, "commit", "--quiet", "-m", "release candidate")
+    return run_git(root, "rev-parse", "HEAD")
+
+
+def valid_uat_manifest(candidate: str) -> dict:
+    operations = {
+        "Interactive Ingest": 3,
+        "Batch Ingest": 3,
+        "Lint": 3,
+        "Code Archaeology": 3,
+        "Read-only Query": 1,
+    }
+    cases = []
+    for operation, count in operations.items():
+        prefix = {
+            "Interactive Ingest": "interactive",
+            "Batch Ingest": "batch",
+            "Lint": "lint",
+            "Code Archaeology": "archaeology",
+            "Read-only Query": "query",
+        }[operation]
+        for number in range(1, count + 1):
+            case_id = f"{prefix}-{number}"
+            cases.append(
+                {
+                    "id": case_id,
+                    "operation": operation,
+                    "passed": True,
+                    "deterministic_evidence": {"file": case_id + "-deterministic.json", "sha256": "a" * 64},
+                    "transcripts": [{"file": case_id + "-run.jsonl", "sha256": "b" * 64}],
+                }
+            )
+    return {
+        "schema": "CodeBaseWikiCodexUAT/v1",
+        "candidate_commit": candidate,
+        "codex_cli": "0.179.0",
+        "model": "gpt-6.3-astra",
+        "reasoning_effort": "max",
+        "counts": {operation: {"passed": count, "required": count} for operation, count in operations.items()},
+        "all_passed": True,
+        "cases": cases,
+    }
+
+
+def commit_uat_record(
+    root: Path,
+    version: str,
+    manifest: dict,
+    *,
+    pin_digest: bool = True,
+    extra_change: bool = False,
+    omit_manifest: bool = False,
+) -> None:
+    relative = f"docs/operations/releases/evidence/v{version}-codex-uat.json"
+    evidence_path = root / relative
+    evidence_bytes = json.dumps(manifest, ensure_ascii=False, indent=2).encode("utf-8") + b"\n"
+    evidence_digest = hashlib.sha256(evidence_bytes).hexdigest()
+    if omit_manifest:
+        evidence_path.unlink(missing_ok=True)
+        evidence_digest = "0" * 64
+    else:
+        evidence_path.parent.mkdir(parents=True, exist_ok=True)
+        evidence_path.write_bytes(evidence_bytes)
+    pinned_digest = evidence_digest if pin_digest else "0" * 64
+    changelog = (
+        "# Changelog\n\n## Unreleased\n\n## " + version + " - 2026-12-23\n\n"
+        "- Codex CLI 0.179.0 host UAT passed: Interactive Ingest 3/3, Batch Ingest 3/3, "
+        "Lint 3/3, Code Archaeology 3/3, and read-only Query 1/1. Evidence: "
+        f"[UAT manifest]({relative}), SHA-256 `{pinned_digest}`.\n"
+    )
+    (root / "ChangeLog.md").write_text(changelog, encoding="utf-8", newline="\n")
+    if extra_change:
+        extra = root / "src/implementation.py"
+        extra.parent.mkdir(parents=True, exist_ok=True)
+        extra.write_text("changed after UAT\n", encoding="utf-8", newline="\n")
+    run_git(root, "add", "-A")
+    run_git(root, "commit", "--quiet", "-m", "record release UAT evidence")
+    run_git(root, "tag", "-f", f"v{version}")
+
+
+class CodexUatGateTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temporary = tempfile.TemporaryDirectory()
+        self.root = Path(self.temporary.name) / "repo"
+        self.root.mkdir()
+        self.version = "1.2.3"
+        (self.root / "VERSION").write_text(self.version + "\n", encoding="utf-8", newline="\n")
+        source = self.root / "src/implementation.py"
+        source.parent.mkdir(parents=True)
+        source.write_text("candidate\n", encoding="utf-8", newline="\n")
+        self.candidate = init_git_repo(self.root)
+        self.manifest = valid_uat_manifest(self.candidate)
+        commit_uat_record(self.root, self.version, self.manifest)
+        self.release = load_release()
+
+    def tearDown(self) -> None:
+        self.temporary.cleanup()
+
+    def record(self, manifest: dict, **kwargs) -> None:
+        commit_uat_record(self.root, self.version, manifest, **kwargs)
+
+    def test_valid_manifest_is_bound_to_tag_version_and_committed_digest(self) -> None:
+        result = self.release.validate_codex_uat_evidence(self.version, self.root)
+        self.assertEqual(result["candidate_commit"], self.candidate)
+        self.assertEqual(result["evidence"], "docs/operations/releases/evidence/v1.2.3-codex-uat.json")
+        self.assertEqual(len(result["sha256"]), 64)
+        run_git(self.root, "tag", "-d", f"v{self.version}")
+        self.assertEqual(
+            self.release.validate_codex_uat_evidence(self.version, self.root)["candidate_commit"], self.candidate
+        )
+
+    def test_missing_manifest_blocks_release(self) -> None:
+        self.record(self.manifest, omit_manifest=True)
+        with self.assertRaisesRegex(self.release.ReleaseError, "Codex UAT manifest"):
+            self.release.validate_codex_uat_evidence(self.version, self.root)
+
+    def test_schema_counts_cases_and_evidence_references_are_required(self) -> None:
+        invalid_manifests = []
+        wrong_schema = copy.deepcopy(self.manifest)
+        wrong_schema["schema"] = "CodeBaseWikiCodexUAT/v0"
+        invalid_manifests.append((wrong_schema, "must use"))
+        no_model = copy.deepcopy(self.manifest)
+        no_model["model"] = ""
+        invalid_manifests.append((no_model, "missing model"))
+        not_all_passed = copy.deepcopy(self.manifest)
+        not_all_passed["all_passed"] = False
+        invalid_manifests.append((not_all_passed, "did not pass"))
+        incomplete = copy.deepcopy(self.manifest)
+        incomplete["counts"]["Lint"]["passed"] = 2
+        invalid_manifests.append((incomplete, "Lint 3/3"))
+        missing_case = copy.deepcopy(self.manifest)
+        missing_case["cases"].pop()
+        invalid_manifests.append((missing_case, "exactly 13"))
+        failed_case = copy.deepcopy(self.manifest)
+        failed_case["cases"][0]["passed"] = False
+        invalid_manifests.append((failed_case, "failed case"))
+        duplicate_case = copy.deepcopy(self.manifest)
+        duplicate_case["cases"][1]["id"] = duplicate_case["cases"][0]["id"]
+        invalid_manifests.append((duplicate_case, "unique"))
+        missing_hash = copy.deepcopy(self.manifest)
+        missing_hash["cases"][0]["transcripts"][0]["sha256"] = "bad"
+        invalid_manifests.append((missing_hash, "transcript evidence"))
+
+        for manifest, message in invalid_manifests:
+            with self.subTest(message=message):
+                self.record(manifest)
+                with self.assertRaisesRegex(self.release.ReleaseError, message):
+                    self.release.validate_codex_uat_evidence(self.version, self.root)
+
+    def test_candidate_must_be_a_full_ancestor_and_match_release_version(self) -> None:
+        invalid_sha = copy.deepcopy(self.manifest)
+        invalid_sha["candidate_commit"] = "b" * 40
+        self.record(invalid_sha)
+        with self.assertRaisesRegex(self.release.ReleaseError, "not an ancestor"):
+            self.release.validate_codex_uat_evidence(self.version, self.root)
+
+        base_branch = run_git(self.root, "branch", "--show-current")
+        run_git(self.root, "checkout", "--quiet", "-b", "unrelated")
+        run_git(self.root, "commit", "--quiet", "--allow-empty", "-m", "unrelated source")
+        unrelated_sha = run_git(self.root, "rev-parse", "HEAD")
+        run_git(self.root, "checkout", "--quiet", base_branch)
+        invalid_ancestor = copy.deepcopy(self.manifest)
+        invalid_ancestor["candidate_commit"] = unrelated_sha
+        self.record(invalid_ancestor)
+        with self.assertRaisesRegex(self.release.ReleaseError, "not an ancestor"):
+            self.release.validate_codex_uat_evidence(self.version, self.root)
+
+    def test_candidate_to_release_diff_is_limited_to_evidence_and_changelog(self) -> None:
+        self.record(self.manifest, extra_change=True)
+        with self.assertRaisesRegex(self.release.ReleaseError, "only the versioned UAT manifest and ChangeLog"):
+            self.release.validate_codex_uat_evidence(self.version, self.root)
+
+    def test_release_target_version_must_match_the_uat_candidate(self) -> None:
+        (self.root / "VERSION").write_text("1.2.4\n", encoding="utf-8", newline="\n")
+        run_git(self.root, "add", "VERSION")
+        run_git(self.root, "commit", "--quiet", "-m", "change release version after UAT")
+        run_git(self.root, "tag", "-f", f"v{self.version}")
+        with self.assertRaisesRegex(self.release.ReleaseError, "VERSION must match"):
+            self.release.validate_codex_uat_evidence(self.version, self.root)
+
+    def test_release_validation_requires_the_tag_checkout_and_clean_worktree(self) -> None:
+        run_git(self.root, "commit", "--quiet", "--allow-empty", "-m", "move past release tag")
+        with self.assertRaisesRegex(self.release.ReleaseError, "does not match the release tag target"):
+            self.release.validate_codex_uat_evidence(self.version, self.root)
+        run_git(self.root, "tag", "-f", f"v{self.version}")
+        (self.root / "local-change.txt").write_text("uncommitted\n", encoding="utf-8", newline="\n")
+        with self.assertRaisesRegex(self.release.ReleaseError, "requires a clean Git worktree"):
+            self.release.validate_codex_uat_evidence(self.version, self.root)
+
+    def test_changelog_must_pin_committed_manifest_digest(self) -> None:
+        self.record(self.manifest, pin_digest=False)
+        with self.assertRaisesRegex(self.release.ReleaseError, "SHA-256 does not match"):
+            self.release.validate_codex_uat_evidence(self.version, self.root)
+
+
 class ReleaseTests(unittest.TestCase):
     def test_zip_bytes_have_portable_fixed_metadata(self) -> None:
         release = load_release()
@@ -153,6 +367,8 @@ class ReleaseTests(unittest.TestCase):
             cli_path = root / "tools/release.py"
             cli_path.parent.mkdir(parents=True)
             cli_path.write_text(RELEASE_PATH.read_text(encoding="utf-8"), encoding="utf-8")
+            candidate = init_git_repo(root)
+            commit_uat_record(root, "0.2.0", valid_uat_manifest(candidate))
 
             validated = subprocess.run(
                 [
@@ -171,7 +387,9 @@ class ReleaseTests(unittest.TestCase):
                 check=False,
             )
             self.assertEqual(validated.returncode, 0, validated.stderr)
-            self.assertEqual(json.loads(validated.stdout)["tag"], "v0.2.0")
+            validated_payload = json.loads(validated.stdout)
+            self.assertEqual(validated_payload["tag"], "v0.2.0")
+            self.assertEqual(validated_payload["codex_uat"]["candidate_commit"], candidate)
 
             built = subprocess.run(
                 [

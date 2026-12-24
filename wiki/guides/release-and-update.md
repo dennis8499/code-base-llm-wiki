@@ -1,7 +1,7 @@
 ---
 title: Codebase LLM Wiki — 版本、發佈與更新
 type: guide
-summary: 以 VERSION、本機驗證、surface-specific ZIP、tag-triggered GitHub Actions 與授權 gate 管理框架發布，並驗證內含 tgrep 的獨立 MIT 授權
+summary: "以 VERSION、本機驗證、Codex UAT manifest gate、雙版本 tag CI 與 surface-specific ZIP 管理框架發佈"
 sources:
   - "VERSION"
   - "LICENSE"
@@ -15,6 +15,7 @@ sources:
   - "tests/release/test_validation.py"
   - "docs/operations/releases/README.md"
   - "docs/operations/validation/README.md"
+  - "docs/operations/releases/evidence/codex-uat-template.json"
   - "README.md"
   - ".agents/skills/codebase-wiki/capabilities.json"
   - ".agents/skills/codebase-wiki/scripts/parity-check.py"
@@ -30,9 +31,9 @@ sources:
   - ".agents/skills/codebase-wiki/scripts/wiki-visualize.py"
   - ".agents/skills/codebase-wiki/vendor/archify-manifest.json"
   - ".agents/skills/codebase-wiki/bin/windows-x64/LICENSE.txt"
-source_digest: "sha256:46b8dd332e15df62cd435cb1f7061fa80aa93321fe5f308c6ebeb041b8abf791"
+source_digest: "sha256:1f1c193f025deb931a61041e7e9043ea614157b5e708960134c16e8082c90496"
 derived_from: ["[[overview]]", "[[platform-adapters-and-release]]"]
-last_updated: 2026-12-22
+last_updated: 2026-12-23
 tags: [guide, release, version, extension]
 status: active
 ---
@@ -85,12 +86,30 @@ status: active
    `python tools/validate_release.py --format json`，涵蓋 compile、parity、frontmatter、stale、
    log、stats、lint、index 及 scan，並完成人工 semantic review。
    來源摘要與快照以這份乾淨 checkout 的 LF 檔案內容為準。
-   每次正式發版前都須完成 Codex host UAT：Interactive Ingest、Batch Ingest、
-   Lint、Code Archaeology 各 3/3，唯讀 Query 1/1。缺少本次候選版本的證據或
-   任一情境失敗，不得推送 tag；修正後受影響情境須重跑完整指定次數。此驗收只
-   適用紀錄中的 Codex CLI／模型；Copilot 沒有可用 runtime 環境，維持
+   每次正式發版前都須完成 Codex host UAT：Interactive Ingest、Batch Ingest、Lint、
+   Code Archaeology 各 3/3，唯讀 Query 1/1，共 13 個案例。將摘要存為
+   `docs/operations/releases/evidence/vX.Y.Z-codex-uat.json`，使用
+   `CodeBaseWikiCodexUAT/v1`，記錄候選 commit、Codex CLI／模型、案例結果及證據 SHA-256。
+   先複製 [UAT manifest 範本](../../docs/operations/releases/evidence/codex-uat-template.json)，
+   另存為本次版本的 manifest，再填入候選 SHA、實際 CLI／模型、13 個案例結果和 evidence hashes。
+   範本預設 blocked：通過數為零、案例為 false、`all_passed` 為 false；不得將未實測欄位標為通過。
+   `counts` operation keys 固定為 `Interactive Ingest`、`Batch Ingest`、`Lint`、
+   `Code Archaeology`、`Read-only Query`；13 個 case ID 必須唯一且每項 `passed: true`。
+   該版本 `ChangeLog.md` 區段須 pin manifest SHA-256，使用下列格式：
+
+   ```text
+   Evidence: [UAT manifest](docs/operations/releases/evidence/vX.Y.Z-codex-uat.json), SHA-256 `<64 lowercase hex>`
+   ```
+
+   Raw JSONL、generated Wiki、hook logs、
+   credentials 與 Codex session data 留在隔離目錄。Tag validation 會檢查 13 個案例、候選
+   commit／版本、候選後只改 UAT manifest 與 ChangeLog，以及 manifest digest。Validation 要求乾淨
+   working tree；tag 尚未建立時以 `HEAD` 為 release target，已有 tag ref 時要求 checkout commit
+   與 tag target 相同。程式或其他文件在 UAT 後變更時，須以新候選 commit 重跑；缺少證據或任一案例失敗都會阻擋 tag。
+   此驗收只適用紀錄中的 Codex CLI／模型；Copilot runtime 維持
    `static-compatible / runtime-unverified`。
-3. 執行 `python tools/release.py validate --tag vX.Y.Z` 與
+3. 執行 `python tools/release.py validate --tag vX.Y.Z`。此命令驗證 tag／VERSION、
+   readiness 與版本化 Codex UAT gate；通過後再執行
    `python tools/release.py build --output dist --repository OWNER/NAME`，確認
    `codebase-llm-wiki-codex.zip`、`codebase-llm-wiki-copilot.zip`、
    `update-manifest.json`、`SHA256SUMS` 四個資產及 checksum。

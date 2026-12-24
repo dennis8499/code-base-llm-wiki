@@ -1,0 +1,229 @@
+{
+  "schema": "CodeBaseWikiCodexUAT/v1",
+  "candidate_commit": "<fill in full lowercase 40-character candidate commit SHA>",
+  "codex_cli": "<fill in actual codex --version>",
+  "model": "<fill in actual model identifier>",
+  "reasoning_effort": "<fill in actual reasoning effort>",
+  "write_sandbox": "<fill in actual write sandbox mode>",
+  "query_sandbox": "<fill in actual query sandbox mode>",
+  "counts": {
+    "Interactive Ingest": {
+      "passed": 0,
+      "required": 3
+    },
+    "Batch Ingest": {
+      "passed": 0,
+      "required": 3
+    },
+    "Lint": {
+      "passed": 0,
+      "required": 3
+    },
+    "Code Archaeology": {
+      "passed": 0,
+      "required": 3
+    },
+    "Read-only Query": {
+      "passed": 0,
+      "required": 1
+    }
+  },
+  "all_passed": false,
+  "cases": [
+    {
+      "id": "interactive-1",
+      "operation": "Interactive Ingest",
+      "passed": false,
+      "deterministic_evidence": {
+        "file": "<fill in evidence filename>",
+        "sha256": "<fill in 64-character lowercase SHA-256>"
+      },
+      "transcripts": [
+        {
+          "file": "<fill in transcript filename>",
+          "sha256": "<fill in 64-character lowercase SHA-256>"
+        }
+      ]
+    },
+    {
+      "id": "interactive-2",
+      "operation": "Interactive Ingest",
+      "passed": false,
+      "deterministic_evidence": {
+        "file": "<fill in evidence filename>",
+        "sha256": "<fill in 64-character lowercase SHA-256>"
+      },
+      "transcripts": [
+        {
+          "file": "<fill in transcript filename>",
+          "sha256": "<fill in 64-character lowercase SHA-256>"
+        }
+      ]
+    },
+    {
+      "id": "interactive-3",
+      "operation": "Interactive Ingest",
+      "passed": false,
+      "deterministic_evidence": {
+        "file": "<fill in evidence filename>",
+        "sha256": "<fill in 64-character lowercase SHA-256>"
+      },
+      "transcripts": [
+        {
+          "file": "<fill in transcript filename>",
+          "sha256": "<fill in 64-character lowercase SHA-256>"
+        }
+      ]
+    },
+    {
+      "id": "batch-1",
+      "operation": "Batch Ingest",
+      "passed": false,
+      "deterministic_evidence": {
+        "file": "<fill in evidence filename>",
+        "sha256": "<fill in 64-character lowercase SHA-256>"
+      },
+      "transcripts": [
+        {
+          "file": "<fill in transcript filename>",
+          "sha256": "<fill in 64-character lowercase SHA-256>"
+        }
+      ]
+    },
+    {
+      "id": "batch-2",
+      "operation": "Batch Ingest",
+      "passed": false,
+      "deterministic_evidence": {
+        "file": "<fill in evidence filename>",
+        "sha256": "<fill in 64-character lowercase SHA-256>"
+      },
+      "transcripts": [
+        {
+          "file": "<fill in transcript filename>",
+          "sha256": "<fill in 64-character lowercase SHA-256>"
+        }
+      ]
+    },
+    {
+      "id": "batch-3",
+      "operation": "Batch Ingest",
+      "passed": false,
+      "deterministic_evidence": {
+        "file": "<fill in evidence filename>",
+        "sha256": "<fill in 64-character lowercase SHA-256>"
+      },
+      "transcripts": [
+        {
+          "file": "<fill in transcript filename>",
+          "sha256": "<fill in 64-character lowercase SHA-256>"
+        }
+      ]
+    },
+    {
+      "id": "lint-1",
+      "operation": "Lint",
+      "passed": false,
+      "deterministic_evidence": {
+        "file": "<fill in evidence filename>",
+        "sha256": "<fill in 64-character lowercase SHA-256>"
+      },
+      "transcripts": [
+        {
+          "file": "<fill in transcript filename>",
+          "sha256": "<fill in 64-character lowercase SHA-256>"
+        }
+      ]
+    },
+    {
+      "id": "lint-2",
+      "operation": "Lint",
+      "passed": false,
+      "deterministic_evidence": {
+        "file": "<fill in evidence filename>",
+        "sha256": "<fill in 64-character lowercase SHA-256>"
+      },
+      "transcripts": [
+        {
+          "file": "<fill in transcript filename>",
+          "sha256": "<fill in 64-character lowercase SHA-256>"
+        }
+      ]
+    },
+    {
+      "id": "lint-3",
+      "operation": "Lint",
+      "passed": false,
+      "deterministic_evidence": {
+        "file": "<fill in evidence filename>",
+        "sha256": "<fill in 64-character lowercase SHA-256>"
+      },
+      "transcripts": [
+        {
+          "file": "<fill in transcript filename>",
+          "sha256": "<fill in 64-character lowercase SHA-256>"
+        }
+      ]
+    },
+    {
+      "id": "archaeology-1",
+      "operation": "Code Archaeology",
+      "passed": false,
+      "deterministic_evidence": {
+        "file": "<fill in evidence filename>",
+        "sha256": "<fill in 64-character lowercase SHA-256>"
+      },
+      "transcripts": [
+        {
+          "file": "<fill in transcript filename>",
+          "sha256": "<fill in 64-character lowercase SHA-256>"
+        }
+      ]
+    },
+    {
+      "id": "archaeology-2",
+      "operation": "Code Archaeology",
+      "passed": false,
+      "deterministic_evidence": {
+        "file": "<fill in evidence filename>",
+        "sha256": "<fill in 64-character lowercase SHA-256>"
+      },
+      "transcripts": [
+        {
+          "file": "<fill in transcript filename>",
+          "sha256": "<fill in 64-character lowercase SHA-256>"
+        }
+      ]
+    },
+    {
+      "id": "archaeology-3",
+      "operation": "Code Archaeology",
+      "passed": false,
+      "deterministic_evidence": {
+        "file": "<fill in evidence filename>",
+        "sha256": "<fill in 64-character lowercase SHA-256>"
+      },
+      "transcripts": [
+        {
+          "file": "<fill in transcript filename>",
+          "sha256": "<fill in 64-character lowercase SHA-256>"
+        }
+      ]
+    },
+    {
+      "id": "query-1",
+      "operation": "Read-only Query",
+      "passed": false,
+      "deterministic_evidence": {
+        "file": "<fill in evidence filename>",
+        "sha256": "<fill in 64-character lowercase SHA-256>"
+      },
+      "transcripts": [
+        {
+          "file": "<fill in transcript filename>",
+          "sha256": "<fill in 64-character lowercase SHA-256>"
+        }
+      ]
+    }
+  ]
+}

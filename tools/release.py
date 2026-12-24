@@ -25,6 +25,16 @@ PRODUCT_ID = "codebase-llm-wiki"
 INSTALLER_CONTRACT_VERSION = 9
 VERSION_FILE = "VERSION"
 VERSION_PATTERN = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
+CODEX_UAT_SCHEMA = "CodeBaseWikiCodexUAT/v1"
+CODEX_UAT_COUNTS = {
+    "Interactive Ingest": 3,
+    "Batch Ingest": 3,
+    "Lint": 3,
+    "Code Archaeology": 3,
+    "Read-only Query": 1,
+}
+SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
+GIT_SHA_PATTERN = re.compile(r"^[0-9a-f]{40}$")
 SURFACES = ("codex", "copilot")
 ARCHIVE_NAMES = tuple(f"{PRODUCT_ID}-{surface}.zip" for surface in SURFACES)
 ARCHIVE_BY_SURFACE = dict(zip(SURFACES, ARCHIVE_NAMES))
@@ -148,6 +158,177 @@ def validate_release_readiness(root: Path = REPO_ROOT) -> None:
         text = history.read_text(encoding="utf-8")
         if "gist.github.com/karpathy/442a6bf555914893e9891c11519de94f" not in text:
             raise ReleaseError("upstream LLM Wiki attribution link is missing")
+
+
+def _git_result(root: Path, *arguments: str) -> subprocess.CompletedProcess[bytes]:
+    try:
+        return subprocess.run(
+            ["git", "-C", str(root), *arguments],
+            capture_output=True,
+            check=False,
+            timeout=30,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise ReleaseError("unable to inspect Git release evidence") from exc
+
+
+def _git_output(root: Path, *arguments: str, label: str) -> bytes:
+    result = _git_result(root, *arguments)
+    if result.returncode != 0:
+        raise ReleaseError(f"unable to read {label} from Git history")
+    return result.stdout
+
+
+def _release_target_commit(root: Path, tag: str) -> str:
+    tag_ref = f"refs/tags/{tag}^{{commit}}"
+    result = _git_result(root, "rev-parse", "--verify", tag_ref)
+    if result.returncode == 0:
+        target = result.stdout.decode("ascii", "strict").strip()
+    else:
+        # The documented local validation runs before the maintainer creates the
+        # tag. In Actions, checkout resolves HEAD to the pushed tag target.
+        target = _git_output(root, "rev-parse", "--verify", "HEAD^{commit}", label="release target").decode(
+            "ascii", "strict"
+        ).strip()
+    if not GIT_SHA_PATTERN.fullmatch(target):
+        raise ReleaseError("release target is not a full Git commit SHA")
+    head = _git_output(root, "rev-parse", "--verify", "HEAD^{commit}", label="checked-out release target").decode(
+        "ascii", "strict"
+    ).strip()
+    if head != target:
+        raise ReleaseError("checked-out commit does not match the release tag target")
+    status = _git_result(root, "status", "--porcelain", "--untracked-files=all")
+    if status.returncode != 0:
+        raise ReleaseError("unable to verify the release worktree state")
+    if status.stdout.strip():
+        raise ReleaseError("release UAT validation requires a clean Git worktree")
+    return target
+
+
+def _version_section(text: str, version: str) -> str:
+    headings = list(re.finditer(r"(?m)^## ([^\r\n]+)\s*$", text))
+    for index, heading in enumerate(headings):
+        if re.match(rf"{re.escape(version)}\s+-", heading.group(1)):
+            end = headings[index + 1].start() if index + 1 < len(headings) else len(text)
+            return text[heading.start():end]
+    raise ReleaseError(f"ChangeLog.md has no release section for {version}")
+
+
+def _valid_evidence_reference(value: object) -> bool:
+    if not isinstance(value, dict):
+        return False
+    filename = value.get("file")
+    digest = value.get("sha256")
+    return (
+        isinstance(filename, str)
+        and bool(filename)
+        and len(filename) <= 255
+        and "/" not in filename
+        and "\\" not in filename
+        and isinstance(digest, str)
+        and SHA256_PATTERN.fullmatch(digest) is not None
+    )
+
+
+def validate_codex_uat_evidence(version: str, root: Path = REPO_ROOT) -> dict[str, str]:
+    """Validate the per-release Codex UAT summary and its tested source commit."""
+
+    tag = expected_tag(version)
+    target = _release_target_commit(root, tag)
+    evidence_path = f"docs/operations/releases/evidence/v{version}-codex-uat.json"
+    evidence_bytes = _git_output(root, "show", f"{target}:{evidence_path}", label="Codex UAT manifest")
+    changelog_bytes = _git_output(root, "show", f"{target}:ChangeLog.md", label="release ChangeLog")
+    try:
+        manifest = json.loads(evidence_bytes)
+        changelog = changelog_bytes.decode("utf-8")
+    except (UnicodeError, json.JSONDecodeError) as exc:
+        raise ReleaseError("Codex UAT manifest or ChangeLog is not valid UTF-8 JSON/text") from exc
+    if not isinstance(manifest, dict) or manifest.get("schema") != CODEX_UAT_SCHEMA:
+        raise ReleaseError(f"Codex UAT manifest must use {CODEX_UAT_SCHEMA}")
+
+    candidate = manifest.get("candidate_commit")
+    if not isinstance(candidate, str) or not GIT_SHA_PATTERN.fullmatch(candidate):
+        raise ReleaseError("Codex UAT candidate_commit must be a full lowercase Git SHA")
+    ancestor = _git_result(root, "merge-base", "--is-ancestor", candidate, target)
+    if ancestor.returncode != 0:
+        raise ReleaseError("Codex UAT candidate commit is not an ancestor of the release target")
+
+    candidate_version = _git_output(root, "show", f"{candidate}:VERSION", label="candidate VERSION").decode(
+        "utf-8"
+    ).splitlines()
+    target_version = _git_output(root, "show", f"{target}:VERSION", label="release VERSION").decode(
+        "utf-8"
+    ).splitlines()
+    if candidate_version != [version] or target_version != [version]:
+        raise ReleaseError("Codex UAT candidate and release target VERSION must match the tag")
+
+    changed = _git_output(
+        root, "diff", "--name-only", "-z", candidate, target, label="candidate-to-release diff"
+    ).decode("utf-8").split("\0")
+    changed_paths = {path for path in changed if path}
+    allowed_paths = {"ChangeLog.md", evidence_path}
+    if changed_paths != allowed_paths:
+        unexpected = sorted(changed_paths - allowed_paths)
+        missing = sorted(allowed_paths - changed_paths)
+        details = []
+        if unexpected:
+            details.append("unexpected=" + ", ".join(unexpected))
+        if missing:
+            details.append("missing=" + ", ".join(missing))
+        raise ReleaseError("only the versioned UAT manifest and ChangeLog may change after UAT (" + "; ".join(details) + ")")
+
+    if not isinstance(manifest.get("codex_cli"), str) or not manifest["codex_cli"].strip():
+        raise ReleaseError("Codex UAT manifest is missing codex_cli")
+    if not isinstance(manifest.get("model"), str) or not manifest["model"].strip():
+        raise ReleaseError("Codex UAT manifest is missing model")
+    if manifest.get("all_passed") is not True:
+        raise ReleaseError("Codex UAT did not pass all required cases")
+
+    counts = manifest.get("counts")
+    if not isinstance(counts, dict) or set(counts) != set(CODEX_UAT_COUNTS):
+        raise ReleaseError("Codex UAT counts do not match the required scenario set")
+    for operation, required in CODEX_UAT_COUNTS.items():
+        row = counts.get(operation)
+        if not isinstance(row, dict) or type(row.get("passed")) is not int or type(row.get("required")) is not int:
+            raise ReleaseError(f"Codex UAT count is invalid for {operation}")
+        if row["passed"] != required or row["required"] != required:
+            raise ReleaseError(f"Codex UAT requires {operation} {required}/{required}")
+
+    cases = manifest.get("cases")
+    if not isinstance(cases, list) or len(cases) != sum(CODEX_UAT_COUNTS.values()):
+        raise ReleaseError("Codex UAT must contain exactly 13 case records")
+    case_ids: set[str] = set()
+    observed_counts = {operation: 0 for operation in CODEX_UAT_COUNTS}
+    for case in cases:
+        if not isinstance(case, dict):
+            raise ReleaseError("Codex UAT case record is invalid")
+        case_id = case.get("id")
+        operation = case.get("operation")
+        if not isinstance(case_id, str) or not case_id or case_id in case_ids:
+            raise ReleaseError("Codex UAT case IDs must be non-empty and unique")
+        case_ids.add(case_id)
+        if not isinstance(operation, str) or operation not in observed_counts or case.get("passed") is not True:
+            raise ReleaseError("Codex UAT contains an unknown or failed case")
+        observed_counts[operation] += 1
+        if not _valid_evidence_reference(case.get("deterministic_evidence")):
+            raise ReleaseError(f"Codex UAT deterministic evidence is invalid for {case_id}")
+        transcripts = case.get("transcripts")
+        if not isinstance(transcripts, list) or not transcripts or not all(
+            _valid_evidence_reference(item) for item in transcripts
+        ):
+            raise ReleaseError(f"Codex UAT transcript evidence is invalid for {case_id}")
+    if observed_counts != CODEX_UAT_COUNTS:
+        raise ReleaseError("Codex UAT case records do not match the required scenario counts")
+
+    evidence_digest = hashlib.sha256(evidence_bytes).hexdigest()
+    section = _version_section(changelog, version)
+    digest_match = re.search(
+        rf"\[UAT manifest\]\({re.escape(evidence_path)}\), SHA-256 `([0-9a-f]{{64}})`",
+        section,
+    )
+    if digest_match is None or digest_match.group(1) != evidence_digest:
+        raise ReleaseError("ChangeLog UAT manifest path or SHA-256 does not match the committed evidence")
+    return {"evidence": evidence_path, "sha256": evidence_digest, "candidate_commit": candidate}
 
 
 def _repository_from_git(root: Path) -> str:
@@ -712,6 +893,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         if args.action == "validate":
             version = validate_tag(args.tag)
+            codex_uat = validate_codex_uat_evidence(version)
             validate_release_readiness()
             bundled_tools = bundled_tool_metadata()
             for surface in SURFACES:
@@ -720,6 +902,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "ok": True,
                 "version": version,
                 "tag": args.tag,
+                "codex_uat": codex_uat,
                 "surfaces": list(SURFACES),
                 "bundled_tools": bundled_tools,
             }
