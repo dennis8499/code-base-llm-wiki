@@ -2,7 +2,7 @@
 title: Wiki Activity Log
 type: log
 sources: []
-last_updated: 2026-12-23
+last_updated: 2026-12-24
 tags: [log]
 status: active
 ---
@@ -1362,3 +1362,17 @@ Affected pages: [[release-and-update]], [[framework-introduction]], [[platform-a
 Affected pages: [[release-and-update]], [[index]]
 
 - Expanded the per-case JSON fields to make the reusable UAT template easier to fill in.
+
+
+## [2026-12-24] update | 單庫發版與驗證摘要
+
+Affected pages: [[system-architecture]], [[framework-introduction]], [[release-and-update]], [[installer-and-upgrade]], [[platform-adapters-and-release]], [[index]]
+
+- 核對單庫發版、框架驗證與整合端的責任範圍，更新來源摘要及索引。
+
+
+## [2026-12-24] update | 發版附件與文件範例檢查
+
+Affected pages: [[system-architecture]], [[framework-introduction]], [[release-and-update]], [[installer-and-upgrade]], [[platform-adapters-and-release]], [[index]]
+
+- 核對隱藏目錄中的發版摘要上傳路徑，確認 UAT 文件範例與可點擊連結的驗證範圍。

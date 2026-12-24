@@ -52,9 +52,9 @@ sources:
   - "tests/contracts/test_project_scanner.py"
   - "tests/samples/test_sample_contract.py"
   - "tests/contracts/test_functional_exploration.py"
-source_digest: "sha256:38593d46b67d73e309ecd17d2d468ddb0f647487cf3d01d97d7be4fc22b3db73"
+source_digest: "sha256:f760f5bdeed19036b92ae7b67e4177664f4b4ce091f4fbcf91146e42de8f229d"
 derived_from: ["[[system-architecture]]"]
-last_updated: 2026-12-23
+last_updated: 2026-12-24
 tags: [module, adapters, validation, release, parity]
 status: active
 ---
@@ -62,6 +62,8 @@ status: active
 # 平台 Adapter 與 GitHub Release
 
 ## 安裝診斷與交付證據
+
+獨立發版不要求 WorkflowKit 同時升版。Windows Python 3.14 的 push 驗證另存 `release-evidence-<SHA>-<attempt>`，保留 14 天。上傳步驟明確包含隱藏目錄 `.release-ci` 下的 `release-proof.json`，不重傳 ZIP。下游須核對成功執行、固定來源、套件雜湊與檢查範圍。缺少選用摘要時仍可自行驗證。
 
 發布測試需在隔離目錄解壓兩個平台的套件，再分別啟動安裝器。精簡測試副本也須包含 `install_state.py`，避免誤用框架工作區的升級指紋模組。
 

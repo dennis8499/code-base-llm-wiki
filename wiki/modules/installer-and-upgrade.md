@@ -28,9 +28,9 @@ sources:
   - .agents/skills/codebase-wiki/scripts/wiki_transaction.py
   - .agents/skills/codebase-wiki/scripts/wiki-write.py
   - "tests/installer/test_development_spec_removal.py"
-source_digest: "sha256:ca4e86949b2c259c1675d89e95527fa2b11fdd9e6058dfbf67d12b9cb0754f48"
+source_digest: "sha256:e54ebab68f0b6feab40c4a9e84f66fedfc0d719d8aadaf27446651995ac875d9"
 derived_from: ["[[system-architecture]]"]
-last_updated: 2026-12-21
+last_updated: 2026-12-24
 tags: [module, installer, upgrade, atomicity]
 status: active
 ---

@@ -421,6 +421,8 @@ class WorkflowContractTests(unittest.TestCase):
         before_publish, publish = text.split("\n  publish:\n", 1)
         build = before_publish.split("\n  build:\n", 1)[1]
         self.assertIn("reuse_run_id", build)
+        self.assertIn("release-evidence-${{ github.sha }}-${{ github.run_attempt }}", build)
+        self.assertIn("path: .release-ci/${{ matrix.cell }}/release-proof.json", build)
         self.assertIn("\n    if:", build)
         self.assertNotIn("contents: write", before_publish)
         self.assertIn("contents: write", publish)

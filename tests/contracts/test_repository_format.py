@@ -20,6 +20,14 @@ INSTALLER_PATH = (
 LINK_PATTERN = re.compile(r"(?<!!)\[[^\]]+\]\(([^)]+)\)")
 
 
+def markdown_link_targets(text: str) -> list[str]:
+    # A fenced Changelog example can contain a future version's literal path.
+    # Only matched fences are removed, so a typo cannot hide later broken links.
+    prose = re.sub(r"^ {0,3}(`{3,}|~{3,})[^\n]*\n.*?^ {0,3}\1[ \t]*$", "",
+                   text, flags=re.MULTILINE | re.DOTALL)
+    return LINK_PATTERN.findall(prose)
+
+
 def load_installer():
     spec = importlib.util.spec_from_file_location("repository_format_installer", INSTALLER_PATH)
     assert spec and spec.loader
@@ -73,6 +81,14 @@ class RepositoryFormatTests(unittest.TestCase):
             with self.subTest(target=target):
                 self.assertIn(f"({target})", hub)
 
+    def test_example_paths_are_literal_but_links_around_them_are_checked(self) -> None:
+        for fence in ("```", "~~~"):
+            with self.subTest(fence=fence):
+                example = (f"[guide](guide.md)\n   {fence}text\n"
+                           f"   [template](future.json)\n   {fence}\n[missing](broken.md)")
+                self.assertEqual(markdown_link_targets(example), ["guide.md", "broken.md"])
+                self.assertIn("broken.md", markdown_link_targets(f"{fence}text\n[later](broken.md)"))
+
     def test_local_markdown_links_resolve(self) -> None:
         documents = [
             REPO_ROOT / "README.md",
@@ -83,7 +99,7 @@ class RepositoryFormatTests(unittest.TestCase):
         failures: list[str] = []
         for document in documents:
             text = document.read_text(encoding="utf-8")
-            for raw_target in LINK_PATTERN.findall(text):
+            for raw_target in markdown_link_targets(text):
                 target = raw_target.strip().strip("<>")
                 if not target or target.startswith("#") or "://" in target or target.startswith("mailto:"):
                     continue

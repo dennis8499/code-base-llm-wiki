@@ -31,9 +31,9 @@ sources:
   - ".agents/skills/codebase-wiki/scripts/wiki-visualize.py"
   - ".agents/skills/codebase-wiki/vendor/archify-manifest.json"
   - ".agents/skills/codebase-wiki/bin/windows-x64/LICENSE.txt"
-source_digest: "sha256:1f1c193f025deb931a61041e7e9043ea614157b5e708960134c16e8082c90496"
+source_digest: "sha256:5308c6a8a6f53ad7601ca9bfaddc35594808c1ac6321104d485ccd644107cae2"
 derived_from: ["[[overview]]", "[[platform-adapters-and-release]]"]
-last_updated: 2026-12-23
+last_updated: 2026-12-24
 tags: [guide, release, version, extension]
 status: active
 ---
@@ -49,6 +49,8 @@ status: active
 成功結果包含 `wiki_ready` 與 `snapshot_id`。升級時退役舊檔的條件見 [[installer-and-upgrade]]。
 
 ## 版本規則
+
+本庫可單獨發版。跨庫可參照的 `wiki.framework-validation/v1` 只代表框架自動驗證，Codex UAT 仍須綁定本版候選，整合端改寫的檔案另行驗證。見 [[platform-adapters-and-release]]。
 
 - `VERSION` 是唯一產品版號來源，格式為穩定 `X.Y.Z`。
 - Git tag 必須是 `vX.Y.Z`，且必須與 `VERSION` 完全一致。

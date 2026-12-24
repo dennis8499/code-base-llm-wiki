@@ -1,5 +1,15 @@
 # 版本、GitHub Actions 發佈與更新契約
 
+## 單庫發版最小清單
+
+本庫獨立發布兩個平台的 ZIP、更新清單及校驗檔。其他 Repo 不必存在或同步升版。
+
+1. 在乾淨候選提交執行 `python -X utf8 -B -m unittest discover -s tests -v`、`python -X utf8 -B tools/validate_release.py --format json` 和 `python -X utf8 -B scripts/test_release_ci.py -v`。已有同提交有效完整 CI 時，可沿用該次自動驗證。
+2. 核對本版 13 筆 Codex UAT、候選提交及 ChangeLog 摘要。執行 `python -X utf8 -B tools/release.py validate --tag vX.Y.Z --format json`。缺證或失敗時停止建立 tag。
+3. 核對 main 的版本、目標提交與驗證矩陣，再依下文發布。工作流程另保存 14 天的 `release-evidence-<SHA>-<attempt>`。當中的 `wiki.framework-validation/v1` 僅代表框架自動檢查。它不涵蓋 Codex UAT、WorkflowKit 的改寫檔案或安裝後行為。
+
+僅修改內部測試、CI 或未隨套件交付的說明時，執行相關回歸即可。WorkflowKit 可繼續使用已固定的舊版本。
+
 ## 版本來源與 readiness gate
 
 產品版號唯一來源是 Repo 根目錄的 `VERSION`，格式為穩定 SemVer
